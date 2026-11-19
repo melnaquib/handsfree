@@ -4,7 +4,7 @@ For humans and coding agents. Start with [docs/README.md](docs/README.md).
 
 ## Rules
 
-1. **Tests first (TDD).** Write a failing test, then the code. No behavior change without a test.
+1. **Spec first, then types, then tests, then code (TDD).** Start from the spec (a Spec Kitty mission), define the types, write a failing test, then the implementation. No behavior change without a test.
 2. **Never run UI-automation tests on your dev machine.** They drive the real desktop. Write them locally and run them on the remote test machine only.
 3. **Safe by default.** Read-only, allowlisted, default deny. Anything that acts needs an approval path. The model can never approve itself or trip the kill switch. See [docs/security/](docs/security/).
 4. **Audit every action.** Each op that runs is recorded, with data minimisation: no screen content or secrets in logs beyond what is needed.

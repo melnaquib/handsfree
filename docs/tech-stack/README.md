@@ -26,14 +26,14 @@
 | Area           | Choice                                     | Why / ADR                              |
 | -------------- | ------------------------------------------ | -------------------------------------- |
 | Language       | Rust                                       |                                        |
-| MCP server     | [pmcp](https://github.com/paiml/rust-mcp-sdk) | [pmcp ref](tech/pmcp-ref/README.md) |
+| MCP server     | [pmcp](https://github.com/paiml/rust-mcp-sdk) | [pmcp ref](pmcp-ref/README.md) |
 | MCP Protocol   | stdio and / or http                        |                                        |
 | Tool schemas   | schemars                                   | typed tool schemas                     |
 | Expressions    | CEL,`cel` 0.15.0 (exact pin)               | [0002](adr/0002-cel.md)                |
 | Expressions    | starlak; deferred                          | [0002](adr/0002-cel.md)                |
 | Driver RPC     | JSON-RPC 2.0, NDJSON                       | [0003](adr/0003-driver-rpc.md)         |
 | GUI            | egui, eframe                               |                                        |
-| GUI widgets    | [egui-elegance](https://github.com/matrix-research-inc/egui-elegance) | [gui-theming](tech/gui-theming.md) |
+| GUI widgets    | [egui-elegance](https://github.com/matrix-research-inc/egui-elegance) | [gui-theming](gui-theming.md) |
 | System tray    | tray-icon (egui example)                   |                                        |
 | GUI testing    | egui_kittest (kittest, AccessKit)          |                                        |
 | Screen capture | gstreamer-rs, plugins added as needed      | video, KVM capture                     |
@@ -41,8 +41,8 @@
 | Config         | [confy](https://crates.io/crates/confy) only (figment parked) |        |
 | CLI            | clap                                       |                                        |
 | Errors         | thiserror 2 (libraries), anyhow (binaries) | charter                                |
-| MCP testing    | mcp-tester, cargo-pmcp scenarios           | [pmcp ref](tech/pmcp-ref/README.md) |
-| Toolchain      | `rust-toolchain.toml` + `rust-version`     | pinned to stable 1.99.1                |
+| MCP testing    | mcp-tester, cargo-pmcp scenarios           | [pmcp ref](pmcp-ref/README.md) |
+| Toolchain      | `rust-toolchain.toml` + `rust-version`     | pinned to stable 1.100.0                |
 | Security       | permissions                  | [security/](security/README.md)        |
 | Dev Process    | Spec Kitty                                 | `kitty-specs/`                         |
 |                |                                            |                                        |

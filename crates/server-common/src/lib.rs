@@ -31,22 +31,22 @@
 //! AUTH_PROVIDER=none
 //! ```
 
-use pmcp::server::streamable_http_server::{StreamableHttpServer, StreamableHttpServerConfig};
-use pmcp::server::http_middleware::{
-    ServerHttpMiddlewareChain, ServerHttpLoggingMiddleware,
-    ServerHttpMiddleware, ServerHttpRequest, ServerHttpContext,
-};
-use pmcp::server::auth::{
-    IdentityProvider, CognitoProvider, GenericOidcConfig, GenericOidcProvider,
-};
-use pmcp::{AllowedOrigins, Server};
-use pmcp::error::Error as PmcpError;
 use async_trait::async_trait;
+use pmcp::error::Error as PmcpError;
+use pmcp::server::auth::{
+    CognitoProvider, GenericOidcConfig, GenericOidcProvider, IdentityProvider,
+};
+use pmcp::server::http_middleware::{
+    ServerHttpContext, ServerHttpLoggingMiddleware, ServerHttpMiddleware,
+    ServerHttpMiddlewareChain, ServerHttpRequest,
+};
+use pmcp::server::streamable_http_server::{StreamableHttpServer, StreamableHttpServerConfig};
+use pmcp::{AllowedOrigins, Server};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
+use std::time::Duration;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
-use std::time::Duration;
 
 /// Authentication provider type for runtime configuration.
 pub enum AuthProviderType {
@@ -89,7 +89,8 @@ impl ServerHttpMiddleware for OAuthMiddleware {
         context: &ServerHttpContext,
     ) -> Result<(), PmcpError> {
         // Extract Bearer token from Authorization header
-        let auth_header = request.headers
+        let auth_header = request
+            .headers
             .get("authorization")
             .or_else(|| request.headers.get("Authorization"));
 
@@ -164,7 +165,11 @@ impl ServerHttpMiddleware for OAuthMiddleware {
 ///     run_http(server, "calculator", "1.0.0").await
 /// }
 /// ```
-pub async fn run_http(server: Server, server_name: &str, server_version: &str) -> Result<(), Box<dyn std::error::Error>> {
+pub async fn run_http(
+    server: Server,
+    server_name: &str,
+    server_version: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
     // Initialize production logging
     init_logging();
 
@@ -179,7 +184,7 @@ pub async fn run_http(server: Server, server_name: &str, server_version: &str) -
     );
 
     // Initialize auth provider from environment
-    let auth_provider = init_auth_provider().await;
+    let auth_provider = init_auth_provider().await?;
 
     tracing::info!(
         auth_provider = ?auth_provider,
@@ -270,25 +275,27 @@ pub async fn run_http(server: Server, server_name: &str, server_version: &str) -
     Ok(())
 }
 
+/// Read a required environment variable, with an error naming the auth mode that needs it.
+fn required_env(name: &str, auth: &str) -> Result<String, Box<dyn std::error::Error>> {
+    std::env::var(name).map_err(|_| format!("{name} required for {auth} auth").into())
+}
+
 /// Initialize authentication provider from environment variables.
 ///
 /// Supports:
 /// - `AUTH_PROVIDER=cognito` with `AUTH_REGION`, `AUTH_USER_POOL_ID`, `AUTH_CLIENT_ID`
 /// - `AUTH_PROVIDER=oidc` with `AUTH_ISSUER`, `AUTH_CLIENT_ID`
 /// - `AUTH_PROVIDER=none` (default)
-async fn init_auth_provider() -> AuthProviderType {
+async fn init_auth_provider() -> Result<AuthProviderType, Box<dyn std::error::Error>> {
     let provider_type = std::env::var("AUTH_PROVIDER")
         .unwrap_or_else(|_| "none".to_string())
         .to_lowercase();
 
-    match provider_type.as_str() {
+    Ok(match provider_type.as_str() {
         "cognito" => {
-            let region = std::env::var("AUTH_REGION")
-                .expect("AUTH_REGION required for Cognito auth");
-            let user_pool_id = std::env::var("AUTH_USER_POOL_ID")
-                .expect("AUTH_USER_POOL_ID required for Cognito auth");
-            let client_id = std::env::var("AUTH_CLIENT_ID")
-                .expect("AUTH_CLIENT_ID required for Cognito auth");
+            let region = required_env("AUTH_REGION", "Cognito")?;
+            let user_pool_id = required_env("AUTH_USER_POOL_ID", "Cognito")?;
+            let client_id = required_env("AUTH_CLIENT_ID", "Cognito")?;
 
             tracing::info!(
                 region = %region,
@@ -305,10 +312,8 @@ async fn init_auth_provider() -> AuthProviderType {
             }
         }
         "oidc" | "google" | "auth0" | "okta" | "entra" => {
-            let issuer = std::env::var("AUTH_ISSUER")
-                .expect("AUTH_ISSUER required for OIDC auth");
-            let client_id = std::env::var("AUTH_CLIENT_ID")
-                .expect("AUTH_CLIENT_ID required for OIDC auth");
+            let issuer = required_env("AUTH_ISSUER", "OIDC")?;
+            let client_id = required_env("AUTH_CLIENT_ID", "OIDC")?;
             let client_secret = std::env::var("AUTH_CLIENT_SECRET").ok();
 
             tracing::info!(
@@ -336,12 +341,7 @@ async fn init_auth_provider() -> AuthProviderType {
                     let tenant_id = *parts.get(3).unwrap_or(&"common");
                     GenericOidcConfig::entra(tenant_id, &client_id)
                 }
-                _ => GenericOidcConfig::new(
-                    "oidc",
-                    "Generic OIDC",
-                    &issuer,
-                    &client_id,
-                ),
+                _ => GenericOidcConfig::new("oidc", "Generic OIDC", &issuer, &client_id),
             };
 
             if let Some(secret) = client_secret {
@@ -364,18 +364,17 @@ async fn init_auth_provider() -> AuthProviderType {
             tracing::warn!(provider = %other, "Unknown auth provider, disabling auth");
             AuthProviderType::None
         }
-    }
+    })
 }
 
 /// Initialize production logging with structured JSON format
 fn init_logging() {
-    let env_filter = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| {
-            // Default logging configuration for production
-            // - INFO level for pmcp and server crates
-            // - WARN level for dependencies
-            "info,tower_http=debug,pmcp=info,server=info".into()
-        });
+    let env_filter = tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| {
+        // Default logging configuration for production
+        // - INFO level for pmcp and server crates
+        // - WARN level for dependencies
+        "info,tower_http=debug,pmcp=info,server=info".into()
+    });
 
     // Detect if we're running in AWS Lambda or containerized environment
     let is_lambda = std::env::var("AWS_LAMBDA_FUNCTION_NAME").is_ok();
@@ -392,7 +391,7 @@ fn init_logging() {
                     .json()
                     .with_target(true)
                     .with_current_span(true)
-                    .with_span_list(true)
+                    .with_span_list(true),
             )
             .init();
     } else {

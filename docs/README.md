@@ -6,7 +6,7 @@ Single entry point for all project documentation. Keep this file an index only: 
 1. [Contributing](../CONTRIBUTING.md)
 2. [Backlog v1](backlog/v1.md)
 3. [ADR index](adr/)
-4. [Tech stack](tech-stack.md)
+4. [Tech stack](tech-stack/README.md)
 
 ## Map
 | Path | Purpose | Version |
@@ -14,9 +14,7 @@ Single entry point for all project documentation. Keep this file an index only: 
 | [help/](help/) | User-facing documentation | all |
 | [backlog/](backlog/) | Product backlog per version | v0, v1, v2 |
 | [adr/](adr/) | Architecture decision records | all |
-| [tech-stack.md](tech-stack.md) | Tech stack | all |
-| [tech/](tech/) | Tech guides and external references (pmcp) | all |
-| [usecases/](usecases/) | Use cases and tasks | all |
+| [tech-stack/](tech-stack/README.md) | Tech stack (single source of truth), plus guides and external references (pmcp, GUI theming) | all |
 | [security/](security/) | Permissions | all |
 | [glossary.md](glossary.md) | Shared terms | all |
 

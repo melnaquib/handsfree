@@ -27,7 +27,7 @@ Apache-2.0 (see `LICENSE`)
 
 - Developer and Agents: [docs/README.md](docs/README.md)
 - Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
-- Tech stack: [docs/tech-stack.md](docs/tech-stack.md)
+- Tech stack: [docs/tech-stack/](docs/tech-stack/README.md)
 - Decisions: [docs/adr/](docs/adr/)
 - Security: [docs/security/](docs/security/)
 - Backlog: [docs/backlog/](docs/backlog/)
