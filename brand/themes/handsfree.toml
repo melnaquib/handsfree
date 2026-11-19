@@ -1,0 +1,22 @@
+[colors]
+primary = "#FF6A13"   # the orange used in the logo files
+
+[colors.light]
+primary      = "#FF6A13"   # fills, buttons, logo
+on_primary   = "#1A1A1A"   # text on primary fill
+primary_text = "#C2410C"   # orange as text/link on light bg
+background   = "#FFFFFF"
+surface      = "#F5F5F5"
+foreground   = "#1A1A1A"
+muted        = "#6B6B6B"
+border       = "#E0E0E0"
+
+[colors.dark]
+primary      = "#FF6A13"
+on_primary   = "#1A1A1A"
+primary_text = "#FF6A13"   # orange reads fine on dark bg
+background   = "#121212"
+surface      = "#1E1E1E"
+foreground   = "#F2F2F2"
+muted        = "#A0A0A0"
+border       = "#333333"

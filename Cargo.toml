@@ -12,6 +12,12 @@ version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
 authors = ["Mustafa Elnaquib <melnaquib@gmail.com>"]
+description = "AI Desktop helper."
+repository    = "https://github.com/melnaquib/handsfree"
+homepage      = "https://github.com/melnaquib/handsfree"
+documentation = "https://github.com/melnaquib/handsfree#readme"
+keywords      = ["ai", "mcp", "assistant", "automation", "handsfree"]
+categories   = ["artificial-intelligence"]
 
 [workspace.dependencies]
 # MCP SDK

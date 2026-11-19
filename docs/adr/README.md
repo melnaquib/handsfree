@@ -1,0 +1,14 @@
+# Architecture decision records
+
+Format: `NNNN-short-title.md`, copied from [0000-template.md](0000-template.md).
+
+## Index
+| ID | Title | Status | Supersedes |
+|---|---|---|---|
+| [0002](0002-cel.md) | CEL expressions | accepted (library: `cel` 0.15.0) | - |
+| [0003](0003-driver-rpc.md) | Driver RPC (JSON-RPC 2.0) | accepted for protocol; encoding open | - |
+| [0006](0006-fsm-and-decision-tree-paradigms.md) | FSM and decision tree are control paradigms in their own crates | accepted | - |
+
+## Rules
+- Never edit an accepted ADR's decision. Write a new ADR that supersedes it.
+- Charter changes that come from a decision cite the ADR.
