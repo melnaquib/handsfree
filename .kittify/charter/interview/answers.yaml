@@ -1,0 +1,72 @@
+schema_version: 1.0.0
+mission: software-dev
+profile: comprehensive
+answers:
+  project_intent: Help AI help you. MCP for LLMs to help the user observe and 
+    use a computer's UI. Give any model a safe, auditable tool for a computer's 
+    different UI element types through one MCP server. Visual UI over app APIs. 
+    Safe by default. See README.md Goals and Non-goals.
+  languages_frameworks: "As defined in docs/tech-stack/README.md; single source of
+    truth. Do not duplicate or override it here. Adding a crate or dependency needs
+    the owner's approval (CONTRIBUTING.md rule 8): tell the owner, give a 2-4 option
+    comparison (features, maintenance, license, size, fit) and wait for their choice.
+    Stack changes that have real alternatives get an ADR."
+  testing_requirements: Spec first (Spec Kitty mission), then types, then a 
+    failing test, then the implementation; no behavior change without a test 
+    (CONTRIBUTING.md rule 1). UI-automation tests are written locally but run 
+    only on the remote test machine, never on a dev machine (rule 2). Test 
+    tooling per docs/tech-stack/README.md. Predicate errors fail closed and are 
+    tested (ADR 0002, 0006). No numeric coverage target.
+  quality_gates: "`make quality-gate` (fmt --check, clippy -D warnings, full tests
+    excluding UI-automation tests, which run only on the remote test machine) must
+    pass before review and merge. No unwrap/expect in non-test code, enforced by clippy.
+    Docs and the ADR index are updated. One change per PR (CONTRIBUTING.md 'Before
+    you submit')."
+  review_policy: The owner approves; PR review before merge. Each work package 
+    is independently reviewed for spec fidelity and intact safety invariants. 
+    The owner approves new crates and dependencies. Accepted ADRs are never 
+    edited, only superseded (CONTRIBUTING.md rules 7-8, docs/adr/README.md). 
+    Changes touching security rules need explicit owner review. When a second 
+    maintainer joins, merges need an approver other than the author.
+  performance_targets: No global latency target yet (N/A). Bounded-execution 
+    limits are set by ADR 0002, 0003 and 0006 and are not restated here.
+  deployment_constraints: Runs locally. No cloud dependency, and remote access 
+    is opt-in only (README.md non-goals). Target platforms are those in 
+    docs/tech-stack/README.md 'Target runtime env'. It must not bypass OS 
+    security and should report limits instead (README.md non-goals 4). The 
+    Makefile deploy target and the pmcp Lambda/Cloudflare reference docs are 
+    template boilerplate and non-binding.
+  documentation_policy: "Per CONTRIBUTING.md rule 6 and docs/README.md 'Rules': update
+    user docs (docs/help/) and the docs index whenever a doc is added, moved or removed.
+    Use relative links. The index stays an index only. ADRs use docs/adr/0000-template.md
+    and its status legend."
+  risk_boundaries: 'Safe by default: allowlisted, default deny for input and screen
+    reads. Anything that acts needs an approval path. The model can never approve
+    itself or trip the kill switch. Every executed op is audited with data minimisation.
+    Logs carry a run id and never secrets; no println! in library code. Safety invariants
+    allow no exceptions. Detail: CONTRIBUTING.md rules 3-5, docs/security/permissions.md,
+    ADR 0003 and 0006. No bypass of OS security.'
+  amendment_process: Proposed by PR through /spec-kitty.charter and approved by 
+    the owner. A charter change that comes from a decision cites its ADR 
+    (docs/adr/README.md).
+  exception_policy: Exceptions need the owner's approval and are recorded with 
+    scope and expiry. Safety invariants are never excepted.
+selected_paradigms: []
+selected_directives:
+- 034-test-first-development
+- 003-decision-documentation-requirement
+- 037-living-documentation-sync
+- 024-locality-of-change
+- 030-test-and-typecheck-quality-gate
+- 050-credential-handling-discipline
+selected_tactics: []
+available_tools:
+- git
+- spec-kitty
+- cargo
+- rustfmt
+- clippy
+- mcp-tester
+- cargo-pmcp
+agent_profile:
+agent_role:
