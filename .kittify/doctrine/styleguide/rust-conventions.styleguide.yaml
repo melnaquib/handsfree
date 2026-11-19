@@ -1,0 +1,149 @@
+schema_version: "1.0"
+id: rust-conventions
+title: Rust Conventions
+scope: code
+applies_to_languages:
+  - rust
+
+# Adapted for this project from the opt-in `rust` pack in
+# https://github.com/spec-kitty/spec-kitty-open-packs (MIT). That pack targets a newer
+# artifact schema than the installed Spec Kitty 3.2.7 accepts, so the ideas are re-authored
+# here as a project-local styleguide. The stack itself is defined only in
+# docs/tech-stack/README.md; this file never restates or overrides it.
+
+principles:
+  - "Make invalid states unrepresentable: model validated or bounded values as newtypes with a private field and a fallible constructor, and closed sets as enums, so the compiler rejects a value that was never checked."
+  - "Parse at the boundary: raw bytes, strings and JSON live only at I/O edges (tool inputs, driver frames). Parse once into domain types and pass the typed value inward. Out-of-process driver input is re-validated by the server (ADR 0003)."
+  - "Typed errors in libraries, context in binaries: libraries return their own thiserror enum, one variant per cause a caller can act on. Binaries use anyhow with .context(). anyhow::Error never appears in a library API."
+  - "No panics on recoverable paths: no unwrap or expect in non-test code (the workspace denies both). Propagate with ?, express invariants in types, and treat input, I/O and parse failures as errors."
+  - "Never block in async code: move CPU-heavy work and blocking I/O to spawn_blocking. Never hold a std Mutex guard across .await; use an async mutex or drop the guard first."
+  - "Enums over magic numbers and flags: kinds, modes and statuses are enums, not integers or bools. Match your own enums exhaustively with no `_` arm so a new variant is a compile error."
+  - "Borrow in parameters, own in returns: accept &str, &[T], &Path or impl AsRef<_> for values you only read, take ownership when you store them, and clone deliberately."
+  - "unsafe is isolated and justified: every unsafe block has a // SAFETY: comment naming the invariant, sits behind a safe API, and stays in the driver code that needs it. Crates without FFI set unsafe_code = forbid."
+  - "Public items are documented: every public item has a /// comment; fallible functions have an # Errors section and panicking ones a # Panics section."
+  - "Formatted and clippy-clean: code passes cargo fmt and clippy -D warnings. Keep lints in [workspace.lints] with [lints] workspace = true per crate. Prefer #[expect(lint, reason)] over #[allow] so stale suppressions warn."
+  - "Trace every run: use tracing with a run id on every span, no println! in library code, and never log secrets or screen content beyond what is needed (CONTRIBUTING rules 4 and 5)."
+  - "Tests live beside the code: unit tests in #[cfg(test)] mod tests, integration tests in tests/, public examples as doc-tests. UI-automation tests are marked #[ignore] and run only on the remote test machine (make test-ui)."
+
+patterns:
+  - name: Validated Newtype
+    description: "Wrap a primitive in a tuple struct with a private field. The only way in is a fallible constructor, so every value of the type has passed validation once."
+    bad_example: |
+      pub struct ClickParams {
+          pub x: i32,        // any i32, including negative
+          pub window: String, // any string, including ""
+      }
+    good_example: |
+      #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+      pub struct Coordinate(u32);
+
+      impl TryFrom<i64> for Coordinate {
+          type Error = InputError;
+          fn try_from(value: i64) -> Result<Self, Self::Error> {
+              u32::try_from(value)
+                  .map(Self)
+                  .map_err(|_| InputError::CoordinateOutOfRange(value))
+          }
+      }
+
+  - name: Parse at the Boundary
+    description: "Decode raw input where it enters, convert it to domain types immediately, and pass only the typed value inward. Never re-check a type you already own."
+    bad_example: |
+      fn handle(raw: &serde_json::Value, driver: &mut Driver) {
+          // every layer re-reads fields and each guesses at the shape
+          let x = raw["x"].as_i64().unwrap_or(0);
+          driver.click(x);
+      }
+    good_example: |
+      #[derive(Debug, serde::Deserialize)]
+      struct RawClick { x: i64, y: i64 }
+
+      fn handle(raw: RawClick, driver: &mut Driver) -> Result<(), InputError> {
+          let point = Point::try_from(raw)?; // parse once, here
+          driver.click(point);               // typed from here on
+          Ok(())
+      }
+
+  - name: Library Error Enum with thiserror
+    description: "A library defines one error enum per module or crate surface, one variant per cause a caller can act on, wrapping lower-level errors with #[from] or #[source] so the chain is kept."
+    good_example: |
+      use thiserror::Error;
+
+      #[derive(Debug, Error)]
+      #[non_exhaustive]
+      pub enum DriverError {
+          #[error("element {0} not found")]
+          ElementNotFound(String),
+          #[error("action {0} denied by policy")]
+          Denied(&'static str),
+          #[error("driver I/O failed")]
+          Io(#[from] std::io::Error),
+      }
+
+  - name: Application Errors with anyhow Context
+    description: "At a binary edge, collect errors with anyhow and add context at each step, so the report says what was being attempted, not only what failed underneath."
+    bad_example: |
+      fn main() -> Result<(), Box<dyn std::error::Error>> {
+          let text = std::fs::read_to_string("config.toml")?; // "No such file or directory"
+          run(text)?;
+          Ok(())
+      }
+    good_example: |
+      use anyhow::Context;
+
+      fn main() -> anyhow::Result<()> {
+          let path = "config.toml";
+          let text = std::fs::read_to_string(path)
+              .with_context(|| format!("reading configuration from {path}"))?;
+          run(text).context("starting the server")
+      }
+
+  - name: Span with a Run Id
+    description: "Create one span per run that carries the run id, so every event inside it is attributable. Log identifiers and outcomes, not screen content or secrets."
+    bad_example: |
+      println!("clicked {}", target); // no run id, not structured, not allowed in libraries
+    good_example: |
+      let span = tracing::info_span!("run", run_id = %run_id);
+      let _guard = span.enter();
+      tracing::info!(op = "click", outcome = "ok");
+
+  - name: UI Test Is Ignored by Default
+    description: "A test that drives the real desktop is marked #[ignore] so the quality gate skips it. It runs only on the remote test machine with make test-ui."
+    good_example: |
+      #[test]
+      #[ignore = "drives the real desktop; run on the remote test machine only"]
+      fn clicks_the_save_button() {
+          // ...
+      }
+
+anti_patterns:
+  - name: unwrap or expect in Production Code
+    description: "A panic in a server that drives a user's desktop aborts mid-action. The workspace denies clippy::unwrap_used and clippy::expect_used outside tests."
+    bad_example: |
+      let port: u16 = std::env::var("PORT").unwrap().parse().unwrap();
+    good_example: |
+      let port: u16 = std::env::var("PORT")
+          .context("PORT is not set")?
+          .parse()
+          .context("PORT is not a valid port number")?;
+
+  - name: anyhow in a Library API
+    description: "Returning anyhow::Error from a library hides the causes a caller could handle and forces callers to downcast."
+    bad_example: |
+      pub fn find(id: &str) -> anyhow::Result<Element> { /* ... */ }
+    good_example: |
+      pub fn find(id: &str) -> Result<Element, DriverError> { /* ... */ }
+
+  - name: Blocking Inside async
+    description: "A blocking call on the async runtime stalls every other task, including approval and kill-switch handling."
+    bad_example: |
+      async fn capture() -> Vec<u8> {
+          std::thread::sleep(std::time::Duration::from_secs(1)); // blocks the executor
+          grab_frame()
+      }
+    good_example: |
+      async fn capture() -> Result<Vec<u8>, DriverError> {
+          tokio::task::spawn_blocking(grab_frame)
+              .await
+              .map_err(|_| DriverError::Denied("capture task failed"))?
+      }

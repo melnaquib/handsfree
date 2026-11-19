@@ -1,0 +1,8 @@
+edges: []
+generated_at: '2026-11-19T20:00:53+00:00'
+generated_by: spec-kitty project registration
+nodes:
+- kind: styleguide
+  label: Rust Conventions
+  urn: styleguide:rust-conventions
+schema_version: '1.0'

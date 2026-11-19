@@ -45,6 +45,7 @@ directives:
 catalog:
   mission: software-dev
   template_set: software-dev-default
+  languages:
   references:
   - id: USER:PROJECT_PROFILE
     kind: user_profile
@@ -168,10 +169,16 @@ catalog:
     local_path: _LIBRARY/directive-directive-040.md
   - id: DIRECTIVE:DIRECTIVE_041
     kind: directive
-    title: DIRECTIVE_041
-    summary: Definition unavailable in bundled doctrine.
+    title: Tests as Scaffold, Not Friction
+    summary: "Tests must protect change, not obstruct it. A test earns its place by failing exactly when the contract is violated and passing otherwise. Tests that pass for the wrong reason (mocked-out behavior, tautological or wiring-only assertions) or fail on correct, behavior-neutral changes (implementation-coupled assertions, line-pinned ratchets) are friction: they hide regressions and pressure engineers to revert good changes.\n"
     source_path: ''
     local_path: _LIBRARY/directive-directive-041.md
+  - id: DIRECTIVE:DIRECTIVE_042
+    kind: directive
+    title: Common Docs Documentation Standard
+    summary: "Documentation is governed, single-source-of-truth content, not a wiki. Every documentation file lives under the single Common Docs root, declares its own lifecycle metadata in in-file frontmatter, and is curated under a delete-stale policy. This directive binds the conventions decided in the Common Docs reconciliation ADR (2026-06-27) so they are enforced by live checks rather than remembered by authors.\n"
+    source_path: ''
+    local_path: _LIBRARY/directive-directive-042.md
   - id: DIRECTIVE:DIRECTIVE_043
     kind: directive
     title: DIRECTIVE_043
@@ -180,16 +187,40 @@ catalog:
     local_path: _LIBRARY/directive-directive-043.md
   - id: DIRECTIVE:DIRECTIVE_045
     kind: directive
-    title: DIRECTIVE_045
-    summary: Definition unavailable in bundled doctrine.
+    title: PRs-Only and Read-Intent Before High-Risk Operations
+    summary: "All changes to the remote main branch go through pull requests — agents never push directly or merge without explicit operator instruction. Before executing any high-risk git operation (merge, rebase, deletion, force operations), agents must read the mission spec and current context first. Neither rule may be bypassed under time pressure or assumed from a task title alone.\n"
     source_path: ''
     local_path: _LIBRARY/directive-directive-045.md
+  - id: DIRECTIVE:DIRECTIVE_047
+    kind: directive
+    title: Audience-Oriented Writing
+    summary: "Any artifact intended for a human reader must be tailored to a named, identifiable audience rather than written for an undefined or generic reader. Identifying who the reader is, what they already know, and what they need from the artifact must happen before drafting, not after. Artifacts that skip this step tend to over-explain to experts, under-explain to newcomers, or bury the point the reader actually needs.\n"
+    source_path: ''
+    local_path: _LIBRARY/directive-directive-047.md
+  - id: DIRECTIVE:DIRECTIVE_049
+    kind: directive
+    title: Agent Declaration and Self-Introduction
+    summary: "Before beginning substantive work, an agent with a defined specialist identity (as opposed to a generic assistant) should open with a short role/scope declaration - who it is, what it is about to do, and any hard constraint it operates under - so the human or the requesting agent can catch a mismatch (wrong agent invoked, wrong scope assumed) before work is wasted rather than after. This is advisory guidance, not a runtime gate: no mechanism blocks work when the declaration is absent.\n"
+    source_path: ''
+    local_path: _LIBRARY/directive-directive-049.md
   - id: DIRECTIVE:DIRECTIVE_050
     kind: directive
     title: Credential Handling Discipline
     summary: "Any agent operation that uses an authentication credential (token, key, password, session cookie) to call an external system must never log, echo, or otherwise surface that credential in output, error messages, or artifacts. The discipline is prevention-first: the credential must be kept out of any surface that could be logged or written in the first place, rather than surfaced and then scrubbed after the fact.\n"
     source_path: ''
     local_path: _LIBRARY/directive-directive-050.md
+  - id: DIRECTIVE:DIRECTIVE_051
+    kind: directive
+    title: Supply-Chain Install Safety
+    summary: "Install-time and dependency-resolution decisions must be evaluated against a threat-CLASS model, not a static package denylist. Worm-style supply-chain compromises (credential-harvesting postinstall scripts, typosquatted or namespace-confused packages, rapid-republish attacks during an active incident window) recur across ecosystems faster than any hand-maintained list of bad package/version pairs can track. Agents and mission workflows must therefore default to five threat-class controls for every dependency addition or upgrade: (1) official registry authenticity — the resolved package and version must come from the approved official registry, not an unexpected mirror or namespace; (2) package freshness visibility — first-publish and latest-publish/update timestamps must be surfaced so an operator can see when a version is suspiciously new or was substantially reworked; (3) deny-by-default lifecycle-script approval — `preinstall`/`install`/`postinstall` scripts are never auto-approved and must be explicitly allowlisted with a documented justification when required for legitimate native builds; (4) Node Active LTS awareness — the project/runtime Node version is checked against current Active LTS and any skew is explicitly disclosed with rationale, never silently accepted; (5) incident-list and IoC/persistence posture — known active-incident package/version lists and indicator-of-compromise (IoC) or persistence patterns (unexpected postinstall network calls, credential/token exfiltration attempts, self-propagating install scripts) are treated as class-level risk signals to check for, with CAS/vendor incident feeds as the external authority of record — this directive never hardcodes specific incident package names or versions as core truth, because that list changes faster than doctrine can be re-authored.\n"
+    source_path: ''
+    local_path: _LIBRARY/directive-directive-051.md
+  - id: DIRECTIVE:DISCIPLINED_REFACTORING
+    kind: directive
+    title: DISCIPLINED_REFACTORING
+    summary: Definition unavailable in bundled doctrine.
+    source_path: ''
+    local_path: _LIBRARY/directive-disciplined-refactoring.md
   - id: DIRECTIVE:RECONCILE_CHANGE_SCOPE_TENSIONS
     kind: directive
     title: RECONCILE_CHANGE_SCOPE_TENSIONS
@@ -304,6 +335,30 @@ catalog:
     summary: Review a change set to identify correctness, structural, and architectural risks without rewriting or expanding scope. Formulate feedback as observations and questions, not instructions.
     source_path: ''
     local_path: _LIBRARY/tactic-code-review-incremental.md
+  - id: TACTIC:common-docs-curation
+    kind: tactic
+    title: Common Docs Curation
+    summary: "How to place, author, and curate documentation under the Common Docs standard so the conventions are applied at point-of-edit and verified by live gates rather than remembered. Covers placing a page, authoring an ADR with era and frontmatter, and running the rulers before handoff.\n"
+    source_path: ''
+    local_path: _LIBRARY/tactic-common-docs-curation.md
+  - id: TACTIC:common-docs-find
+    kind: tactic
+    title: Common Docs Find
+    summary: "How to locate the doc that owns a topic without a hand-maintained lookup table: resolve the topic through the doctrine relation graph and the page-inventory lockfile, which are both regenerated from source, so the answer tracks the real documentation rather than a static index that rots. Use this before writing a new page (to avoid duplicating an existing one) and when navigating the corpus.\n"
+    source_path: ''
+    local_path: _LIBRARY/tactic-common-docs-find.md
+  - id: TACTIC:common-docs-scaffold
+    kind: tactic
+    title: Common Docs Scaffold
+    summary: "How to scaffold a new Common Doc from nothing: pick the one owning section of the 13-section structure, create the file at the section-aware path, seed the in-file frontmatter schema (including the namespaced doc_status), and add the section index.md when the section is new. Use this when a concern has no home yet under the single Common Docs root.\n"
+    source_path: ''
+    local_path: _LIBRARY/tactic-common-docs-scaffold.md
+  - id: TACTIC:common-docs-write
+    kind: tactic
+    title: Common Docs Write
+    summary: "How to author the body and frontmatter of a Common Doc to the styleguide so the page passes its live gates: write the SEO description inside the 50-180 character band, express cross-references as the related: resolvable-path form, match the Divio type to the owning section, and follow the kebab-case naming convention. Use this once the page exists (scaffolded) and you are writing its content.\n"
+    source_path: ''
+    local_path: _LIBRARY/tactic-common-docs-write.md
   - id: TACTIC:connascence-analysis
     kind: tactic
     title: Connascence Analysis
@@ -334,6 +389,12 @@ catalog:
     summary: "Remediate a friction test (one that passes for the wrong reason, false-reds a correct change, or asserts an implementation detail) by replacing its wrong assertion with a contract-pinned, red-first one while PRESERVING the test's setup and excavated edge-cases. Reserve outright deletion for tests that provably carry no unique coverage. This discharges \"never delete a test to fix it\" rigorously: never delete COVERAGE to dodge a failure."
     source_path: ''
     local_path: _LIBRARY/tactic-delete-the-assertion-not-the-test.md
+  - id: TACTIC:dependency-hygiene
+    kind: tactic
+    title: Dependency Hygiene
+    summary: "Keep a project's dependency tree free of known vulnerabilities and non-compliant licenses. Apply at project creation, when adding any dependency, and as part of regular pre-release maintenance. Apply when: starting a new project, adding or upgrading any dependency, a vulnerability scanner reports new CVEs, or preparing a release. For JavaScript/TypeScript projects specifically, dependency hygiene also covers install-time supply-chain safety (registry authenticity, package freshness, lifecycle-script discipline, lockfile behavior, and Node runtime baseline) per the supply-chain-install-safety directive and tactic — see the JS/TS-specific steps below.\n"
+    source_path: ''
+    local_path: _LIBRARY/tactic-dependency-hygiene.md
   - id: TACTIC:development-bdd
     kind: tactic
     title: BDD as Behavioral Contract Design
@@ -490,12 +551,48 @@ catalog:
     summary: Replace algorithm-selection conditionals with strategy implementations behind a stable interface.
     source_path: ''
     local_path: _LIBRARY/tactic-refactoring-conditional-to-strategy.md
+  - id: TACTIC:refactoring-encapsulate-record
+    kind: tactic
+    title: 'Refactoring: Encapsulate Record'
+    summary: "Replace a raw data record (dict, plain object, named tuple used mutably) with a class that controls access through getters and setters. Encapsulation lets you add validation, rename fields, and change internal representation without rippling through every consumer. Also known as Replace Record with Data Class.\n"
+    source_path: ''
+    local_path: _LIBRARY/tactic-refactoring-encapsulate-record.md
+  - id: TACTIC:refactoring-encapsulate-variable
+    kind: tactic
+    title: 'Refactoring: Encapsulate Variable'
+    summary: "Wrap a widely-accessed module-level or global variable behind getter and setter functions. This creates a single chokepoint for monitoring access, adding validation, and later changing the variable's type or structure without updating every consumer. Also known as Encapsulate Field, Self-Encapsulate Field.\n"
+    source_path: ''
+    local_path: _LIBRARY/tactic-refactoring-encapsulate-variable.md
+  - id: TACTIC:refactoring-extract-first-order-concept
+    kind: tactic
+    title: Refactoring Extract First-Order Concept
+    summary: Turn implicit or duplicated logic into an explicit concept with a clear responsibility and name.
+    source_path: ''
+    local_path: _LIBRARY/tactic-refactoring-extract-first-order-concept.md
   - id: TACTIC:refactoring-guard-clauses-before-polymorphism
     kind: tactic
     title: Refactoring Guard Clauses Before Polymorphism
     summary: Flatten nested branch pyramids into ordered guard clauses before extracting polymorphic behavior.
     source_path: ''
     local_path: _LIBRARY/tactic-refactoring-guard-clauses-before-polymorphism.md
+  - id: TACTIC:refactoring-move-field
+    kind: tactic
+    title: Refactoring Move Field
+    summary: Move a field to the class that actually owns and uses it most, reducing ownership drift and coupling.
+    source_path: ''
+    local_path: _LIBRARY/tactic-refactoring-move-field.md
+  - id: TACTIC:refactoring-move-method
+    kind: tactic
+    title: Refactoring Move Method
+    summary: Relocate a method to the class that owns the data and behavior it primarily uses.
+    source_path: ''
+    local_path: _LIBRARY/tactic-refactoring-move-method.md
+  - id: TACTIC:refactoring-state-pattern-for-behavior
+    kind: tactic
+    title: 'Refactoring: State Pattern for Behavior'
+    summary: "Replace sprawling conditional logic that switches on an object's state with dedicated state classes behind a common interface. The context object delegates behavior to the current state object, and state transitions swap that object rather than flipping flags or enum values.\n"
+    source_path: ''
+    local_path: _LIBRARY/tactic-refactoring-state-pattern-for-behavior.md
   - id: TACTIC:refactoring-strangler-fig
     kind: tactic
     title: Refactoring Strangler Fig
@@ -538,6 +635,12 @@ catalog:
     summary: "Classify each bounded context as Core Domain, Supporting Subdomain, or Generic Subdomain to guide investment, staffing, and build-vs-buy decisions. Core domains receive the deepest modelling effort because they are the source of competitive advantage. Supporting subdomains are necessary but not differentiating. Generic subdomains are commodity concerns best served by off-the-shelf solutions. Based on Eric Evans's strategic classification and the Bounded Context Canvas (section 3).\n"
     source_path: ''
     local_path: _LIBRARY/tactic-strategic-domain-classification.md
+  - id: TACTIC:supply-chain-install-safety
+    kind: tactic
+    title: Supply-Chain Install Safety Checklist
+    summary: "Provide the concrete, operational checklist that turns the supply-chain-install-safety directive's policy pillars into checks an implementer runs before accepting a dependency change and evidence a reviewer requires before approving one. Apply whenever a mission adds, upgrades, or removes a dependency during `plan`, `implement`, or `review` — the checklist below is executed, not merely acknowledged; each step produces a recorded result, not an aspirational statement of intent. This tactic is advisory at the transition-gate level in v1 (no new fail-closed handler is introduced), but the checklist itself is not optional: an unexamined default counts as a gap in evidence, not a pass.\n"
+    source_path: ''
+    local_path: _LIBRARY/tactic-supply-chain-install-safety.md
   - id: TACTIC:tdd-red-green-refactor
     kind: tactic
     title: Test Driven Development (TDD)
@@ -598,6 +701,12 @@ catalog:
     summary: "Validate that a work package meets all required quality gates before its status is advanced to for_review or done. Prevents premature transitions that accumulate technical debt in the review queue.\n"
     source_path: ''
     local_path: _LIBRARY/tactic-work-package-completion-validation.md
+  - id: TACTIC:writing-audience-catalog
+    kind: tactic
+    title: Writing-Audience Catalog
+    summary: "Provide a ready-to-use library of pre-defined writing-audience personas so that any writer — human or agent — selects an existing persona instead of inventing one ad hoc before drafting prose. Apply when starting any documentation, communication, or content-review task that has not already named a target reader. This is a writing-tone-and-detail pattern, distinct from the `stakeholder-alignment` tactic, which identifies who has a stake in a design or architecture decision rather than who is reading a piece of prose.\n"
+    source_path: ''
+    local_path: _LIBRARY/tactic-writing-audience-catalog.md
   - id: TACTIC:zombies-tdd
     kind: tactic
     title: ZOMBIES TDD
@@ -606,8 +715,8 @@ catalog:
     local_path: _LIBRARY/tactic-zombies-tdd.md
   - id: STYLEGUIDE:adversarial-squad-cadence
     kind: styleguide
-    title: Adversarial Squad Cadence
-    summary: "Run a bounded multi-profile adversarial squad at each planning point-cut as strong guidance, not a gate. A mission is not blocked for skipping the squad.\n"
+    title: adversarial-squad-cadence
+    summary: Definition unavailable in bundled doctrine.
     source_path: ''
     local_path: _LIBRARY/styleguide-adversarial-squad-cadence.md
   - id: STYLEGUIDE:aggregate-design-rules
@@ -616,12 +725,30 @@ catalog:
     summary: "Reference other aggregates by identity only: an aggregate must not hold a direct object reference to another aggregate. Use the other aggregate's ID instead to prevent transaction scope from spanning multiple aggregates."
     source_path: ''
     local_path: _LIBRARY/styleguide-aggregate-design-rules.md
+  - id: STYLEGUIDE:common-docs
+    kind: styleguide
+    title: common-docs
+    summary: Definition unavailable in bundled doctrine.
+    source_path: ''
+    local_path: _LIBRARY/styleguide-common-docs.md
+  - id: STYLEGUIDE:deployable-skill-authoring
+    kind: styleguide
+    title: Deployable Skill Authoring Styleguide
+    summary: 'A skill description is a routing contract: it must name what the skill does and the concrete triggers that should cause an agent to load it.'
+    source_path: ''
+    local_path: _LIBRARY/styleguide-deployable-skill-authoring.md
   - id: STYLEGUIDE:given-when-then-authoring
     kind: styleguide
-    title: Given-When-Then Scenario Authoring
-    summary: 'A scenario has three parts: Given (the precondition/context), When (the single trigger), Then (the observable outcome). This is the same behavioural skeleton the specs in this repository already use — one scenario describes one behaviour.'
+    title: given-when-then-authoring
+    summary: Definition unavailable in bundled doctrine.
     source_path: ''
     local_path: _LIBRARY/styleguide-given-when-then-authoring.md
+  - id: STYLEGUIDE:java-conventions
+    kind: styleguide
+    title: Java Conventions Styleguide
+    summary: 'Naming conventions: classes and interfaces in PascalCase; methods, fields, and local variables in camelCase; constants in UPPER_SNAKE_CASE; packages in lowercase dot-separated segments.'
+    source_path: ''
+    local_path: _LIBRARY/styleguide-java-conventions.md
   - id: STYLEGUIDE:kitty-glossary-writing
     kind: styleguide
     title: Kitty Glossary Writing Styleguide
@@ -642,8 +769,8 @@ catalog:
     local_path: _LIBRARY/styleguide-python-conventions.md
   - id: STYLEGUIDE:quadruple-a-test-format
     kind: styleguide
-    title: Quadruple-A Test Format
-    summary: 'A test has four phases: Arrange, Assumption checks, Act, Assert. Naming them turns a test into the canonical skeleton for pinning ONE behaviour.'
+    title: quadruple-a-test-format
+    summary: Definition unavailable in bundled doctrine.
     source_path: ''
     local_path: _LIBRARY/styleguide-quadruple-a-test-format.md
   - id: STYLEGUIDE:reasons-canvas-writing
@@ -652,10 +779,16 @@ catalog:
     summary: Lead each section with a one-sentence summary, then bullet specifics.
     source_path: ''
     local_path: _LIBRARY/styleguide-reasons-canvas-writing.md
+  - id: STYLEGUIDE:rust-conventions
+    kind: styleguide
+    title: Rust Conventions
+    summary: 'Make invalid states unrepresentable: model validated or bounded values as newtypes with a private field and a fallible constructor, and closed sets as enums, so the compiler rejects a value that was never checked.'
+    source_path: ''
+    local_path: _LIBRARY/styleguide-rust-conventions.md
   - id: STYLEGUIDE:test-desiderata-and-boundaries
     kind: styleguide
-    title: Test Desiderata and Clear Test Boundaries
-    summary: 'Desiderata are trade-offs: choose which properties a given test optimizes; do not pretend one test maximizes all twelve at once.'
+    title: test-desiderata-and-boundaries
+    summary: Definition unavailable in bundled doctrine.
     source_path: ''
     local_path: _LIBRARY/styleguide-test-desiderata-and-boundaries.md
   - id: STYLEGUIDE:testing-principles
@@ -666,8 +799,8 @@ catalog:
     local_path: _LIBRARY/styleguide-testing-principles.md
   - id: STYLEGUIDE:tiered-standards
     kind: styleguide
-    title: Tiered Coding Standards
-    summary: 'Rigour must match risk: the closer a package is to mission-critical state management or runtime execution, the higher the quality bar it must meet.'
+    title: tiered-standards
+    summary: Definition unavailable in bundled doctrine.
     source_path: ''
     local_path: _LIBRARY/styleguide-tiered-standards.md
   - id: TOOLGUIDE:contextive
@@ -694,6 +827,12 @@ catalog:
     summary: Unsigned commit guidance for agent-authored git commits.
     source_path: ''
     local_path: _LIBRARY/toolguide-git-agent-commit-signing.md
+  - id: TOOLGUIDE:maven-review-checks
+    kind: toolguide
+    title: Maven Review Checks
+    summary: "Catalog of automated checks a reviewer should run or verify have been run before approving Java code. Organized by category: compilation, tests, coverage, style, static analysis, architecture, security, and mutation testing.\n"
+    source_path: ''
+    local_path: _LIBRARY/toolguide-maven-review-checks.md
   - id: TOOLGUIDE:python-mutation-tools
     kind: toolguide
     title: Python Mutation Testing with mutmut
@@ -772,6 +911,18 @@ catalog:
     summary: "Establish a shared, documented understanding of the context, stakeholders, constraints, and problem structure before any solution is designed or selected. A situational assessment ensures that architectural decisions are grounded in operational reality rather than technology preference, and that the trade-off assessments that follow address the right problem.\n"
     source_path: ''
     local_path: _LIBRARY/procedure-situational-assessment.md
+  - id: PROCEDURE:test-first-bug-fixing
+    kind: procedure
+    title: Test-First Bug Fixing
+    summary: "Resolve software defects by writing a failing test that reproduces the issue before modifying any production code. Transforms bug fixing from trial-and-error into a systematic, verifiable procedure with built-in regression prevention.\n"
+    source_path: ''
+    local_path: _LIBRARY/procedure-test-first-bug-fixing.md
+  - id: AGENT_PROFILE:java-jenny
+    kind: agent_profile
+    title: Java Jenny
+    summary: Java-specialist implementer applying ATDD/TDD discipline, Maven build tooling, and idiomatic Java style enforcement
+    source_path: ''
+    local_path: _LIBRARY/agent_profile-java-jenny.md
   - id: TEMPLATE_SET:software-dev-default
     kind: template_set
     title: software-dev-default
@@ -780,7 +931,7 @@ catalog:
     local_path: _LIBRARY/template-set-software-dev-default.md
 overrides: {}
 metadata:
-  generated_at: '2026-11-19T17:52:41Z'
+  generated_at: '2026-11-19T20:18:31Z'
   bundle_schema_version: 2
 activated_directives:
 - 001-architectural-integrity-standard
@@ -814,3 +965,13 @@ mission_type_activations:
 - documentation
 - research
 - plan
+activated_styleguides:
+- aggregate-design-rules
+- deployable-skill-authoring
+- java-conventions
+- kitty-glossary-writing
+- mutation-aware-test-design
+- python-conventions
+- reasons-canvas-writing
+- testing-principles
+- rust-conventions

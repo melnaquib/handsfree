@@ -1,11 +1,17 @@
 adapter_id: fresh-seed
 adapter_version: 3.2.7
-artifacts: []
-built_in_only: true
-bundle_content_hash:
+artifacts:
+- content_hash: 14cb751701bd1d41cddc91ea7343cf6751e08f8d9423e671ec988572b916eb11
+  kind: styleguide
+  path: .kittify/doctrine/styleguide/rust-conventions.styleguide.yaml
+  provenance_path: .kittify/charter/provenance/styleguide-rust-conventions.yaml
+  slug: rust-conventions
+built_in_only: false
+bundle_content_hash: 
+  sha256:55c84b17fe334362b323c838349a88444b109181bce8a1bfd3d8398c0aa8e73d
 created_at: '1970-01-01T00:00:00+00:00'
-manifest_hash: 4e358671380776f9def15d54906e5dec5e40395a229181bb57f538dc3a6e81ef
+manifest_hash: d5a68621622d4933a4ef847f106a715c68aa8eedc2929ea8f4758656ca9089e7
 mission_id:
 run_id: fresh-project-seed
-schema_version: '2'
+schema_version: '3'
 synthesizer_version: 3.2.7

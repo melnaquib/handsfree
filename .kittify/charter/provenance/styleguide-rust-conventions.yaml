@@ -1,0 +1,21 @@
+adapter_id: project-direct-write
+adapter_notes: Registered authored project content; no generation or source 
+  rewrite performed.
+adapter_version: '1'
+artifact_content_hash: 
+  14cb751701bd1d41cddc91ea7343cf6751e08f8d9423e671ec988572b916eb11
+artifact_kind: styleguide
+artifact_slug: rust-conventions
+artifact_urn: styleguide:rust-conventions
+corpus_snapshot_id: (none)
+evidence_bundle_hash:
+generated_at: '2026-11-19T20:00:53+00:00'
+inputs_hash: 14cb751701bd1d41cddc91ea7343cf6751e08f8d9423e671ec988572b916eb11
+produced_at: '2026-11-19T20:00:53+00:00'
+schema_version: '2'
+source_input_ids:
+- .kittify/doctrine/styleguide/rust-conventions.styleguide.yaml
+source_section: .kittify/doctrine/styleguide/rust-conventions.styleguide.yaml
+source_urns: []
+synthesis_run_id: 01M7TPBN3M4JE7K6DPSDJKYYKQ
+synthesizer_version: 3.2.7

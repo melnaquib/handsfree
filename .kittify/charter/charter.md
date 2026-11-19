@@ -65,5 +65,14 @@ boilerplate and not binding.
   Safety invariants are never excepted.
 
 ## Doctrine
-All built-in directives are active. The project-specific safety rules above are
-policy of this project, not yet extracted into project-local doctrine.
+All built-in directives are active (26), plus one project-local styleguide in
+`.kittify/doctrine/styleguide/`:
+- `rust-conventions`: Rust coding rules for this project, adapted from the opt-in
+  `rust` pack in spec-kitty-open-packs. The stack itself stays defined only in
+  `docs/tech-stack/README.md`.
+
+Fetch it on demand with
+`spec-kitty charter context --include styleguide:rust-conventions`. The packs
+themselves are not installed: they target a newer artifact schema than Spec Kitty
+3.2.7 accepts. The project-specific safety rules above remain policy of this
+project, not yet extracted into project-local doctrine.
