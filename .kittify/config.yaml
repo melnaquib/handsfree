@@ -1,0 +1,17 @@
+project:
+  uuid: 01ed555b-936e-48e2-934b-d9c7c7bbd308
+  slug: handsfree
+  node_id: b97bec429abd
+  build_id: d8de1cf4-c337-58d0-b1e1-0a1e3ffe3270
+mission_type_activations:
+- software-dev
+- documentation
+- research
+- plan
+vcs:
+  type: git
+agents:
+  available:
+  - claude
+  auto_commit: true
+  lint_on_edit: false
