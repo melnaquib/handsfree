@@ -7,44 +7,28 @@
 
 ## Intent Summary
 
-A person who wants to use handsfree runs one program, `handsfree`. On launch it makes the MCP server reachable over stdio and over HTTP, as configured, and starts the desktop GUI unless the user turned it off. Today only a template server exists, and it serves HTTP only.
+A person who wants to use handsfree runs one program, `handsfree`. On launch it makes the MCP server reachable over stdio and over HTTP and starts the desktop GUI. Settings are not implemented yet, so everything runs by default and nothing can be switched off; choosing what runs arrives with the settings ticket (hf-coy.2). The GUI start is a placeholder until the GUI epic lands. Today only a template server exists, and it serves HTTP only.
 
-Primary actor: the person (or an AI client they connect) launching handsfree. Trigger: running the executable. Outcome: the enabled parts are running and reachable. Rule that always holds: the process never exposes MCP beyond the local machine unless the user opted in. Canonical terms: **transport** (stdio or HTTP) and **GUI** (the desktop interface, tray included). The owner has not been asked to confirm this summary: it is drawn from the ticket, the README quick start and the project docs, and its assumptions are listed below.
+Primary actor: the person (or an AI client they connect) launching handsfree. Trigger: running the executable. Outcome: the enabled parts are running and reachable. Rule that always holds: the process never exposes MCP beyond the local machine unless the user opted in. Canonical terms: **transport** (stdio or HTTP) and **GUI** (the desktop interface, tray included). The owner has settled two points: the GUI start is a placeholder, and both transports run by default with no settings yet. The rest is drawn from the ticket and the project docs, and its assumptions are listed below.
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Run handsfree with defaults (Priority: P1)
+### User Story 1 - Run handsfree (Priority: P1)
 
-The user starts `handsfree` with no options. MCP is available over stdio and over HTTP at the same time, and the GUI starts.
+The user starts `handsfree`. MCP is available over stdio and over HTTP at the same time, and the GUI start hook runs. There are no options or settings to choose from.
 
 **Why this priority**: this is the product's entry point; nothing else is usable without it.
 
-**Independent Test**: launch with defaults, send an MCP tool-list request over stdio and over HTTP, and check that the same tools come back and the GUI start hook was invoked.
+**Independent Test**: launch, send an MCP tool-list request over stdio and over HTTP, and check that the same tools come back and the GUI start hook was invoked.
 
 **Acceptance Scenarios**:
 
-1. **Given** no options and no config, **When** the user launches `handsfree`, **Then** both transports answer MCP requests and the GUI start hook runs.
+1. **Given** a normal environment, **When** the user launches `handsfree`, **Then** both transports answer MCP requests and the GUI start hook runs.
 2. **Given** both transports are running, **When** the same request is sent over each, **Then** both return the same tool surface.
 
 ---
 
-### User Story 2 - Choose what runs (Priority: P1)
-
-The user turns transports and the GUI on or off with command-line options or environment settings, and picks the HTTP port.
-
-**Why this priority**: the ticket requires "per settings"; headless and single-transport use are the main variants.
-
-**Independent Test**: launch with each valid combination and check that exactly the chosen parts are running.
-
-**Acceptance Scenarios**:
-
-1. **Given** the GUI is switched off, **When** the user launches, **Then** the GUI start hook is not invoked and the transports still serve.
-2. **Given** only stdio is enabled, **When** the user launches, **Then** no network port is opened.
-3. **Given** an HTTP port is set, **When** the user launches, **Then** HTTP is served on that port.
-
----
-
-### User Story 3 - Clear failure and clean exit (Priority: P2)
+### User Story 2 - Clear failure and clean exit (Priority: P2)
 
 When the setup cannot work, the user gets a plain message and a non-zero exit. When the client closes stdio or the user asks the process to stop, everything shuts down.
 
@@ -54,19 +38,17 @@ When the setup cannot work, the user gets a plain message and a non-zero exit. W
 
 **Acceptance Scenarios**:
 
-1. **Given** nothing would run (both transports and the GUI off), **When** the user launches, **Then** it exits non-zero with a message saying so.
-2. **Given** the HTTP port is already in use, **When** the user launches, **Then** it exits non-zero naming the port, and stdio is not left running.
-3. **Given** a running process, **When** the stdio client disconnects or a stop signal arrives, **Then** HTTP and the GUI also stop and the process exits.
+1. **Given** the HTTP port is already in use, **When** the user launches, **Then** it exits non-zero naming the port, and stdio is not left running.
+2. **Given** a running process, **When** the stdio client disconnects or a stop signal arrives, **Then** HTTP and the GUI also stop and the process exits.
 
 ---
 
 ### Edge Cases
 
-- Both transports off, GUI on: allowed (GUI only); both off and GUI off is refused.
-- No display available: the GUI cannot start. The MCP transports keep running and a warning is recorded (see Assumptions).
+- The HTTP port is busy: refused with a message naming the port.
+- No display available: the GUI start cannot succeed. The MCP transports keep running and a warning is recorded (see Assumptions).
 - Stdio enabled while anything else tries to write to standard output: it must not corrupt the MCP stream.
-- Invalid port value or unknown option: refused with a message naming it.
-- A setting given by both option and environment: the option wins.
+- Unknown command-line arguments: refused with a message naming them, since there are no options yet.
 
 ## Requirements *(mandatory)*
 
@@ -75,14 +57,14 @@ When the setup cannot work, the user gets a plain message and a non-zero exit. W
 | ID | Title | User Story | Priority | Status |
 |----|-------|------------|----------|--------|
 | FR-001 | Single executable | As a user, I want one program named `handsfree` so that I start everything the same way. | High | Open |
-| FR-002 | MCP over stdio | As a user, I want MCP served over stdio when enabled so that local AI clients can launch and talk to it. | High | Open |
-| FR-003 | MCP over HTTP | As a user, I want MCP served over HTTP on a port I choose when enabled so that clients can connect to a running instance. | High | Open |
+| FR-002 | MCP over stdio | As a user, I want MCP served over stdio so that local AI clients can launch and talk to it. | High | Open |
+| FR-003 | MCP over HTTP | As a user, I want MCP served over HTTP on a default port so that clients can connect to a running instance. | High | Open |
 | FR-004 | Transports together | As a user, I want both transports at once with the same tool surface so that clients behave the same. | High | Open |
-| FR-005 | GUI start | As a user, I want the GUI started by default and switchable off so that headless use works. | High | Open |
-| FR-006 | Run settings | As a user, I want to set each transport, the HTTP port and the GUI via options or environment, with defaults, options overriding environment, so that I control what runs. | High | Open |
-| FR-007 | Refuse unusable setup | As a user, I want a clear message and non-zero exit for an invalid or empty setup or a busy port so that failures are obvious. | Medium | Open |
+| FR-005 | GUI start hook | As a user, I want the GUI start hook invoked at launch so that the GUI epic can plug in; until then it is a placeholder. | High | Open |
+| FR-006 | Fixed defaults | As a user, I want both transports and the GUI hook to run by default on a default HTTP port, with no options or environment settings yet, so that it works out of the box. | High | Open |
+| FR-007 | Refuse unusable start | As a user, I want a clear message and non-zero exit for a busy port or unknown arguments so that failures are obvious. | Medium | Open |
 | FR-008 | Clean shutdown | As a user, I want every running part to stop when stdio closes or a stop signal arrives so that nothing lingers. | Medium | Open |
-| FR-009 | Later settings file | As the maintainer, I want the run settings read through one place so that the settings file from the sibling ticket can feed it without changing behavior. | Medium | Open |
+| FR-009 | Single source of defaults | As the maintainer, I want the defaults defined in one place so that the settings from the sibling ticket can replace them without changing behavior. | Medium | Open |
 
 ### Non-Functional Requirements
 
@@ -100,11 +82,11 @@ When the setup cannot work, the user gets a plain message and a non-zero exit. W
 | C-002 | Approved stack only | Only technologies listed in docs/tech-stack/README.md are used; any new crate or dependency needs the owner's approval first. | Business | High | Open |
 | C-003 | Quality gate | `make quality-gate` passes; tests that drive the real desktop are excluded from it and run only on the remote test machine. | Technical | High | Open |
 | C-004 | No new way to act | Starting the transports adds no new way to operate the desktop and weakens no safety rule in the charter or docs/security/. | Technical | High | Open |
-| C-005 | Independent of settings file | This mission works without the settings-file ticket (hf-coy.2) being finished. | Business | Medium | Open |
+| C-005 | No settings yet | This mission adds no options, environment variables or settings file; those belong to the settings ticket (hf-coy.2). | Business | Medium | Open |
 
 ### Key Entities *(include if feature involves data)*
 
-- **Run settings**: which transports are enabled, the HTTP port, whether the GUI starts. Comes from options, environment and defaults.
+- **Run defaults**: which transports run, the HTTP port, whether the GUI hook runs. Fixed in this mission; replaced by settings later.
 - **Transport**: a way a client reaches the MCP server (stdio or HTTP).
 - **Run id**: an identifier given to one launch of the process, carried by its log records.
 
@@ -112,14 +94,14 @@ When the setup cannot work, the user gets a plain message and a non-zero exit. W
 
 - The existing template server binary stays until the new executable is at parity; removing it is outside this mission.
 - A GUI that fails to start (for example no display) does not stop MCP; it is reported as a warning. This is a reasoned default, not confirmed with the owner.
-- Default HTTP port and option names follow the README quick start (`--no-gui`, HTTP port via environment); exact names are settled in planning.
-- [NEEDS CLARIFICATION: what "starts the GUI" delivers in this mission: a start hook with a placeholder until the GUI epic lands, or a minimal window or tray now] <!-- decision_id: 01M7X4VXH84F38T90F7369DQZF --> The requirements above assume the hook with a placeholder.
+- The default HTTP port is chosen in planning; the README quick start suggests 3000.
+- Decided by the owner: "starts the GUI" is a placeholder start hook until the GUI epic lands; both transports run by default; settings are not implemented yet.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: Launching with defaults, a client gets the same tool list over stdio and over HTTP in 100% of test runs.
-- **SC-002**: Each of the 7 valid combinations of stdio, HTTP and GUI (all except none enabled) results in exactly the chosen parts running, in 100% of test runs.
-- **SC-003**: Both refused setups (nothing enabled; busy port) exit non-zero with a message that names the cause, in 100% of test runs.
+- **SC-001**: Launching with no options, a client gets the same tool list over stdio and over HTTP in 100% of test runs.
+- **SC-002**: Launching with no options, the GUI start hook is invoked exactly once in 100% of test runs.
+- **SC-003**: A busy HTTP port and an unknown argument each cause a non-zero exit with a message that names the cause, in 100% of test runs.
 - **SC-004**: `make quality-gate` passes on the finished mission.
