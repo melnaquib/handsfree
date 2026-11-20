@@ -1,13 +1,17 @@
 ---
 work_package_id: WP04
 title: Wire main, process tests and docs
-dependencies: []
+dependencies:
+- WP03
 requirement_refs:
 - C-003
 - FR-001
 - FR-007
 - FR-008
 - NFR-001
+planning_base_branch: feat/main-crate-handsfree
+merge_target_branch: feat/main-crate-handsfree
+branch_strategy: Planning artifacts for this mission were generated on feat/main-crate-handsfree. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/main-crate-handsfree unless the human explicitly redirects the landing branch.
 subtasks:
 - T019
 - T020
@@ -17,13 +21,13 @@ subtasks:
 - T024
 phase: Phase 4 - Integration
 history:
-- !!omap
-  - at: '2026-11-20T20:20:00Z'
-  - actor: system
-  - action: Prompt generated via /spec-kitty.tasks
+- at: '2026-11-20T20:20:00Z'
+  actor: system
+  action: Prompt generated via /spec-kitty.tasks
 agent_profile: ''
 authoritative_surface: crates/handsfree/
 create_intent:
+- crates/handsfree/src/main.rs
 - crates/handsfree/tests/process.rs
 execution_mode: code_change
 model: ''
@@ -97,6 +101,7 @@ The blocking GUI call must not run inside the tokio runtime, so split the work i
 Tests, with a fake GUI and `serve_stdio = false`: HTTP is bound before the GUI is called, and a busy port fails before the GUI hook is called.
 
 ### T021 – Plain `fn main`
+0. Create `crates/handsfree/src/main.rs` and add the binary target to `crates/handsfree/Cargo.toml` (`[[bin]] name = "handsfree"`, `path = "src/main.rs"`; a one-line edit of a WP01-owned file, noted in the Activity Log).
 1. `fn main() -> std::process::ExitCode`: parse args (exit 2 on error), create `RunId`, `logging::init`, build `tokio::runtime::Runtime`, `rt.block_on(start_servers)`, `start_gui(&PlaceholderGui)` on the main thread, then `rt.block_on` a `select!` over the stdio task result, `tokio::signal::ctrl_c()` and (on unix) SIGTERM. Stop the HTTP handle and return the exit code from the contract.
 2. Instrument spawned tasks with `logging::root_span`.
 3. Keep `main` short; logic lives in the library.

@@ -8,6 +8,9 @@ requirement_refs:
 - FR-005
 - FR-006
 - FR-009
+planning_base_branch: feat/main-crate-handsfree
+merge_target_branch: feat/main-crate-handsfree
+branch_strategy: Planning artifacts for this mission were generated on feat/main-crate-handsfree. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/main-crate-handsfree unless the human explicitly redirects the landing branch.
 subtasks:
 - T001
 - T002
@@ -18,10 +21,9 @@ subtasks:
 - T007
 phase: Phase 1 - Foundation
 history:
-- !!omap
-  - at: '2026-11-20T20:20:00Z'
-  - actor: system
-  - action: Prompt generated via /spec-kitty.tasks
+- at: '2026-11-20T20:20:00Z'
+  actor: system
+  action: Prompt generated via /spec-kitty.tasks
 agent_profile: ''
 authoritative_surface: crates/handsfree/
 create_intent:
@@ -83,7 +85,7 @@ Check the `review_ref` in the Activity Log below or `spec-kitty agent tasks stat
 
 Create the `handsfree` crate and everything the other work packages build on: the single source of defaults, the run configuration, the error type and the GUI start hook.
 
-- The crate `handsfree` exists in the workspace and builds (FR-001 starts here; the executable arrives in WP04).
+- The library crate `handsfree` exists in the workspace and builds (the executable, FR-001, arrives in WP04).
 - Defaults live in exactly one place (FR-009). HTTP port 54321, loopback bind, both transports on, GUI hook on (FR-006).
 - `StartError` covers the failures the later packages need.
 - The GUI hook is a placeholder that is called once; a failure becomes a warning (FR-005).
@@ -99,7 +101,7 @@ Create the `handsfree` crate and everything the other work packages build on: th
 
 ### T001 – Crate skeleton and workspace member
 1. Add `"crates/handsfree"` to the `members` list in the root `Cargo.toml`.
-2. Create `crates/handsfree/Cargo.toml`: `name = "handsfree"`, `version.workspace = true`, `edition.workspace = true`, `rust-version.workspace = true`, `license.workspace = true`, `authors.workspace = true`. Add `[lib]` (path `src/lib.rs`) and `[[bin]]` (`name = "handsfree"`, `path = "src/main.rs"` — create a one-line `fn main() {}` placeholder that WP04 replaces; this file is owned by WP04, so note the rationale in the Activity Log). Add `[lints] workspace = true`.
+2. Create `crates/handsfree/Cargo.toml`: `name = "handsfree"`, `version.workspace = true`, `edition.workspace = true`, `rust-version.workspace = true`, `license.workspace = true`, `authors.workspace = true`. Add `[lib]` (path `src/lib.rs`) and `[lints] workspace = true`. Do not add a `[[bin]]` section or a `main.rs`: WP04 creates both (it owns `main.rs`), so this package is library-only.
 3. Dependencies, all as `{ workspace = true }`: `tokio`, `pmcp`, `tracing`, `tracing-subscriber`, `thiserror`, plus `hf-handeye-core = { path = "../hf-handeye-core" }`. Do not add anything else.
 4. Verify: `cargo check -p handsfree` passes.
 
@@ -134,14 +136,14 @@ No dependencies. WP02, WP03 and WP04 follow in order.
 
 ## Definition of Done
 
-- `cargo check -p handsfree` and `make quality-gate` pass.
+- `cargo check -p handsfree` and `make quality-gate` pass (library only, no binary yet).
 - Defaults, `RunConfig`, `StartError`, `PlaceholderGui` and `start_gui` exist with tests written first.
 - No literal port number outside `defaults.rs`.
 - No dependency was added.
 
 ## Risks and reviewer guidance
 
-- The placeholder `main.rs` is owned by WP04; keep it a one-line stub.
+- The crate is library-only until WP04 adds the `handsfree` binary; do not create `main.rs`.
 - Reviewer: check that nothing but `Defaults` knows the port, and that `start_gui` is not async.
 
 ## Activity Log

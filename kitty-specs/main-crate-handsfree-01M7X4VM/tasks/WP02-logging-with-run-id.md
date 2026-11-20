@@ -1,10 +1,14 @@
 ---
 work_package_id: WP02
 title: Logging to standard error with a run id
-dependencies: []
+dependencies:
+- WP01
 requirement_refs:
 - NFR-001
 - NFR-003
+planning_base_branch: feat/main-crate-handsfree
+merge_target_branch: feat/main-crate-handsfree
+branch_strategy: Planning artifacts for this mission were generated on feat/main-crate-handsfree. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/main-crate-handsfree unless the human explicitly redirects the landing branch.
 subtasks:
 - T008
 - T009
@@ -12,10 +16,9 @@ subtasks:
 - T011
 phase: Phase 2 - Foundation services
 history:
-- !!omap
-  - at: '2026-11-20T20:20:00Z'
-  - actor: system
-  - action: Prompt generated via /spec-kitty.tasks
+- at: '2026-11-20T20:20:00Z'
+  actor: system
+  action: Prompt generated via /spec-kitty.tasks
 agent_profile: ''
 authoritative_surface: crates/handsfree/
 create_intent:

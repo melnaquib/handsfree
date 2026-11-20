@@ -1,13 +1,17 @@
 ---
 work_package_id: WP03
 title: MCP over loopback HTTP and over stdio
-dependencies: []
+dependencies:
+- WP02
 requirement_refs:
 - FR-002
 - FR-003
 - FR-004
 - FR-007
 - NFR-002
+planning_base_branch: feat/main-crate-handsfree
+merge_target_branch: feat/main-crate-handsfree
+branch_strategy: Planning artifacts for this mission were generated on feat/main-crate-handsfree. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/main-crate-handsfree unless the human explicitly redirects the landing branch.
 subtasks:
 - T012
 - T013
@@ -18,10 +22,9 @@ subtasks:
 - T018
 phase: Phase 3 - Transports
 history:
-- !!omap
-  - at: '2026-11-20T20:20:00Z'
-  - actor: system
-  - action: Prompt generated via /spec-kitty.tasks
+- at: '2026-11-20T20:20:00Z'
+  actor: system
+  action: Prompt generated via /spec-kitty.tasks
 agent_profile: ''
 authoritative_surface: crates/handsfree/
 create_intent:

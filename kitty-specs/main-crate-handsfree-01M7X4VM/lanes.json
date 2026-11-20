@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "mission_slug": "main-crate-handsfree-01M7X4VM",
+  "mission_id": "01M7X4VM70WQX9C1ZG6BV50GY6",
+  "mission_branch": "kitty/mission-main-crate-handsfree-01M7X4VM",
+  "target_branch": "feat/main-crate-handsfree",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "Cargo.toml",
+        "crates/handsfree/Cargo.toml",
+        "crates/handsfree/src/config.rs",
+        "crates/handsfree/src/defaults.rs",
+        "crates/handsfree/src/error.rs",
+        "crates/handsfree/src/gui.rs",
+        "crates/handsfree/src/lib.rs"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "tracker-integration",
+        "workspace"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "crates/handsfree/src/logging.rs",
+        "crates/handsfree/tests/logging.rs"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "tests",
+        "workspace"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP03"
+      ],
+      "write_scope": [
+        "crates/handsfree/src/http.rs",
+        "crates/handsfree/src/stdio.rs",
+        "crates/handsfree/tests/http_serve.rs"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "tracker-integration",
+        "workspace"
+      ],
+      "depends_on_lanes": [
+        "lane-b"
+      ],
+      "parallel_group": 2
+    },
+    {
+      "lane_id": "lane-d",
+      "wp_ids": [
+        "WP04"
+      ],
+      "write_scope": [
+        "README.md",
+        "crates/handsfree/src/main.rs",
+        "crates/handsfree/tests/process.rs",
+        "docs/help/README.md"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "tracker-integration",
+        "workspace"
+      ],
+      "depends_on_lanes": [
+        "lane-c"
+      ],
+      "parallel_group": 3
+    }
+  ],
+  "computed_at": "2026-11-20T20:19:53.320676+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "2c6d5eb337678deea6fff2603e2111da6278d2d5"
+}
