@@ -7,7 +7,7 @@ Branch contract: current branch `feat/main-crate-handsfree`; planning base `feat
 
 ## Summary
 
-Add a workspace crate `handsfree` that builds one executable. At launch it binds an HTTP MCP server on loopback (default port 54321), calls a placeholder GUI start hook once, then serves MCP over stdio until stdin closes or a stop signal arrives. Both transports use servers built from the same function, so they expose the same tools. Everything runs by default; no option, environment variable or settings file exists yet. The template server crates stay unchanged.
+Add a workspace crate `handsfree` that builds one executable. `main` calls three functions in order: `start_mcp_http` (binds an HTTP MCP server on loopback, default port 54321, and returns a handle), `start_gui` (a placeholder that is called once), and `start_mcp_stdio` (serves MCP over stdio until stdin closes). `main` waits on stdio or a stop signal, then stops the HTTP handle. Both transports use servers built from the same function, so they expose the same tools. Everything runs by default; no option, environment variable or settings file exists yet. The template server crates stay unchanged.
 
 Key decisions are in [research.md](research.md): two server instances (R1), a new loopback HTTP start instead of the template's `run_http` (R2), bind-first startup order (R4), standard-library argument rejection (R5), run id as a tracing span field (R6).
 
@@ -58,11 +58,12 @@ crates/handsfree/
 ├── Cargo.toml                    # name = "handsfree", bin = "handsfree"
 ├── src/
 │   ├── main.rs                   # thin: args, logging, exit code
-│   ├── lib.rs                    # run(RunConfig, impl GuiLauncher)
+│   ├── lib.rs                    # run(): calls the three start functions, owns shutdown
 │   ├── defaults.rs               # Defaults (single source, FR-009)
 │   ├── config.rs                 # RunConfig, argument rejection
-│   ├── gui.rs                    # GuiLauncher, PlaceholderGui
-│   ├── http.rs                   # loopback StreamableHttpServer start
+│   ├── gui.rs                    # start_gui(), GuiLauncher, PlaceholderGui
+│   ├── http.rs                   # start_mcp_http(): loopback StreamableHttpServer
+│   ├── stdio.rs                  # start_mcp_stdio(): second server, run_stdio
 │   ├── logging.rs                # stderr logging, RunId span
 │   └── error.rs                  # StartError
 └── tests/
@@ -79,10 +80,10 @@ The existing `hf-handeye-server` binary stays until the new executable is at par
 |---|---|---|---|
 | IC-01 | Crate skeleton, `Defaults`, `RunConfig`, `StartError`, workspace member | FR-001, FR-006, FR-009, C-001 | Start here; everything else depends on it. |
 | IC-02 | Logging to stderr with run id span; test that every record has the run id and stdout stays empty of logs | NFR-001, NFR-003 | Independent of IC-03 and IC-04 once IC-01 exists. |
-| IC-03 | Loopback HTTP start from a fresh server; port 0 for tests; busy-port error | FR-003, FR-007, NFR-002 | Test that a non-loopback connection is impossible by checking the bound address. |
-| IC-04 | Stdio serving from a second server; process test for protocol-only stdout and EOF shutdown | FR-002, FR-004, FR-008, NFR-001 | Needs IC-01 and IC-02. |
-| IC-05 | GUI hook trait, placeholder, called once, failure becomes a warning | FR-005 | Small; parallel with IC-03. |
-| IC-06 | `run()` wiring (bind, GUI, stdio, shutdown), argument rejection, exit codes, README and `docs/help/` update, quality gate | FR-007, FR-008, SC-001..SC-004 | Last; joins IC-02 to IC-05. |
+| IC-03 | `start_mcp_http`: loopback HTTP start from a fresh server; port 0 for tests; busy-port error | FR-003, FR-007, NFR-002 | Test that a non-loopback connection is impossible by checking the bound address. |
+| IC-04 | `start_mcp_stdio`: stdio serving from a second server; process test for protocol-only stdout and EOF shutdown | FR-002, FR-004, FR-008, NFR-001 | Needs IC-01 and IC-02. |
+| IC-05 | `start_gui`: GUI hook trait, placeholder, called once, failure becomes a warning | FR-005 | Small; parallel with IC-03. |
+| IC-06 | `run()` and `main` wiring (call `start_mcp_http`, `start_gui`, `start_mcp_stdio` in that order; shutdown), argument rejection, exit codes, README and `docs/help/` update, quality gate | FR-007, FR-008, SC-001..SC-004 | Last; joins IC-02 to IC-05. |
 
 IC-02, IC-03 and IC-05 can proceed in parallel after IC-01; they touch separate files.
 
