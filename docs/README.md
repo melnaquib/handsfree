@@ -5,17 +5,20 @@ Single entry point for all project documentation. Keep this file an index only: 
 ## Read order (new humans and agents)
 1. [Contributing](../CONTRIBUTING.md)
 2. [Backlog v1](backlog/v1.md)
-3. [ADR index](adr/)
-4. [Tech stack](tech-stack/README.md)
+3. [Architecture](architecture.md)
+4. [ADR index](adr/)
+5. [Tech stack](tech-stack/README.md)
 
 ## Map
 | Path | Purpose | Version |
 |---|---|---|
 | [help/](help/) | User-facing documentation | all |
 | [backlog/](backlog/) | Product backlog per version | v0, v1, v2 |
+| [architecture.md](architecture.md) | System map: parts, flow, invariants | all |
 | [adr/](adr/) | Architecture decision records | all |
 | [tech-stack/](tech-stack/README.md) | Tech stack (single source of truth), plus guides and external references (pmcp, GUI theming) | all |
 | [security/](security/) | Permissions | all |
+| [naming.md](naming.md) | Naming conventions | all |
 | [glossary.md](glossary.md) | Shared terms | all |
 
 ## Status legend

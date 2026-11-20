@@ -20,8 +20,15 @@
 
 - X11 is **not a hard requirement**: best effort only, never a blocker for v1.
 
-## Tech
+## Naming
 
+See [naming.md](../naming.md).
+
+## Platform APIs
+
+Prefer one maintained cross-platform crate. If none covers a needed capability on every target, write our own crate that wraps the per-platform APIs behind one platform-neutral trait, with one backend per platform (Linux, Mac, Windows) selected by `cfg`. Drivers and the op engine depend only on that trait, never on a platform API directly. Platform-specific code and `unsafe` stay inside the backend. A backend a platform lacks reports "unsupported" instead of failing silently. A new wrapper crate needs the owner's approval ([CONTRIBUTING](../../CONTRIBUTING.md) rule 8), and the choice between existing crates and a wrapper gets an ADR.
+
+## Tech
 
 | Area           | Choice                                     | Why / ADR                              |
 | -------------- | ------------------------------------------ | -------------------------------------- |
@@ -38,6 +45,9 @@
 | GUI testing    | egui_kittest (kittest, AccessKit)          |                                        |
 | Screen capture | gstreamer-rs, plugins added as needed      | video, KVM capture                     |
 | Linux a11y     | xa11y (exact pin)                          | other a11y crates only if needed       |
+| Input          | [enigo](https://crates.io/crates/enigo) (keyboard, mouse; Linux, Mac, Windows) | input injection |
+| Open files/URLs | [opener](https://crates.io/crates/opener) (system default program) | launch via desktop services |
+| Standard dirs  | [directories](https://crates.io/crates/directories) (config, cache, data paths) | per-platform locations |
 | Config         | [confy](https://crates.io/crates/confy) only (figment parked) |        |
 | CLI            | clap                                       |                                        |
 | Errors         | thiserror 2 (libraries), anyhow (binaries) | charter                                |
