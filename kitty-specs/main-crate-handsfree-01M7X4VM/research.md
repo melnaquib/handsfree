@@ -24,6 +24,10 @@ Findings from reading the existing workspace and the pinned `pmcp` 2.23.0 source
 - Decision: bind HTTP first (awaited), then spawn stdio as a task, then call the GUI hook last. A busy port fails before stdio starts, so stdio is never left running (spec scenario 2 of story 2). The GUI goes last because a real GUI blocks the main thread until its window closes.
 - Shutdown: stdio EOF, SIGINT or SIGTERM ends the process; the HTTP task is stopped and the GUI hook's handle dropped (FR-008).
 
+## R4b. Shape of `main`
+
+- Decision (owner): a plain `fn main` that builds the tokio runtime itself (`Runtime::new()`), not `#[tokio::main]`. The main thread then stays free for a real GUI's event loop. HTTP and stdio run on the runtime; `start_gui` is called from the main thread, outside the runtime. No new dependency.
+
 ## R5. Argument handling
 
 - Finding: `clap` is in the tech stack but not yet a workspace dependency. This mission accepts no options.

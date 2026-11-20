@@ -7,7 +7,7 @@ Branch contract: current branch `feat/main-crate-handsfree`; planning base `feat
 
 ## Summary
 
-Add a workspace crate `handsfree` that builds one executable. `main` calls three functions in order: `async start_mcp_http` (binds an HTTP MCP server on loopback, default port 54321, and returns a handle), `async start_mcp_stdio` (spawned as a task; serves MCP over stdio until stdin closes) and, last, synchronous `start_gui` (a placeholder that is called once; it stays sync and last because a real GUI blocks and needs the main thread). `main` then waits on the stdio task or a stop signal and stops the HTTP handle. Both transports use servers built from the same function, so they expose the same tools. Everything runs by default; no option, environment variable or settings file exists yet. The template server crates stay unchanged.
+Add a workspace crate `handsfree` that builds one executable. `main` calls three functions in order: `async start_mcp_http` (binds an HTTP MCP server on loopback, default port 54321, and returns a handle), `async start_mcp_stdio` (spawned as a task; serves MCP over stdio until stdin closes) and, last, synchronous `start_gui` (a placeholder that is called once; it stays sync and last because a real GUI blocks and needs the main thread). `main` is a plain `fn main` that builds the tokio runtime itself, so the main thread stays free for the future GUI; it then waits on the stdio task or a stop signal and stops the HTTP handle. Both transports use servers built from the same function, so they expose the same tools. Everything runs by default; no option, environment variable or settings file exists yet. The template server crates stay unchanged.
 
 Key decisions are in [research.md](research.md): two server instances (R1), a new loopback HTTP start instead of the template's `run_http` (R2), servers-first, GUI-last startup order (R4), standard-library argument rejection (R5), run id as a tracing span field (R6).
 
@@ -57,7 +57,7 @@ kitty-specs/main-crate-handsfree-01M7X4VM/
 crates/handsfree/
 ├── Cargo.toml                    # name = "handsfree", bin = "handsfree"
 ├── src/
-│   ├── main.rs                   # thin: args, logging, exit code
+│   ├── main.rs                   # plain fn main (not #[tokio::main]): args, logging, builds the tokio runtime, exit code
 │   ├── lib.rs                    # run(): calls the three start functions, owns shutdown
 │   ├── defaults.rs               # Defaults (single source, FR-009)
 │   ├── config.rs                 # RunConfig, argument rejection
