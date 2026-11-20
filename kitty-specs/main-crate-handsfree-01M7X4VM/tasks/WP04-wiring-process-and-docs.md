@@ -24,7 +24,7 @@ history:
 - at: '2026-11-20T20:20:00Z'
   actor: system
   action: Prompt generated via /spec-kitty.tasks
-agent_profile: ''
+agent_profile: implementer-ivan
 authoritative_surface: crates/handsfree/
 create_intent:
 - crates/handsfree/src/main.rs
@@ -36,7 +36,8 @@ owned_files:
 - crates/handsfree/tests/process.rs
 - README.md
 - docs/help/README.md
-role: ''
+role: implementer
+agent: claude
 tags: []
 task_type: implement
 tracker_refs: []
