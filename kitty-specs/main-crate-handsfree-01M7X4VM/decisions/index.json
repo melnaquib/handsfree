@@ -3,7 +3,7 @@
     {
       "created_at": "2026-11-20T18:52:55.720330Z",
       "decision_id": "01M7X4VXH84F38T90F7369DQZF",
-      "final_answer": null,
+      "final_answer": "A: placeholder start hook. Both transports run by default; settings are not implemented yet.",
       "input_key": "gui_start_scope",
       "mission_id": "01M7X4VM70WQX9C1ZG6BV50GY6",
       "mission_slug": "main-crate-handsfree-01M7X4VM",
@@ -16,11 +16,11 @@
       "origin_flow": "specify",
       "other_answer": false,
       "question": "What does 'starts the GUI' deliver in this mission, given the GUI epic (system tray, dialogs) is separate and egui/eframe are not yet dependencies? Options: (A) a start hook with a no-op placeholder until the GUI epic lands; (B) a minimal window or tray icon now.",
-      "rationale": "Owner scope call: the GUI epic is separate and adding GUI crates needs owner approval. Spec assumes option A (start hook, placeholder) until decided.",
-      "resolved_at": "2026-11-20T18:52:57.430077Z",
+      "rationale": null,
+      "resolved_at": "2026-11-20T18:56:07.616622Z",
       "resolved_by": null,
       "slot_key": "specify.gui.start-scope",
-      "status": "deferred",
+      "status": "resolved",
       "step_id": null,
       "summary_json": null
     }

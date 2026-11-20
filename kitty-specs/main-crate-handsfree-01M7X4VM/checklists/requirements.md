@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain (one deferred on purpose: GUI start scope, decision 01M7X4VXH84F38T90F7369DQZF; the spec assumes the placeholder option)
+- [x] No [NEEDS CLARIFICATION] markers remain (GUI start scope resolved by the owner: placeholder)
 - [x] Requirements are testable and unambiguous
 - [x] Requirement types are separated (Functional / Non-Functional / Constraints)
 - [x] IDs are unique across FR-###, NFR-###, and C-### entries
@@ -35,5 +35,4 @@
 
 ## Notes
 
-- The owner has not confirmed the Intent Summary or the requirement set. It was written from the ticket and project docs under the instruction to ping only when needed.
-- Open: the GUI start scope (deferred decision). Requires the owner before plan if option B is wanted.
+- The owner settled the GUI start scope (placeholder; both transports run by default; no settings yet). The rest of the requirement set is not yet confirmed.
