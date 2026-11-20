@@ -26,6 +26,6 @@ Both expose the same tools.
 1. Parse arguments (none allowed).
 2. Initialise logging to standard error with the run id.
 3. Bind HTTP. On failure exit 1.
-4. Call the GUI hook once. A failure logs a warning and continues.
-5. Serve stdio until EOF, signal or error.
-6. Stop the HTTP task and exit.
+4. Start serving stdio as a background task.
+5. Call the GUI hook once, last. A failure logs a warning and continues. A real GUI would block here until its window closes.
+6. Wait for stdio EOF, a stop signal or an error, then stop the HTTP task and exit.

@@ -7,9 +7,9 @@ Branch contract: current branch `feat/main-crate-handsfree`; planning base `feat
 
 ## Summary
 
-Add a workspace crate `handsfree` that builds one executable. `main` calls three functions in order: `async start_mcp_http` (binds an HTTP MCP server on loopback, default port 54321, and returns a handle), synchronous `start_gui` (a placeholder that is called once; it stays sync because a real GUI blocks and needs the main thread), and `async start_mcp_stdio` (serves MCP over stdio until stdin closes). `main` waits on stdio or a stop signal, then stops the HTTP handle. Both transports use servers built from the same function, so they expose the same tools. Everything runs by default; no option, environment variable or settings file exists yet. The template server crates stay unchanged.
+Add a workspace crate `handsfree` that builds one executable. `main` calls three functions in order: `async start_mcp_http` (binds an HTTP MCP server on loopback, default port 54321, and returns a handle), `async start_mcp_stdio` (spawned as a task; serves MCP over stdio until stdin closes) and, last, synchronous `start_gui` (a placeholder that is called once; it stays sync and last because a real GUI blocks and needs the main thread). `main` then waits on the stdio task or a stop signal and stops the HTTP handle. Both transports use servers built from the same function, so they expose the same tools. Everything runs by default; no option, environment variable or settings file exists yet. The template server crates stay unchanged.
 
-Key decisions are in [research.md](research.md): two server instances (R1), a new loopback HTTP start instead of the template's `run_http` (R2), bind-first startup order (R4), standard-library argument rejection (R5), run id as a tracing span field (R6).
+Key decisions are in [research.md](research.md): two server instances (R1), a new loopback HTTP start instead of the template's `run_http` (R2), servers-first, GUI-last startup order (R4), standard-library argument rejection (R5), run id as a tracing span field (R6).
 
 ## Technical Context
 
@@ -83,7 +83,7 @@ The existing `hf-handeye-server` binary stays until the new executable is at par
 | IC-03 | `start_mcp_http`: loopback HTTP start from a fresh server; port 0 for tests; busy-port error | FR-003, FR-007, NFR-002 | Test that a non-loopback connection is impossible by checking the bound address. |
 | IC-04 | `start_mcp_stdio`: stdio serving from a second server; process test for protocol-only stdout and EOF shutdown | FR-002, FR-004, FR-008, NFR-001 | Needs IC-01 and IC-02. |
 | IC-05 | `start_gui`: GUI hook trait, placeholder, called once, failure becomes a warning | FR-005 | Small; parallel with IC-03. |
-| IC-06 | `run()` and `main` wiring (call `start_mcp_http`, `start_gui`, `start_mcp_stdio` in that order; shutdown), argument rejection, exit codes, README and `docs/help/` update, quality gate | FR-007, FR-008, SC-001..SC-004 | Last; joins IC-02 to IC-05. |
+| IC-06 | `run()` and `main` wiring (call `start_mcp_http`, spawn `start_mcp_stdio`, then `start_gui`; shutdown), argument rejection, exit codes, README and `docs/help/` update, quality gate | FR-007, FR-008, SC-001..SC-004 | Last; joins IC-02 to IC-05. |
 
 IC-02, IC-03 and IC-05 can proceed in parallel after IC-01; they touch separate files.
 

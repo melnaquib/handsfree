@@ -21,7 +21,7 @@ Findings from reading the existing workspace and the pinned `pmcp` 2.23.0 source
 
 ## R4. Startup order
 
-- Decision: bind HTTP first, then call the GUI hook, then start stdio last. A busy port then fails before stdio starts, so stdio is never left running (spec scenario 2 of story 2).
+- Decision: bind HTTP first (awaited), then spawn stdio as a task, then call the GUI hook last. A busy port fails before stdio starts, so stdio is never left running (spec scenario 2 of story 2). The GUI goes last because a real GUI blocks the main thread until its window closes.
 - Shutdown: stdio EOF, SIGINT or SIGTERM ends the process; the HTTP task is stopped and the GUI hook's handle dropped (FR-008).
 
 ## R5. Argument handling
