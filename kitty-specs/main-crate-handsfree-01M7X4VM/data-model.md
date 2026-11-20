@@ -1,0 +1,16 @@
+# Data model: Main crate handsfree
+
+No stored data. These are the in-process types the plan introduces. Names are proposals for the tasks phase.
+
+| Type | Fields / variants | Rules |
+|---|---|---|
+| `Defaults` | `http_port: u16 = 54321`, `bind: 127.0.0.1`, `start_gui: bool = true`, `serve_stdio: bool = true`, `serve_http: bool = true` | The single source of defaults (FR-009). The settings ticket replaces it. |
+| `RunConfig` | `http_addr: SocketAddr`, `serve_stdio`, `serve_http`, `start_gui` | Built from `Defaults`; tests override `http_addr` with port 0 and `serve_stdio`. No file, option or environment source in this mission. |
+| `RunId` | opaque hex string from pid and a nanosecond timestamp | Created once per process; carried by a root `tracing` span. |
+| `GuiLauncher` (trait) | `fn start(&self) -> Result<(), GuiError>` | Called exactly once, after HTTP is bound and before stdio starts. |
+| `PlaceholderGui` | none | Implements `GuiLauncher`; logs "GUI not implemented yet". |
+| `StartError` | `UnknownArgument(String)`, `HttpBind { addr, source }`, `Server(source)` | Library errors use `thiserror`; each maps to a non-zero exit and a one-line stderr message naming the cause. |
+
+State: `Starting -> Running -> Stopping -> Exited(code)`. Transition to `Stopping` on stdio EOF, SIGINT or SIGTERM. A bind failure goes `Starting -> Exited(non-zero)` and never reaches stdio.
+
+Invariants: the HTTP server is bound to a loopback address; nothing but MCP protocol bytes is written to standard output; every log record carries the run id.
