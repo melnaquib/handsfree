@@ -1,0 +1,142 @@
+---
+work_package_id: WP04
+title: Wire main, process tests and docs
+dependencies: []
+requirement_refs:
+- C-003
+- FR-001
+- FR-007
+- FR-008
+- NFR-001
+subtasks:
+- T019
+- T020
+- T021
+- T022
+- T023
+- T024
+phase: Phase 4 - Integration
+history:
+- !!omap
+  - at: '2026-11-20T20:20:00Z'
+  - actor: system
+  - action: Prompt generated via /spec-kitty.tasks
+agent_profile: ''
+authoritative_surface: crates/handsfree/
+create_intent:
+- crates/handsfree/tests/process.rs
+execution_mode: code_change
+model: ''
+owned_files:
+- crates/handsfree/src/main.rs
+- crates/handsfree/tests/process.rs
+- README.md
+- docs/help/README.md
+role: ''
+tags: []
+task_type: implement
+tracker_refs: []
+---
+
+# Work Package Prompt: WP04 – Wire main, process tests and docs
+
+## ⚡ Do This First: Load Agent Profile
+
+Use the `/ad-hoc-profile-load` skill to load the agent profile specified in the frontmatter, and behave according to its guidance before parsing the rest of this prompt.
+
+- **Profile**: `implementer-ivan`
+- **Role**: `implementer`
+- **Agent/tool**: `claude`
+
+---
+
+## Review Feedback
+
+Check the `review_ref` in the Activity Log below or `spec-kitty agent tasks status`. Address every feedback item before declaring this work package done.
+
+## Branch Strategy
+
+- **Strategy**: single_branch (one execution lane per computed lane; worktrees come from `lanes.json`)
+- **Planning base branch**: `feat/main-crate-handsfree`
+- **Merge target branch**: `feat/main-crate-handsfree`
+
+## Project rules that apply to every subtask
+
+- Spec first, then types, then a failing test, then the implementation. Write each test before the code it covers and watch it fail.
+- No `unwrap` or `expect` outside test code (clippy denies them). Library errors use `thiserror`.
+- No new crate or dependency. Use only what the workspace `Cargo.toml` already lists (tokio, pmcp, tracing, tracing-subscriber, thiserror, anyhow).
+- `make quality-gate` (fmt check, `clippy -- -D warnings`, `cargo test --all-features`) must pass before review. Nothing here drives the desktop, so no `#[ignore]` UI tests are needed.
+- Do not edit `crates/hf-handeye-server`, `crates/hf-server-common` or `crates/hf-handeye-core`.
+- Stay inside `owned_files`. A small edit outside them (for example one `pub mod` line in `crates/handsfree/src/lib.rs`) is allowed with a one-line rationale in the Activity Log.
+- Read first: `kitty-specs/main-crate-handsfree-01M7X4VM/spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/process-contract.md`, `.kittify/charter/charter.md`.
+
+## Objectives & Success Criteria
+
+The executable `handsfree` runs everything: HTTP first, stdio spawned, GUI last, with clean shutdown, exit codes and docs (FR-001, FR-007, FR-008, SC-001 to SC-004).
+
+- `main` is a plain function that builds the tokio runtime itself, not `#[tokio::main]` (research R4b), so the main thread stays free for the future GUI.
+- Order: `start_mcp_http` (awaited), spawn `start_mcp_stdio`, then `start_gui`. After the GUI hook returns, wait for the stdio task or a stop signal, then stop the HTTP handle.
+- Any argument is refused: exit code 2, one line on standard error naming the argument. Busy port: exit code 1 naming the address. Clean stop: exit 0.
+
+## Context & Constraints
+
+- Depends on WP03 (and transitively WP01, WP02). Spec: FR-001, FR-007, FR-008, NFR-001, SC-001..SC-004. Plan: IC-06. Contract: `contracts/process-contract.md`. Quickstart: `quickstart.md`.
+- Standard output carries MCP protocol bytes only. All logs go to standard error with the run id (WP02).
+- Do not touch the template server crates.
+
+## Subtasks
+
+### T019 – Argument rejection (test first)
+1. Tests: no arguments is accepted; any argument (`--help`, `foo`, `-x`) returns `StartError::UnknownArgument(arg)` from `config::parse_args(args)` (add this function to `config.rs` only if WP01 did not; if it must be added there, note it as an out-of-map edit).
+2. Keep it standard-library only. No clap (it comes with the settings ticket).
+
+### T020 – Start order and shutdown logic (test first)
+The blocking GUI call must not run inside the tokio runtime, so split the work in `lib.rs`:
+1. `pub async fn start_servers(cfg: &RunConfig) -> Result<(HttpHandle, JoinHandle<Result<(), StartError>>), StartError>`: awaits `start_mcp_http`, then spawns `start_mcp_stdio` (when `cfg.serve_stdio`).
+2. `main` (T021) calls it with `rt.block_on`, then calls `start_gui` on the main thread, then waits.
+Tests, with a fake GUI and `serve_stdio = false`: HTTP is bound before the GUI is called, and a busy port fails before the GUI hook is called.
+
+### T021 – Plain `fn main`
+1. `fn main() -> std::process::ExitCode`: parse args (exit 2 on error), create `RunId`, `logging::init`, build `tokio::runtime::Runtime`, `rt.block_on(start_servers)`, `start_gui(&PlaceholderGui)` on the main thread, then `rt.block_on` a `select!` over the stdio task result, `tokio::signal::ctrl_c()` and (on unix) SIGTERM. Stop the HTTP handle and return the exit code from the contract.
+2. Instrument spawned tasks with `logging::root_span`.
+3. Keep `main` short; logic lives in the library.
+
+### T022 – Process tests
+One test function in `tests/process.rs` (single function so the fixed port 54321 is never used by two tests at once) using `env!("CARGO_BIN_EXE_handsfree")` and `std::process::Command`:
+1. Launch, write `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}` plus newline to stdin, read standard output lines, and assert **every** line is valid JSON-RPC (NFR-001, SC-001), and at least one is the response to id 1.
+2. Close stdin and assert exit code 0 within a few seconds (FR-008).
+3. Busy port: bind `127.0.0.1:54321` first, launch, assert exit code 1 and that standard error names `127.0.0.1:54321` (SC-003). If the port is already taken on the machine, the test still holds.
+4. `handsfree --nope` exits 2 with a message naming `--nope`.
+5. Standard error lines contain the run id.
+
+### T023 – Docs
+1. `README.md`: replace the Quick Start `cargo run -p handsfree --no-gui` and `--mcp-http` lines (those flags do not exist) with the real behaviour from `quickstart.md`. Keep the rest of the README as is.
+2. `docs/help/README.md`: add a short "Run handsfree" section (what starts, the default HTTP address, loopback only, how it stops). Add or update the docs index row if a new doc file is added (none expected).
+
+### T024 – Final gate
+Run `make quality-gate`. Also run the quickstart by hand once. Record the result in the Activity Log.
+
+## Test Strategy
+
+Process tests launch the real binary but never touch the desktop, so they stay in the quality gate. Use generous timeouts; kill the child in a drop guard so a failing test never leaves a process on port 54321.
+
+## Parallel opportunities, dependencies
+
+Depends on WP03. Last package of the mission.
+
+## Definition of Done
+
+- `cargo run -p handsfree` behaves as the process contract says (exit codes 0, 1, 2).
+- Standard output carries only protocol bytes; logs on standard error carry the run id.
+- GUI hook is called once, last; stdio EOF stops HTTP and exits 0.
+- README and `docs/help/README.md` are accurate; `make quality-gate` passes.
+
+## Risks and reviewer guidance
+
+- The blocking GUI call must not run inside the runtime; the sync `main` is the place for it.
+- Process tests are the proof of the stdio EOF assumption from WP03.
+- Reviewer: run the quickstart; check that no flag in the README is invented.
+
+## Activity Log
+
+- 2026-11-20T20:20:00Z – system – Prompt generated via /spec-kitty.tasks
