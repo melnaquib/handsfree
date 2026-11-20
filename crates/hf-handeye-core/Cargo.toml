@@ -1,5 +1,5 @@
 [package]
-name = "mcp-handeye-core"
+name = "hf-handeye-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

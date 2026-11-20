@@ -80,7 +80,7 @@ cargo install mcp-tester
 Generate test scenarios automatically:
 
 ```bash
-cargo-pmcp test --server handeye --generate-scenarios
+cargo-pmcp test --server hf-handeye --generate-scenarios
 ```
 
 This will:
@@ -88,7 +88,7 @@ This will:
 1. Build your server
 2. Start it temporarily
 3. Use mcp-tester to discover all tools and capabilities
-4. Generate comprehensive test scenarios in `scenarios/handeye/generated.yaml`
+4. Generate comprehensive test scenarios in `scenarios/hf-handeye/generated.yaml`
 5. Run the scenarios and show results
 
 #### Manual Testing
@@ -96,13 +96,13 @@ This will:
 Run unit tests:
 
 ```bash
-cargo test -p mcp-handeye-core
+cargo test -p hf-handeye-core
 ```
 
 Start server and test with curl:
 
 ```bash
-cargo run -p handeye-server -- --transport http --no-tray &
+cargo run -p hf-handeye-server -- --transport http --no-tray &
 curl -X POST http://0.0.0.0:3000 \\
   -H "Content-Type: application/json" \\
   -H "Accept: application/json" \\

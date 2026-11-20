@@ -1,5 +1,5 @@
 [package]
-name = "server-common"
+name = "hf-server-common"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

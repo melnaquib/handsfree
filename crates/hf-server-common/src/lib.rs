@@ -153,7 +153,7 @@ impl ServerHttpMiddleware for OAuthMiddleware {
 ///
 /// # Example
 /// ```no_run
-/// use server_common::run_http;
+/// use hf_server_common::run_http;
 /// use pmcp::Server;
 ///
 /// #[tokio::main]

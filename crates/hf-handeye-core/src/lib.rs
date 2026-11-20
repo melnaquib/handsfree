@@ -13,7 +13,7 @@ use validator::Validate;
 /// Build the Handeye server
 pub fn build_handeye_server() -> pmcp::Result<Server> {
     Server::builder()
-        .name("handeye")
+        .name("hf-handeye")
         .version("1.0.0")
         .capabilities(ServerCapabilities::tools_only())
         .tool(

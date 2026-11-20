@@ -1,5 +1,5 @@
 [package]
-name = "handeye-server"
+name = "hf-handeye-server"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,12 +7,12 @@ license.workspace = true
 authors.workspace = true
 
 [[bin]]
-name = "handeye-server"
+name = "hf-handeye-server"
 path = "src/main.rs"
 
 [dependencies]
-mcp-handeye-core = { path = "../mcp-handeye-core" }
-server-common = { path = "../server-common" }
+hf-handeye-core = { path = "../hf-handeye-core" }
+hf-server-common = { path = "../hf-server-common" }
 tokio = { workspace = true }
 anyhow = { workspace = true }
 

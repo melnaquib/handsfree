@@ -1,9 +1,9 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/server-common",
-    "crates/mcp-handeye-core",
-    "crates/handeye-server",
+    "crates/hf-server-common",
+    "crates/hf-handeye-core",
+    "crates/hf-handeye-server",
     # Add server crates here via: cargo pmcp add server <name>
 ]
 

@@ -1,3 +1,3 @@
-[servers.handeye]
+[servers.hf-handeye]
 port = 3000
 template = "minimal"
