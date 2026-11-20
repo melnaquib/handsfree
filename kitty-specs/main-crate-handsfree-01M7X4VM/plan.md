@@ -7,7 +7,7 @@ Branch contract: current branch `feat/main-crate-handsfree`; planning base `feat
 
 ## Summary
 
-Add a workspace crate `handsfree` that builds one executable. `main` calls three functions in order: `start_mcp_http` (binds an HTTP MCP server on loopback, default port 54321, and returns a handle), `start_gui` (a placeholder that is called once), and `start_mcp_stdio` (serves MCP over stdio until stdin closes). `main` waits on stdio or a stop signal, then stops the HTTP handle. Both transports use servers built from the same function, so they expose the same tools. Everything runs by default; no option, environment variable or settings file exists yet. The template server crates stay unchanged.
+Add a workspace crate `handsfree` that builds one executable. `main` calls three functions in order: `async start_mcp_http` (binds an HTTP MCP server on loopback, default port 54321, and returns a handle), synchronous `start_gui` (a placeholder that is called once; it stays sync because a real GUI blocks and needs the main thread), and `async start_mcp_stdio` (serves MCP over stdio until stdin closes). `main` waits on stdio or a stop signal, then stops the HTTP handle. Both transports use servers built from the same function, so they expose the same tools. Everything runs by default; no option, environment variable or settings file exists yet. The template server crates stay unchanged.
 
 Key decisions are in [research.md](research.md): two server instances (R1), a new loopback HTTP start instead of the template's `run_http` (R2), bind-first startup order (R4), standard-library argument rejection (R5), run id as a tracing span field (R6).
 

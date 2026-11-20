@@ -10,7 +10,7 @@ No stored data. These are the in-process types the plan introduces. Names are pr
 | `GuiLauncher` (trait) | `fn start(&self) -> Result<(), GuiError>` | Called exactly once, after HTTP is bound and before stdio starts. |
 | `PlaceholderGui` | none | Implements `GuiLauncher`; logs "GUI not implemented yet". |
 
-Start functions (signatures are proposals): `start_mcp_http(&RunConfig) -> Result<HttpHandle, StartError>` returns after binding; `start_gui(&dyn GuiLauncher)` returns after the hook; `start_mcp_stdio() -> Result<(), StartError>` returns when stdin closes. `HttpHandle` exposes the bound address and `stop()`.
+Start functions (signatures are proposals): `async fn start_mcp_http(&RunConfig) -> Result<HttpHandle, StartError>` returns after binding; `fn start_gui(&dyn GuiLauncher)` is synchronous on purpose (a real GUI blocks and needs the main thread, so it must not run as a task on the runtime) and returns after the hook; `async fn start_mcp_stdio() -> Result<(), StartError>` returns when stdin closes. `HttpHandle` exposes the bound address and `stop()`.
 | `StartError` | `UnknownArgument(String)`, `HttpBind { addr, source }`, `Server(source)` | Library errors use `thiserror`; each maps to a non-zero exit and a one-line stderr message naming the cause. |
 
 State: `Starting -> Running -> Stopping -> Exited(code)`. Transition to `Stopping` on stdio EOF, SIGINT or SIGTERM. A bind failure goes `Starting -> Exited(non-zero)` and never reaches stdio.
