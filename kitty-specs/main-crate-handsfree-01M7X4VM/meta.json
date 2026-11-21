@@ -1,0 +1,18 @@
+{
+  "baseline_merge_commit": "68a4dc46c26036c5fa5721df620c8ef9ea04d728",
+  "created_at": "2026-11-20T18:52:46.226911+00:00",
+  "flattened": false,
+  "friendly_name": "Main crate handsfree",
+  "mission_id": "01M7X4VM70WQX9C1ZG6BV50GY6",
+  "mission_number": null,
+  "mission_slug": "main-crate-handsfree-01M7X4VM",
+  "mission_type": "software-dev",
+  "purpose_context": "Today the server is a template binary that only serves HTTP. This mission delivers the single handsfree program a user runs: it exposes the MCP server over stdio and HTTP as configured and starts the desktop GUI unless disabled.",
+  "purpose_tldr": "One handsfree executable that serves MCP over HTTP and stdio and starts the GUI.",
+  "slug": "main-crate-handsfree-01M7X4VM",
+  "status_phase": "1",
+  "target_branch": "feat/main-crate-handsfree",
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-11-21T01:08:46.060632+00:00"
+}
