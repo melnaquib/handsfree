@@ -5,6 +5,8 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum MenuAction {
+    /// Open the Settings dialog.
+    Settings,
     /// Stop handsfree.
     Quit,
 }
@@ -21,10 +23,16 @@ pub struct MenuItem {
 /// The menu, in display order.
 #[must_use]
 pub fn menu_items() -> Vec<MenuItem> {
-    vec![MenuItem {
-        label: "Quit",
-        action: MenuAction::Quit,
-    }]
+    vec![
+        MenuItem {
+            label: "Settings…",
+            action: MenuAction::Settings,
+        },
+        MenuItem {
+            label: "Quit",
+            action: MenuAction::Quit,
+        },
+    ]
 }
 
 #[cfg(test)]
@@ -36,6 +44,15 @@ mod tests {
         let n = menu_items()
             .iter()
             .filter(|i| i.action == MenuAction::Quit)
+            .count();
+        assert_eq!(n, 1);
+    }
+
+    #[test]
+    fn settings_is_present_once() {
+        let n = menu_items()
+            .iter()
+            .filter(|i| i.action == MenuAction::Settings)
             .count();
         assert_eq!(n, 1);
     }

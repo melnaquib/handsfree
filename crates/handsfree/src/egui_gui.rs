@@ -2,18 +2,36 @@
 
 use crate::app::HandsfreeApp;
 use crate::gui::{GuiError, GuiLauncher, GuiOutcome};
+use crate::settings::Settings;
+use std::path::PathBuf;
 
 /// Opens the handsfree window with eframe and blocks until it is closed.
 /// Call it from the main thread, outside the async runtime.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct EguiGui;
+#[derive(Debug, Clone)]
+pub struct EguiGui {
+    settings: Settings,
+    settings_path: PathBuf,
+}
+
+impl EguiGui {
+    /// A launcher whose Settings dialog edits `settings` and saves to `settings_path`.
+    #[must_use]
+    pub fn new(settings: Settings, settings_path: PathBuf) -> Self {
+        Self {
+            settings,
+            settings_path,
+        }
+    }
+}
 
 impl GuiLauncher for EguiGui {
     fn start(&self) -> Result<GuiOutcome, GuiError> {
+        let settings = self.settings.clone();
+        let path = self.settings_path.clone();
         eframe::run_native(
             "handsfree",
             eframe::NativeOptions::default(),
-            Box::new(|_cc| Ok(Box::new(HandsfreeApp))),
+            Box::new(move |_cc| Ok(Box::new(HandsfreeApp::new(settings, path)))),
         )
         .map_err(|e| GuiError(e.to_string()))?;
         Ok(GuiOutcome::Closed)
@@ -30,6 +48,10 @@ mod tests {
     #[ignore = "needs a display; remote test machine only"]
     fn window_opens_and_closes() {
         // Interactive: close the window to finish.
-        assert_eq!(EguiGui.start().unwrap(), GuiOutcome::Closed);
+        let gui = EguiGui::new(
+            Settings::default(),
+            std::env::temp_dir().join("hf-gui-test.toml"),
+        );
+        assert_eq!(gui.start().unwrap(), GuiOutcome::Closed);
     }
 }

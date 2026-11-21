@@ -10,6 +10,7 @@ pub mod logging;
 pub mod menu;
 pub mod run;
 pub mod settings;
+pub mod settings_dialog;
 pub mod stdio;
 
 pub use config::parse_args;
