@@ -1,36 +1,42 @@
 {
-  "event_count": 6,
-  "last_event_id": "01M7XZKWRDE7AWJ0EW1DMSSW8P",
-  "materialized_at": "2026-11-21T02:40:24.333689+00:00",
+  "event_count": 7,
+  "last_event_id": "01M7XZM39MWW6XWQDN0W3T0DHJ",
+  "materialized_at": "2026-11-21T02:40:31.028895+00:00",
   "mission_number": "",
   "mission_slug": "gui-shell-01M7XZBN",
   "mission_type": "software-dev",
   "summary": {
-    "approved": 0,
+    "approved": 1,
     "blocked": 0,
     "canceled": 0,
     "claimed": 0,
     "done": 0,
     "for_review": 0,
     "in_progress": 0,
-    "in_review": 1,
+    "in_review": 0,
     "planned": 1
   },
   "work_packages": {
     "WP01": {
-      "actor": "claude",
+      "actor": "user",
       "agent": "claude",
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 0,
-      "lane": "in_review",
-      "last_event_id": "01M7XZKWRDE7AWJ0EW1DMSSW8P",
-      "last_transition_at": "2026-11-21T02:40:24.333689+00:00",
+      "lane": "approved",
+      "last_event_id": "01M7XZM39MWW6XWQDN0W3T0DHJ",
+      "last_transition_at": "2026-11-21T02:40:31.028895+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
         "Ready for review"
       ],
       "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/gui-shell-01M7XZBN/tasks/WP01-gui-setting-and-outcome/review-cycle-1.md",
+        "reference": "review-cycle://gui-shell-01M7XZBN/WP01-gui-setting-and-outcome/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
       "role": "reviewer",
       "shell_pid": 1552485,
       "shell_pid_created_at": "1795228731.65",
