@@ -13,6 +13,9 @@ requirement_refs:
 planning_base_branch: feat/gui-run-control
 merge_target_branch: feat/gui-run-control
 branch_strategy: Planning artifacts for this mission were generated on feat/gui-run-control. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/gui-run-control unless the human explicitly redirects the landing branch.
+base_branch: kitty/mission-gui-run-control-01M7Y19B
+base_commit: 31c02ebc7fa0a1490c2bf90f3c706b842fb0da91
+created_at: '2026-11-21T03:10:12.682836+00:00'
 subtasks:
 - T001
 - T002

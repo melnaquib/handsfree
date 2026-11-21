@@ -10,5 +10,7 @@
   "purpose_tldr": "Menu items and state machine driving a RunControl hook.",
   "slug": "gui-run-control-01M7Y19B",
   "target_branch": "feat/gui-run-control",
-  "topology": "single_branch"
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-11-21T03:10:11.957651+00:00"
 }
