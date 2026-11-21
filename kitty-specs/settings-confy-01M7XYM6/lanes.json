@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "mission_slug": "settings-confy-01M7XYM6",
+  "mission_id": "01M7XYM671JKH67E782VD5727T",
+  "mission_branch": "kitty/mission-settings-confy-01M7XYM6",
+  "target_branch": "feat/settings-confy",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "Cargo.toml",
+        "crates/handsfree/Cargo.toml",
+        "crates/handsfree/src/settings.rs",
+        "crates/handsfree/tests/settings.rs"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "workspace"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "README.md",
+        "crates/handsfree/src/config.rs",
+        "crates/handsfree/src/defaults.rs",
+        "crates/handsfree/src/error.rs",
+        "crates/handsfree/src/lib.rs",
+        "crates/handsfree/src/main.rs",
+        "crates/handsfree/src/run.rs",
+        "crates/handsfree/tests/http_serve.rs",
+        "crates/handsfree/tests/process.rs",
+        "docs/help/README.md"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-11-21T02:25:11.857241+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "2852d3e367542039932e3baae7e28aa782c7f0de"
+}

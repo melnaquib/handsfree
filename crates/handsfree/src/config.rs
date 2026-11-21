@@ -1,10 +1,10 @@
-//! The run configuration. Built from [`crate::defaults`] only (C-005).
+//! The run configuration, built from [`Settings`].
 
-use crate::defaults;
 use crate::error::StartError;
-use std::net::SocketAddr;
+use crate::settings::Settings;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
-/// What a run does. No file, option or environment variable feeds it yet.
+/// What a run does. Fed only by [`Settings`] (and tests).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RunConfig {
     /// Where the HTTP transport binds.
@@ -19,16 +19,23 @@ pub struct RunConfig {
 
 impl Default for RunConfig {
     fn default() -> Self {
-        Self {
-            http_addr: defaults::http_addr(),
-            serve_stdio: defaults::SERVE_STDIO,
-            serve_http: defaults::SERVE_HTTP,
-            start_gui: defaults::START_GUI,
-        }
+        Self::from_settings(&Settings::default())
     }
 }
 
 impl RunConfig {
+    /// Build from settings. HTTP is always on the loopback interface: there
+    /// is no bind-address setting (NFR-001).
+    #[must_use]
+    pub fn from_settings(settings: &Settings) -> Self {
+        Self {
+            http_addr: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), settings.mcp.http.port),
+            serve_stdio: settings.mcp.stdio,
+            serve_http: settings.mcp.http.enabled,
+            start_gui: true,
+        }
+    }
+
     /// Use another HTTP address (tests use port 0). The loopback rule is
     /// enforced where the address is bound, not here.
     #[must_use]
@@ -50,13 +57,13 @@ impl RunConfig {
 ///
 /// # Errors
 /// [`StartError::UnknownArgument`] naming the first argument.
-pub fn parse_args<I>(args: I) -> Result<RunConfig, StartError>
+pub fn parse_args<I>(args: I) -> Result<(), StartError>
 where
     I: IntoIterator<Item = String>,
 {
     match args.into_iter().next() {
         Some(arg) => Err(StartError::UnknownArgument(arg)),
-        None => Ok(RunConfig::default()),
+        None => Ok(()),
     }
 }
 
@@ -65,8 +72,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn no_arguments_gives_defaults() {
-        assert_eq!(parse_args(Vec::new()).unwrap(), RunConfig::default());
+    fn no_arguments_is_accepted() {
+        assert!(parse_args(Vec::new()).is_ok());
     }
 
     #[test]
@@ -79,12 +86,22 @@ mod tests {
     }
 
     #[test]
-    fn default_equals_defaults() {
+    fn default_is_the_default_settings() {
         let cfg = RunConfig::default();
-        assert_eq!(cfg.http_addr, defaults::http_addr());
-        assert_eq!(cfg.serve_stdio, defaults::SERVE_STDIO);
-        assert_eq!(cfg.serve_http, defaults::SERVE_HTTP);
-        assert_eq!(cfg.start_gui, defaults::START_GUI);
+        assert_eq!(cfg.http_addr, SocketAddr::from(([127, 0, 0, 1], 54321)));
+        assert!(cfg.serve_stdio && cfg.serve_http && cfg.start_gui);
+    }
+
+    #[test]
+    fn settings_map_through_and_stay_loopback() {
+        let mut s = Settings::default();
+        s.mcp.http.port = 54400;
+        s.mcp.http.enabled = false;
+        s.mcp.stdio = false;
+        let cfg = RunConfig::from_settings(&s);
+        assert_eq!(cfg.http_addr, SocketAddr::from(([127, 0, 0, 1], 54400)));
+        assert!(!cfg.serve_http && !cfg.serve_stdio);
+        assert!(cfg.http_addr.ip().is_loopback());
     }
 
     #[test]

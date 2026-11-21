@@ -40,8 +40,30 @@ fn lines<R: Read + Send + 'static>(r: R) -> Receiver<String> {
     rx
 }
 
+/// A settings file path under the temp dir; never the user's real file.
+fn temp_cfg(content: Option<&str>) -> std::path::PathBuf {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static N: AtomicU32 = AtomicU32::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "hf-process-test-{}-{}",
+        std::process::id(),
+        N.fetch_add(1, Ordering::Relaxed)
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("settings.toml");
+    if let Some(c) = content {
+        std::fs::write(&path, c).unwrap();
+    }
+    path
+}
+
 fn spawn(args: &[&str]) -> Proc {
+    spawn_cfg(args, &temp_cfg(None))
+}
+
+fn spawn_cfg(args: &[&str], cfg: &std::path::Path) -> Proc {
     let mut child = Command::new(env!("CARGO_BIN_EXE_handsfree"))
+        .env("HANDSFREE_CONFIG", cfg)
         .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -100,7 +122,10 @@ fn drain(rx: &Receiver<String>) -> Vec<String> {
 #[test]
 fn handsfree_process_contract() {
     // 1. stdio and HTTP serve the same tools; stdout is protocol only; clean exit on EOF.
-    let mut p = spawn(&[]);
+    // No settings file: defaults apply and the file is created.
+    let cfg = temp_cfg(None);
+    assert!(!cfg.exists());
+    let mut p = spawn_cfg(&[], &cfg);
     wait_http_up();
     let stdin = p.child.stdin.as_mut().unwrap();
     writeln!(stdin, "{LIST}").unwrap();
@@ -117,6 +142,10 @@ fn handsfree_process_contract() {
         .as_array()
         .is_some_and(|t| !t.is_empty()));
 
+    assert!(
+        cfg.exists(),
+        "first run must write the default settings file"
+    );
     drop(p.child.stdin.take()); // EOF
     assert_eq!(wait_exit(&mut p, 10).code(), Some(0), "EOF must exit 0");
     let mut all = vec![first];
@@ -170,4 +199,42 @@ fn handsfree_process_contract() {
     let mut p = spawn(&["--nope"]);
     assert_eq!(wait_exit(&mut p, 10).code(), Some(2));
     assert!(drain(&p.err).join("\n").contains("--nope"));
+
+    // 5. Settings: another port is honoured, on loopback.
+    let free = TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap();
+    let cfg = temp_cfg(Some(&format!("[mcp.http]\nport = {}\n", free.port())));
+    let mut p = spawn_cfg(&[], &cfg);
+    let end = Instant::now() + Duration::from_secs(10);
+    while TcpStream::connect(free).is_err() {
+        assert!(Instant::now() < end, "HTTP never came up on {free}");
+        thread::sleep(Duration::from_millis(50));
+    }
+    assert!(
+        TcpStream::connect(ADDR).is_err(),
+        "default port must not be used"
+    );
+    drop(p.child.stdin.take());
+    assert_eq!(wait_exit(&mut p, 10).code(), Some(0));
+
+    // 6. Settings: HTTP disabled means nothing listens on the default port.
+    let cfg = temp_cfg(Some("[mcp.http]\nenabled = false\n"));
+    let mut p = spawn_cfg(&[], &cfg);
+    thread::sleep(Duration::from_millis(800));
+    assert!(TcpStream::connect(ADDR).is_err());
+    drop(p.child.stdin.take());
+    assert_eq!(wait_exit(&mut p, 10).code(), Some(0));
+
+    // 7. Settings: an unknown key and an invalid value exit 1 naming the cause.
+    for (content, needle) in [
+        ("[mcp]\nbogus = 1\n", "bogus"),
+        ("[mcp.http]\nport = 0\n", "mcp.http.port"),
+    ] {
+        let mut p = spawn_cfg(&[], &temp_cfg(Some(content)));
+        assert_eq!(wait_exit(&mut p, 10).code(), Some(1), "{content}");
+        let errs = drain(&p.err).join("\n");
+        assert!(errs.contains(needle), "{errs}");
+    }
 }

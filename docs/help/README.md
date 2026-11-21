@@ -4,10 +4,25 @@ User Help.
 
 ## Run handsfree
 
-Start it with `cargo run -p handsfree` (or the `handsfree` executable). There are no options or settings yet.
+Start it with `cargo run -p handsfree` (or the `handsfree` executable). There are no command-line options; behaviour comes from the settings file.
 
 - **What starts:** MCP over stdio (on the terminal that launched it) and MCP over HTTP at `http://127.0.0.1:54321/`, plus the GUI start hook, which is a placeholder for now.
 - **Local only:** HTTP accepts connections from this computer only.
 - **Logs:** on standard error, each line with a run id. Standard output carries MCP messages only.
 - **Stopping:** close stdin, or press Ctrl+C / send SIGTERM. Everything stops and the process exits with code 0. Keep stdin open until a reply arrives; closing it right after a request can drop the reply.
 - **Failures:** a busy port exits with code 1 and names the address; any command-line argument exits with code 2 and names it.
+
+## Settings
+
+handsfree reads a TOML settings file (saved and loaded with confy). Location: `handsfree/settings.toml` in your platform config directory, or the path in the `HANDSFREE_CONFIG` environment variable. On first run the file is created with the defaults. A missing key uses its default; an unknown key or invalid value stops the start with exit code 1 and a message naming the file and the key.
+
+| Group | Settings (default) |
+|---|---|
+| `mcp` | `stdio` (true); `http.enabled` (true); `http.port` (54321). HTTP is always loopback only. |
+| `logs` | `folder` (config dir `logs`) |
+| `screenshots` | `enabled` (true); `folder` (config dir `recordings`); `interval_secs` (5) |
+| `permissions` | `expire` (`never`, `each_session`, `instantly`, `after_time`; default `never`); `expire_after` (seconds, needed for `after_time`) |
+| `run` | `remember_permissions_across_sessions` (false); `pause_on_user_activity` (true); `default_op_delay_ms` (100) |
+| `llm`, `jev` | `enabled`, `endpoint`, `model`, `api_key_env` (the NAME of an environment variable holding the key, never the key) |
+
+Only the `mcp` group changes behaviour today; the others are stored for upcoming features.

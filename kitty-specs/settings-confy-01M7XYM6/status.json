@@ -1,0 +1,86 @@
+{
+  "event_count": 14,
+  "last_event_id": "01M7XZ6P9QRP74GY2MSTDYC06P",
+  "materialized_at": "2026-11-21T02:33:11.735544+00:00",
+  "mission_number": "",
+  "mission_slug": "settings-confy-01M7XYM6",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 2,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M7XZ6N1B4BYTX3F4QDQ0NHBF",
+      "last_transition_at": "2026-11-21T02:33:10.443618+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review",
+        "Review passed: defaults, validation, unknown keys, round trip, no secrets echoed, only confy+directories added"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/settings-confy-01M7XYM6/tasks/WP01-settings-types-load-save/review-cycle-1.md",
+        "reference": "review-cycle://settings-confy-01M7XYM6/WP01-settings-types-load-save/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 1516372,
+      "shell_pid_created_at": "1795228038.01",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done",
+        "T006": "done"
+      }
+    },
+    "WP02": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M7XZ6P9QRP74GY2MSTDYC06P",
+      "last_transition_at": "2026-11-21T02:33:11.735544+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review",
+        "Review passed: loopback fixed, defaults.rs removed, tests use temp config, docs accurate"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/settings-confy-01M7XYM6/tasks/WP02-run-from-settings-docs/review-cycle-1.md",
+        "reference": "review-cycle://settings-confy-01M7XYM6/WP02-run-from-settings-docs/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 1529883,
+      "shell_pid_created_at": "1795228263.11",
+      "subtasks": {
+        "T007": "done",
+        "T008": "done",
+        "T009": "done",
+        "T010": "done",
+        "T011": "done"
+      }
+    }
+  }
+}

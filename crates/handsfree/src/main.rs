@@ -2,15 +2,20 @@
 //! `run`, so this thread stays free for the future GUI.
 
 use handsfree::logging::{self, RunId};
-use handsfree::{parse_args, run, PlaceholderGui, EXIT_FAILURE, EXIT_USAGE};
+use handsfree::settings::Settings;
+use handsfree::{parse_args, run, PlaceholderGui, RunConfig, EXIT_FAILURE, EXIT_USAGE};
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    let cfg = match parse_args(std::env::args().skip(1)) {
-        Ok(cfg) => cfg,
+    if let Err(err) = parse_args(std::env::args().skip(1)) {
+        eprintln!("handsfree: {err}");
+        return ExitCode::from(EXIT_USAGE);
+    }
+    let cfg = match Settings::load() {
+        Ok(settings) => RunConfig::from_settings(&settings),
         Err(err) => {
             eprintln!("handsfree: {err}");
-            return ExitCode::from(EXIT_USAGE);
+            return ExitCode::from(EXIT_FAILURE);
         }
     };
     let run_id = RunId::new();
