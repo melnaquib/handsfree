@@ -1,7 +1,7 @@
 {
-  "event_count": 19,
-  "last_event_id": "01M7Z8ZBA300VJ8QZJW5ABTP4W",
-  "materialized_at": "2026-11-21T14:43:11.299953+00:00",
+  "event_count": 21,
+  "last_event_id": "01M7Z8ZFTVJY45NEM9A7Y3FGFP",
+  "materialized_at": "2026-11-21T14:43:15.929843+00:00",
   "mission_number": "",
   "mission_slug": "driver-a11y-read-01M7Z8AY",
   "mission_type": "software-dev",
@@ -12,9 +12,9 @@
     "claimed": 0,
     "done": 0,
     "for_review": 0,
-    "in_progress": 0,
+    "in_progress": 1,
     "in_review": 0,
-    "planned": 1
+    "planned": 0
   },
   "work_packages": {
     "WP01": {
@@ -112,11 +112,14 @@
       }
     },
     "WP04": {
-      "actor": "finalize-tasks",
+      "actor": "claude",
+      "agent": "claude",
       "force_count": 0,
-      "lane": "planned",
-      "last_event_id": "01M7Z8FAZQN9RWKYTE049EAX11",
-      "last_transition_at": "2026-11-21T14:34:26.679511+00:00"
+      "lane": "in_progress",
+      "last_event_id": "01M7Z8ZFTVJY45NEM9A7Y3FGFP",
+      "last_transition_at": "2026-11-21T14:43:15.929843+00:00",
+      "shell_pid": 93166,
+      "shell_pid_created_at": "1795272176.84"
     }
   }
 }
