@@ -1,7 +1,7 @@
 {
-  "event_count": 4,
-  "last_event_id": "01M7ZWEGKAV23CGKZ85BR685FZ",
-  "materialized_at": "2026-11-21T20:23:31.178711+00:00",
+  "event_count": 5,
+  "last_event_id": "01M7ZWEHK9D2K98MXANQRC1T1M",
+  "materialized_at": "2026-11-21T20:23:32.201652+00:00",
   "mission_number": "",
   "mission_slug": "thin-selector-layer-01M7ZW4N",
   "mission_type": "software-dev",
@@ -14,7 +14,7 @@
     "for_review": 0,
     "in_progress": 0,
     "in_review": 0,
-    "planned": 4
+    "planned": 5
   },
   "work_packages": {
     "WP01": {
@@ -44,6 +44,13 @@
       "lane": "planned",
       "last_event_id": "01M7ZWEGKAV23CGKZ85BR685FZ",
       "last_transition_at": "2026-11-21T20:23:31.178711+00:00"
+    },
+    "WP05": {
+      "actor": "finalize-tasks",
+      "force_count": 0,
+      "lane": "planned",
+      "last_event_id": "01M7ZWEHK9D2K98MXANQRC1T1M",
+      "last_transition_at": "2026-11-21T20:23:32.201652+00:00"
     }
   }
 }
