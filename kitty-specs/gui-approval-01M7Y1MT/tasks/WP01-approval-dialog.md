@@ -14,6 +14,9 @@ requirement_refs:
 planning_base_branch: feat/gui-approval
 merge_target_branch: feat/gui-approval
 branch_strategy: Planning artifacts for this mission were generated on feat/gui-approval. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/gui-approval unless the human explicitly redirects the landing branch.
+base_branch: kitty/mission-gui-approval-01M7Y1MT
+base_commit: 5c30225e837ad9521f48dab71da6d8e8456a6ecc
+created_at: '2026-11-21T03:16:26.481372+00:00'
 subtasks:
 - T001
 - T002

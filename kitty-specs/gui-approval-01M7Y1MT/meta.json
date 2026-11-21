@@ -10,5 +10,7 @@
   "purpose_tldr": "Approval requests, a human-only decision path and a dialog.",
   "slug": "gui-approval-01M7Y1MT",
   "target_branch": "feat/gui-approval",
-  "topology": "single_branch"
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-11-21T03:16:26.294839+00:00"
 }
