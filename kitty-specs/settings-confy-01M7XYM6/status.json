@@ -28,7 +28,8 @@
       "last_transition_at": "2026-11-21T02:29:01.255216+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Ready for review"
+        "Ready for review",
+        "Review passed: defaults, validation, unknown keys, round trip, no secrets echoed, only confy+directories added"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
