@@ -14,6 +14,9 @@ requirement_refs:
 planning_base_branch: feat/gui-settings-dialog
 merge_target_branch: feat/gui-settings-dialog
 branch_strategy: Planning artifacts for this mission were generated on feat/gui-settings-dialog. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/gui-settings-dialog unless the human explicitly redirects the landing branch.
+base_branch: kitty/mission-gui-settings-dialog-01M7Y04J
+base_commit: 3efd4085a0d53e0645e076df657b769a2a8208b4
+created_at: '2026-11-21T02:50:03.227308+00:00'
 subtasks:
 - T001
 - T002
