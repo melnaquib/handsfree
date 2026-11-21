@@ -2,98 +2,117 @@
   "mission_slug": "main-crate-handsfree-01M7X4VM",
   "mission_number": "",
   "mission_type": "software-dev",
-  "overall_verdict": "pending",
+  "overall_verdict": "pass",
   "criteria": [
     {
       "criterion_id": "FR-001",
-      "description": "Verify FR-001 is satisfied",
+      "description": "One executable named handsfree",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "tests/process.rs handsfree_process_contract launches CARGO_BIN_EXE_handsfree",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T01:24:27Z",
+      "notes": "Verified by automated tests in make quality-gate (lane-d, WP04)."
     },
     {
       "criterion_id": "FR-002",
-      "description": "Verify FR-002 is satisfied",
+      "description": "MCP over stdio",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "tests/process.rs: tools/list answered on stdout",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T01:24:27Z",
+      "notes": "Verified by automated tests in make quality-gate (lane-d, WP04)."
     },
     {
       "criterion_id": "FR-003",
-      "description": "Verify FR-003 is satisfied",
+      "description": "MCP over HTTP on the default port",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "tests/http_serve.rs tools_list_over_http; process.rs HTTP POST to 127.0.0.1:54321",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T01:24:27Z",
+      "notes": "Verified by automated tests in make quality-gate (lane-d, WP04)."
     },
     {
       "criterion_id": "FR-004",
-      "description": "Verify FR-004 is satisfied",
+      "description": "Both transports, same tool surface",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "process.rs asserts stdio result.tools == HTTP result.tools; http.rs builder test",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T01:24:27Z",
+      "notes": "Verified by automated tests in make quality-gate (lane-d, WP04)."
     },
     {
       "criterion_id": "FR-005",
-      "description": "Verify FR-005 is satisfied",
+      "description": "GUI start hook invoked, placeholder",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "gui.rs hook_is_called_exactly_once; run.rs http_is_bound_before_the_gui_is_called",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T01:24:27Z",
+      "notes": "Verified by automated tests in make quality-gate (lane-d, WP04)."
     },
     {
       "criterion_id": "FR-006",
-      "description": "Verify FR-006 is satisfied",
+      "description": "Fixed defaults, no options or environment",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "defaults.rs and config.rs default tests; parse_args rejects every argument",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T01:24:27Z",
+      "notes": "Verified by automated tests in make quality-gate (lane-d, WP04)."
     },
     {
       "criterion_id": "FR-007",
-      "description": "Verify FR-007 is satisfied",
+      "description": "Clear message and non-zero exit for busy port and unknown arguments",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "http_serve.rs busy_port_names_the_address; process.rs exit 1 and exit 2 checks",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T01:24:27Z",
+      "notes": "Verified by automated tests in make quality-gate (lane-d, WP04)."
     },
     {
       "criterion_id": "FR-008",
-      "description": "Verify FR-008 is satisfied",
+      "description": "Clean shutdown on stdio close or stop signal",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "process.rs EOF exit 0 and SIGTERM exit 0 with port freed",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T01:24:27Z",
+      "notes": "Verified by automated tests in make quality-gate (lane-d, WP04)."
     },
     {
       "criterion_id": "FR-009",
-      "description": "Verify FR-009 is satisfied",
+      "description": "Single source of defaults",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "defaults.rs; no port literal outside it (grep)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T01:24:27Z",
+      "notes": "Verified by automated tests in make quality-gate (lane-d, WP04)."
     }
   ],
-  "negative_invariants": []
+  "negative_invariants": [
+    {
+      "invariant_id": "NI-001",
+      "description": "HTTP never binds a non-loopback address",
+      "evidence": "http_serve.rs non_loopback_is_refused_before_binding",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T01:24:27Z",
+      "notes": ""
+    },
+    {
+      "invariant_id": "NI-002",
+      "description": "Nothing but MCP protocol bytes on standard output",
+      "evidence": "process.rs: every stdout line is JSON-RPC",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T01:24:27Z",
+      "notes": ""
+    }
+  ]
 }

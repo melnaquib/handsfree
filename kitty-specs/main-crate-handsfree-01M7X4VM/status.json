@@ -128,7 +128,8 @@
       "last_transition_at": "2026-11-21T01:24:00.544332+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Ready for review. C-002: only new member + manifest, deps all already in workspace (serde_json as dev-dependency). C-004: tool list equals template's (process test). Gate green."
+        "Ready for review. C-002: only new member + manifest, deps all already in workspace (serde_json as dev-dependency). C-004: tool list equals template's (process test). Gate green.",
+        "Review passed: process tests (stdio==HTTP tools, SIGTERM, EOF, busy port, bad arg, run id), docs accurate, no invented flags, gate green"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
