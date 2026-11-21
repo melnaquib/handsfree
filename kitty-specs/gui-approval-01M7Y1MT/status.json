@@ -1,0 +1,53 @@
+{
+  "event_count": 7,
+  "last_event_id": "01M7Y1ZMZ4GPW6GRGNFDBN8PWG",
+  "materialized_at": "2026-11-21T03:21:46.725064+00:00",
+  "mission_number": "",
+  "mission_slug": "gui-approval-01M7Y1MT",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 1,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M7Y1ZMZ4GPW6GRGNFDBN8PWG",
+      "last_transition_at": "2026-11-21T03:21:46.725064+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review",
+        "Review passed: requester cannot answer, inbox GUI-only and not Clone, closed GUI/drop/timeout deny, headless tests, no new dependency"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/gui-approval-01M7Y1MT/tasks/WP01-approval-dialog/review-cycle-1.md",
+        "reference": "review-cycle://gui-approval-01M7Y1MT/WP01-approval-dialog/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 1693883,
+      "shell_pid_created_at": "1795231155.93",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done"
+      }
+    }
+  }
+}

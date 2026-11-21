@@ -26,7 +26,7 @@ handsfree reads a TOML settings file (saved and loaded with confy). Location: `h
 | `gui` | `enabled` (true): open the handsfree window. Set it to false on a server without a display. |
 | `llm`, `jev` | `enabled`, `endpoint`, `model`, `api_key_env` (the NAME of an environment variable holding the key, never the key) |
 
-The menu has Record, Pause and Stop (they drive the upcoming run engine; Pause and Stop are disabled until recording), Help (opens this documentation) and About handsfree (name, version, licence, project link). You can also edit every setting from the window: menu `handsfree` > Settings…, then Save. Changes apply the next time handsfree starts. Only the `mcp` and `gui` groups change behaviour today; the others are stored for upcoming features.
+When an operation needs your decision, an Approval needed dialog shows what is asked with Approve and Deny. Only you can approve, nothing else can answer it, and anything unanswered is denied (closing handsfree denies pending requests). The menu has Record, Pause and Stop (they drive the upcoming run engine; Pause and Stop are disabled until recording), Help (opens this documentation) and About handsfree (name, version, licence, project link). You can also edit every setting from the window: menu `handsfree` > Settings…, then Save. Changes apply the next time handsfree starts. Only the `mcp` and `gui` groups change behaviour today; the others are stored for upcoming features.
 
 ## Known limits
 
