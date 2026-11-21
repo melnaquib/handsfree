@@ -1,0 +1,14 @@
+{
+  "created_at": "2026-11-21T02:49:30.659187+00:00",
+  "flattened": false,
+  "friendly_name": "Settings dialog",
+  "mission_id": "01M7Y04J7F25HM27CV06WE2TK4",
+  "mission_number": null,
+  "mission_slug": "gui-settings-dialog-01M7Y04J",
+  "mission_type": "software-dev",
+  "purpose_context": "Beads ticket hf-kkz.4. Edits the confy settings from hf-coy.2 in an egui window opened from the menu; API keys are variable names only.",
+  "purpose_tldr": "A GUI dialog that shows and saves every setting.",
+  "slug": "gui-settings-dialog-01M7Y04J",
+  "target_branch": "feat/gui-settings-dialog",
+  "topology": "single_branch"
+}
