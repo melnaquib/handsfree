@@ -1,7 +1,7 @@
 {
-  "event_count": 9,
-  "last_event_id": "01M7XTJKFYVGYGB9R5ST5KGN6T",
-  "materialized_at": "2026-11-21T01:12:19.198435+00:00",
+  "event_count": 11,
+  "last_event_id": "01M7XTJW5JHTVMVZRMYNCB7E9G",
+  "materialized_at": "2026-11-21T01:12:28.080947+00:00",
   "mission_number": "",
   "mission_slug": "main-crate-handsfree-01M7X4VM",
   "mission_type": "software-dev",
@@ -12,9 +12,9 @@
     "claimed": 0,
     "done": 0,
     "for_review": 0,
-    "in_progress": 0,
+    "in_progress": 1,
     "in_review": 0,
-    "planned": 3
+    "planned": 2
   },
   "work_packages": {
     "WP01": {
@@ -52,11 +52,14 @@
       }
     },
     "WP02": {
-      "actor": "finalize-tasks",
+      "actor": "claude",
+      "agent": "claude",
       "force_count": 0,
-      "lane": "planned",
-      "last_event_id": "01M7X9V49TTHNY0G79KYBENA83",
-      "last_transition_at": "2026-11-20T20:19:52.762511+00:00"
+      "lane": "in_progress",
+      "last_event_id": "01M7XTJW5JHTVMVZRMYNCB7E9G",
+      "last_transition_at": "2026-11-21T01:12:28.080947+00:00",
+      "shell_pid": 1454750,
+      "shell_pid_created_at": "1795223544.68"
     },
     "WP03": {
       "actor": "finalize-tasks",
