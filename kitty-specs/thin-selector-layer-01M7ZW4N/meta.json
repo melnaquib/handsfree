@@ -10,5 +10,7 @@
   "purpose_tldr": "Delegate selector parsing, matching and bounded tree capture to xa11y; keep only ids, limits, redaction and errors.",
   "slug": "thin-selector-layer-01M7ZW4N",
   "target_branch": "feat/thin-selector-layer",
-  "topology": "single_branch"
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-11-21T20:24:16.899148+00:00"
 }
