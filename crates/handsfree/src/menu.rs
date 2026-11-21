@@ -7,6 +7,8 @@
 pub enum MenuAction {
     /// Open the Settings dialog.
     Settings,
+    /// Show the About window.
+    About,
     /// Stop handsfree.
     Quit,
 }
@@ -27,6 +29,10 @@ pub fn menu_items() -> Vec<MenuItem> {
         MenuItem {
             label: "Settings…",
             action: MenuAction::Settings,
+        },
+        MenuItem {
+            label: "About handsfree",
+            action: MenuAction::About,
         },
         MenuItem {
             label: "Quit",
@@ -53,6 +59,15 @@ mod tests {
         let n = menu_items()
             .iter()
             .filter(|i| i.action == MenuAction::Settings)
+            .count();
+        assert_eq!(n, 1);
+    }
+
+    #[test]
+    fn about_is_present_once() {
+        let n = menu_items()
+            .iter()
+            .filter(|i| i.action == MenuAction::About)
             .count();
         assert_eq!(n, 1);
     }

@@ -1,6 +1,7 @@
 //! The egui application: a window with a menu built from [`crate::menu`].
 //! It only controls handsfree itself; it adds no way to act on the desktop.
 
+use crate::about::{self, AboutInfo};
 use crate::menu::{menu_items, MenuAction};
 use crate::settings::Settings;
 use crate::settings_dialog::{DialogEvent, SettingsDialog};
@@ -22,6 +23,7 @@ pub struct HandsfreeApp {
     settings: Settings,
     settings_path: PathBuf,
     settings_dialog: Option<SettingsDialog>,
+    about_open: bool,
 }
 
 impl HandsfreeApp {
@@ -32,6 +34,7 @@ impl HandsfreeApp {
             settings,
             settings_path,
             settings_dialog: None,
+            about_open: false,
         }
     }
 
@@ -41,11 +44,21 @@ impl HandsfreeApp {
         self.settings_dialog.is_some()
     }
 
+    /// Whether the About window is open.
+    #[must_use]
+    pub fn about_open(&self) -> bool {
+        self.about_open
+    }
+
     /// Map a menu action to its effect.
     #[must_use]
     pub fn apply(&mut self, action: MenuAction) -> Effect {
         match action {
             MenuAction::Quit => Effect::Quit,
+            MenuAction::About => {
+                self.about_open = true;
+                Effect::None
+            }
             MenuAction::Settings => {
                 if self.settings_dialog.is_none() {
                     self.settings_dialog = Some(SettingsDialog::new(
@@ -60,6 +73,25 @@ impl HandsfreeApp {
 
     /// Draw the dialogs that are open.
     pub fn windows(&mut self, ctx: &egui::Context) {
+        self.about_window(ctx);
+        self.settings_window(ctx);
+    }
+
+    fn about_window(&mut self, ctx: &egui::Context) {
+        if !self.about_open {
+            return;
+        }
+        let mut open = true;
+        let mut close = false;
+        egui::Window::new("About").open(&mut open).show(ctx, |ui| {
+            close = about::show(ui, &AboutInfo::current());
+        });
+        if close || !open {
+            self.about_open = false;
+        }
+    }
+
+    fn settings_window(&mut self, ctx: &egui::Context) {
         let Some(dialog) = self.settings_dialog.as_mut() else {
             return;
         };
@@ -133,6 +165,16 @@ mod tests {
     }
 
     #[test]
+    fn about_action_opens_one_window_and_shows_the_version() {
+        let mut a = app();
+        assert_eq!(a.apply(MenuAction::About), Effect::None);
+        assert_eq!(a.apply(MenuAction::About), Effect::None);
+        assert!(a.about_open());
+        let harness = Harness::new_ui(|ui| a.windows(&ui.ctx().clone()));
+        let _ = harness.get_by_label(&format!("Version {}", AboutInfo::current().version));
+    }
+
+    #[test]
     fn open_dialog_is_shown_headless() {
         let mut a = app();
         let _ = a.apply(MenuAction::Settings);
@@ -151,5 +193,6 @@ mod tests {
         harness.run();
         harness.get_by_label("Quit");
         harness.get_by_label("Settings…");
+        harness.get_by_label("About handsfree");
     }
 }

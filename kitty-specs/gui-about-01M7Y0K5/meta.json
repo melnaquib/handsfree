@@ -23,7 +23,6 @@
   "purpose_context": "Beads ticket hf-kkz.2. Shows name, version, licence and project link.",
   "purpose_tldr": "An About window opened from the menu.",
   "slug": "gui-about-01M7Y0K5",
-  "status_phase": "1",
   "target_branch": "feat/gui-about",
   "topology": "single_branch",
   "vcs": "git",
