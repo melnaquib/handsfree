@@ -2,6 +2,7 @@
 
 pub mod about;
 pub mod app;
+pub mod approval;
 pub mod config;
 pub mod egui_gui;
 pub mod error;

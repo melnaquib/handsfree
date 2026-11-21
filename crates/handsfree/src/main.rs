@@ -1,6 +1,7 @@
 //! The `handsfree` executable. A plain `fn main`: the runtime is built inside
 //! `run`, so this thread stays free for the future GUI.
 
+use handsfree::approval;
 use handsfree::egui_gui::EguiGui;
 use handsfree::logging::{self, RunId};
 use handsfree::settings::{settings_path, Settings};
@@ -33,5 +34,9 @@ fn main() -> ExitCode {
         return ExitCode::from(EXIT_FAILURE);
     }
     let span = logging::root_span(&run_id);
-    ExitCode::from(run(&cfg, &span, &EguiGui::new(settings, path)))
+    // The requester goes to the run engine once it exists; only the GUI holds
+    // the inbox, so only the human can approve.
+    let (_requester, inbox) = approval::channel();
+    let gui = EguiGui::new(settings, path).with_approvals(inbox);
+    ExitCode::from(run(&cfg, &span, &gui))
 }

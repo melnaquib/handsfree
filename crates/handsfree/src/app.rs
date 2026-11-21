@@ -2,6 +2,7 @@
 //! It only controls handsfree itself; it adds no way to act on the desktop.
 
 use crate::about::{self, AboutInfo};
+use crate::approval::{self, ApprovalInbox};
 use crate::help::{default_search_dirs, open_help, Opener, SystemOpener};
 use crate::menu::{is_enabled, menu_items, MenuAction};
 use crate::run_control::{transition, PlaceholderControl, RunControl, RunState};
@@ -30,6 +31,7 @@ pub struct HandsfreeApp {
     status: Option<String>,
     run_state: RunState,
     control: Box<dyn RunControl>,
+    inbox: Option<ApprovalInbox>,
 }
 
 impl HandsfreeApp {
@@ -45,6 +47,7 @@ impl HandsfreeApp {
             status: None,
             run_state: RunState::Idle,
             control: Box::new(PlaceholderControl),
+            inbox: None,
         }
     }
 
@@ -58,6 +61,13 @@ impl HandsfreeApp {
     #[must_use]
     pub fn with_opener(mut self, opener: Box<dyn Opener>) -> Self {
         self.opener = opener;
+        self
+    }
+
+    /// Show approval requests from `inbox`; only this dialog can answer them.
+    #[must_use]
+    pub fn with_inbox(mut self, inbox: ApprovalInbox) -> Self {
+        self.inbox = Some(inbox);
         self
     }
 
@@ -136,8 +146,30 @@ impl HandsfreeApp {
 
     /// Draw the dialogs that are open.
     pub fn windows(&mut self, ctx: &egui::Context) {
+        self.approval_window(ctx);
         self.about_window(ctx);
         self.settings_window(ctx);
+    }
+
+    fn approval_window(&mut self, ctx: &egui::Context) {
+        let Some(inbox) = self.inbox.as_mut() else {
+            return;
+        };
+        inbox.poll();
+        // New requests can arrive at any time; egui only repaints on events.
+        ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        let Some(request) = inbox.current().cloned() else {
+            return;
+        };
+        let mut decision = None;
+        egui::Window::new("Approval needed")
+            .collapsible(false)
+            .show(ctx, |ui| {
+                decision = approval::show(ui, &request);
+            });
+        if let Some(d) = decision {
+            inbox.decide(d);
+        }
     }
 
     fn about_window(&mut self, ctx: &egui::Context) {
@@ -344,6 +376,22 @@ mod tests {
             .get_by_label("Record")
             .accesskit_node()
             .is_disabled());
+    }
+
+    #[test]
+    fn a_request_shows_the_dialog_and_only_the_dialog_can_answer() {
+        use crate::approval::{channel, ApprovalKind, Decision};
+        let (requester, inbox) = channel();
+        let mut a = app().with_inbox(inbox);
+        let ticket = requester.request(ApprovalKind::Approve, "Run the macro?");
+        assert_eq!(ticket.try_decision(), None);
+        let mut harness = Harness::new_ui(|ui| a.windows(&ui.ctx().clone()));
+        harness.run();
+        let _ = harness.get_by_label("Run the macro?");
+        harness.get_by_label("Approve").click();
+        harness.run();
+        drop(harness);
+        assert_eq!(ticket.try_decision(), Some(Decision::Approved));
     }
 
     #[test]

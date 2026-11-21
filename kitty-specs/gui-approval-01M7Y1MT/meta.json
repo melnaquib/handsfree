@@ -23,7 +23,6 @@
   "purpose_context": "Beads ticket hf-kkz.6. Only the human can grant; everything defaults to deny.",
   "purpose_tldr": "Approval requests, a human-only decision path and a dialog.",
   "slug": "gui-approval-01M7Y1MT",
-  "status_phase": "1",
   "target_branch": "feat/gui-approval",
   "topology": "single_branch",
   "vcs": "git",
