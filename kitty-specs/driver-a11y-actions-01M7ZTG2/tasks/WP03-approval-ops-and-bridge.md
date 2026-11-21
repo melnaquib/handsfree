@@ -5,6 +5,7 @@ dependencies:
 - WP02
 requirement_refs:
 - FR-006
+- NFR-004
 planning_base_branch: feat/driver-a11y-actions
 merge_target_branch: feat/driver-a11y-actions
 branch_strategy: Planning artifacts for this mission were generated on feat/driver-a11y-actions. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/driver-a11y-actions unless the human explicitly redirects the landing branch.
@@ -76,7 +77,7 @@ A type-into-password or launch call with policy `Ask` asks the approver even tho
 The approver is asked with `APPROVAL_TIMEOUT` (120 s); `TimedOut` counts as denied. `NoApprover` (headless) denies. Tests use a fake approver returning `TimedOut`.
 
 ### T015 – Bridge in `handsfree`
-`crates/handsfree/src/approval_bridge.rs`: `struct RequesterApprover(ApprovalRequester)` implementing `Approver::ask` with `request(kind, message)` then `wait_timeout`; map `Decision` to `Answer`. Add `hf-driver-a11y` to `crates/handsfree/Cargo.toml` (workspace path dependency) and `pub mod approval_bridge` to `lib.rs`. Test with the existing in-process `channel()`: grant, deny and timeout. The egui dialog is not changed.
+`crates/handsfree/src/approval_bridge.rs`: `struct RequesterApprover(ApprovalRequester)` implementing `Approver::ask` with `request(kind, message)` then `wait_timeout`; map `Decision::Approved` to `Grant` and `Decision::Denied` to `Deny` (the existing `Decision` has no timed-out value: a timeout in `wait_timeout` is already a denial, so the bridge never returns `TimedOut`; documented). Policy-driven requests (typing into a password field, launch, open) use `ApprovalKind::Approve` with a descriptive message; the ops map to `Approve`, `Handoff`, `Checkpoint`. Add `hf-driver-a11y = { path = "../hf-driver-a11y" }` to `crates/handsfree/Cargo.toml` (workspace-internal path dependency, like `hf-handeye-core`) and `pub mod approval_bridge` to `lib.rs`. Test with the existing in-process `channel()`: grant, deny and timeout. The egui dialog is not changed.
 
 ## Definition of Done
 
