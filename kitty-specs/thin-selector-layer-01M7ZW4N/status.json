@@ -60,7 +60,8 @@
       "last_transition_at": "2026-11-21T20:32:23.515416+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Ready for review"
+        "Ready for review",
+        "Review passed: redaction unit-tested, shaping matches old behaviour, read only; gate passes"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
