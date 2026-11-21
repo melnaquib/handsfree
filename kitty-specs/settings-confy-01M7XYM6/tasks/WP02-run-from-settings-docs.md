@@ -9,7 +9,7 @@ requirement_refs:
 - NFR-001
 planning_base_branch: feat/settings-confy
 merge_target_branch: feat/settings-confy
-branch_strategy: Planning artifacts for this mission were generated on feat/settings-confy. Completed changes must merge back into feat/settings-confy.
+branch_strategy: Planning artifacts for this mission were generated on feat/settings-confy. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/settings-confy unless the human explicitly redirects the landing branch.
 subtasks:
 - T007
 - T008
@@ -18,10 +18,9 @@ subtasks:
 - T011
 phase: Implementation
 history:
-- !!omap
-  - at: '2026-11-21T02:30:00Z'
-  - actor: system
-  - action: Prompt generated via /spec-kitty.tasks
+- at: '2026-11-21T02:30:00Z'
+  actor: system
+  action: Prompt generated via /spec-kitty.tasks
 agent_profile: implementer-ivan
 authoritative_surface: crates/handsfree/
 create_intent: []
