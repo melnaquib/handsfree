@@ -23,6 +23,7 @@
   "purpose_context": "Beads ticket hf-coy.2. handsfree currently hard-codes its defaults in one module; this mission replaces that source with a settings file read by confy, keeping the loopback guarantee and the no-secrets rule.",
   "purpose_tldr": "Load and save handsfree settings from a confy file, with defaults and unknown-key reporting.",
   "slug": "settings-confy-01M7XYM6",
+  "status_phase": "1",
   "target_branch": "feat/settings-confy",
   "topology": "single_branch",
   "vcs": "git",
