@@ -1,7 +1,7 @@
 {
-  "event_count": 10,
-  "last_event_id": "01M7XZXA4Z301B9EBKHPHWQDKV",
-  "materialized_at": "2026-11-21T02:45:32.959750+00:00",
+  "event_count": 11,
+  "last_event_id": "01M7XZXD1Q9QV344JSD765J0KQ",
+  "materialized_at": "2026-11-21T02:45:35.927788+00:00",
   "mission_number": "",
   "mission_slug": "gui-shell-01M7XZBN",
   "mission_type": "software-dev",
@@ -11,9 +11,9 @@
     "canceled": 0,
     "claimed": 0,
     "done": 0,
-    "for_review": 1,
+    "for_review": 0,
     "in_progress": 0,
-    "in_review": 0,
+    "in_review": 1,
     "planned": 0
   },
   "work_packages": {
@@ -55,14 +55,17 @@
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 0,
-      "lane": "for_review",
-      "last_event_id": "01M7XZXA4Z301B9EBKHPHWQDKV",
-      "last_transition_at": "2026-11-21T02:45:32.959750+00:00",
+      "lane": "in_review",
+      "last_event_id": "01M7XZXD1Q9QV344JSD765J0KQ",
+      "last_transition_at": "2026-11-21T02:45:35.927788+00:00",
       "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review"
+      ],
       "provider": "__resolved_provider_absent__",
-      "role": "implementer",
-      "shell_pid": 1560158,
-      "shell_pid_created_at": "1795228835.23",
+      "role": "reviewer",
+      "shell_pid": 1570459,
+      "shell_pid_created_at": "1795229009.34",
       "subtasks": {
         "T006": "done",
         "T007": "done",
