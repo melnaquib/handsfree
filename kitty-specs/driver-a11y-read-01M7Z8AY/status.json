@@ -59,6 +59,9 @@
       "last_event_id": "01M7Z8VNNVWS03B9XYQ5454MT7",
       "last_transition_at": "2026-11-21T14:41:10.843177+00:00",
       "model": "__resolved_model_absent__",
+      "notes": [
+        "Review passed: grammar, errors with positions, DP matcher linear; lib.rs pub mod edit noted"
+      ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
         "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/driver-a11y-read-01M7Z8AY/tasks/WP02-selector-and-filter/review-cycle-1.md",
