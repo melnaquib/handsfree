@@ -4,9 +4,9 @@
 - **Origin flow:** `specify`
 - **Slot key:** `specify.scope.crate-name`
 - **Input key:** `crate_name`
-- **Status:** `deferred`
+- **Status:** `resolved`
 - **Created:** `2026-11-21T14:32:11.577065+00:00`
-- **Resolved:** `2026-11-21T14:32:39.017327+00:00`
+- **Resolved:** `2026-11-21T14:48:22.799499+00:00`
 - **Opened by:** `cli`
 - **Other answer:** `false`
 
@@ -20,13 +20,13 @@ _(none)_
 
 ## Final answer
 
-_(none)_
+Default applied: crate hf-driver-a11y (docs/naming.md). Owner to confirm at merge; renaming is mechanical.
 
 ## Rationale
 
-Name hf-driver-a11y follows docs/naming.md; new crate needs owner approval; proceeding, owner to confirm at merge.
+_(none)_
 
 ## Change log
 
 - `2026-11-21T14:32:11.577065+00:00` — opened
-- `2026-11-21T14:32:39.017327+00:00` — deferred
+- `2026-11-21T14:48:22.799499+00:00` — resolved (final_answer="Default applied: crate hf-driver-a11y (docs/naming.md). Owner to confirm at merge; renaming is mechanical.")

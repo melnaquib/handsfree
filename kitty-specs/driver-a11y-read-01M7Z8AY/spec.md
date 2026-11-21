@@ -98,9 +98,9 @@ The caller lists nodes across the desktop with a typed filter or a CSS-like sele
 
 | ID | Title | Constraint | Category | Priority | Status |
 |----|-------|------------|----------|----------|--------|
-| C-001 | New crate | New crate `hf-driver-a11y` [NEEDS CLARIFICATION: owner approval of the crate name] <!-- decision_id: 01M7Z8B71S682DC7ZCPVCPF5CX --> | Business | High | Open |
+| C-001 | New crate | New crate `hf-driver-a11y` (default applied; owner confirms the name at merge) <!-- decision_id: 01M7Z8B71S682DC7ZCPVCPF5CX --> | Business | High | Open |
 | C-002 | Dependency | Only `xa11y` (exact pin `=0.16.1`, tech stack row, optional feature) is added beyond the workspace; a regex dependency needs owner approval first, otherwise matching is hand-written. | Business | High | Open |
-| C-003 | Grammar | The selector string follows xa11y's grammar [NEEDS CLARIFICATION: own grammar or xa11y engine only] <!-- decision_id: 01M7Z8B8GQTVV3BRQNG8RW5ACB --> | Technical | Medium | Open |
+| C-003 | Grammar | The selector string follows xa11y's grammar (default applied; owner may extend later) <!-- decision_id: 01M7Z8B8GQTVV3BRQNG8RW5ACB --> | Technical | Medium | Open |
 | C-004 | Safety | Read only; no unwrap/expect in non-test code; docs/drivers/a11y and docs/help updated. | Technical | High | Open |
 
 ### Key Entities

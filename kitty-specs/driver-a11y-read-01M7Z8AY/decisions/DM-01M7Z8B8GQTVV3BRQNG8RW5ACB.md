@@ -4,9 +4,9 @@
 - **Origin flow:** `specify`
 - **Slot key:** `specify.scope.selector-grammar`
 - **Input key:** `selector_grammar`
-- **Status:** `deferred`
+- **Status:** `resolved`
 - **Created:** `2026-11-21T14:32:13.079209+00:00`
-- **Resolved:** `2026-11-21T14:32:40.527225+00:00`
+- **Resolved:** `2026-11-21T14:48:24.336377+00:00`
 - **Opened by:** `cli`
 - **Other answer:** `false`
 
@@ -20,13 +20,13 @@ _(none)_
 
 ## Final answer
 
-_(none)_
+Default applied: xa11y-style grammar, typed filter is the core. Owner may extend later.
 
 ## Rationale
 
-Default: reuse xa11y selector grammar for the string; typed filter is the core. Owner may later choose a richer grammar.
+_(none)_
 
 ## Change log
 
 - `2026-11-21T14:32:13.079209+00:00` — opened
-- `2026-11-21T14:32:40.527225+00:00` — deferred
+- `2026-11-21T14:48:24.336377+00:00` — resolved (final_answer="Default applied: xa11y-style grammar, typed filter is the core. Owner may extend later.")
