@@ -10,5 +10,7 @@
   "purpose_tldr": "Help opens the user docs.",
   "slug": "gui-help-01M7Y0Y4",
   "target_branch": "feat/gui-help",
-  "topology": "single_branch"
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-11-21T03:04:06.037616+00:00"
 }
