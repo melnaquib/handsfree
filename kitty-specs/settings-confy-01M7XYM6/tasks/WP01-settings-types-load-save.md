@@ -14,6 +14,9 @@ requirement_refs:
 planning_base_branch: feat/settings-confy
 merge_target_branch: feat/settings-confy
 branch_strategy: Planning artifacts for this mission were generated on feat/settings-confy. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/settings-confy unless the human explicitly redirects the landing branch.
+base_branch: kitty/mission-settings-confy-01M7XYM6
+base_commit: 1b53427d5d2ab7068a84943c07f77fcaadac8be1
+created_at: '2026-11-21T02:25:32.723590+00:00'
 subtasks:
 - T001
 - T002

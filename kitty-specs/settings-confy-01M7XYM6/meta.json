@@ -10,5 +10,7 @@
   "purpose_tldr": "Load and save handsfree settings from a confy file, with defaults and unknown-key reporting.",
   "slug": "settings-confy-01M7XYM6",
   "target_branch": "feat/settings-confy",
-  "topology": "single_branch"
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-11-21T02:25:32.637589+00:00"
 }
