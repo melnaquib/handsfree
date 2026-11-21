@@ -17,10 +17,11 @@ phase: Phase 01
 history: []
 agent_profile: implementer-ivan
 authoritative_surface: crates/hf-driver-a11y/
-create_intent: []
+create_intent:
+- crates/hf-driver-a11y/tests/desktop_read.rs
 execution_mode: code_change
 owned_files:
-- crates/hf-driver-a11y/tests/xa11y_real.rs
+- crates/hf-driver-a11y/tests/desktop_read.rs
 - docs/drivers/a11y/README.md
 - docs/help/README.md
 role: implementer
@@ -62,7 +63,7 @@ Real-desktop ignored tests, docs, run on this machine (FR-009). Ignored tests ex
 ## Subtasks
 
 ### T018
-`tests/xa11y_real.rs` (no cfg feature gate now): `#[ignore = "drives the real desktop; remote test machine only"]` tests, read only: list windows, list a tree of the first window, search `window`, search `button`. No click, type or focus calls.
+`tests/desktop_read.rs` (new; replaces the deleted `xa11y_real.rs`; no cfg feature gate): `#[ignore = "drives the real desktop; remote test machine only"]` tests, read only: list windows, list a tree of the first window, search `window`, search `button`. No click, type or focus calls.
 
 ### T019
 Run them here: `export DISPLAY=:0` first, then `cargo test -p hf-driver-a11y -- --ignored`. Report pass/fail honestly with the output; if AT-SPI is unavailable, say so and do not fake a pass.
