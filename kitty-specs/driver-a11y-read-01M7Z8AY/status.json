@@ -1,16 +1,16 @@
 {
-  "event_count": 25,
-  "last_event_id": "01M7ZT97ST6QM2SCV4CM687DQH",
-  "materialized_at": "2026-11-21T19:45:41.178907+00:00",
+  "event_count": 26,
+  "last_event_id": "01M7ZT9A28ZCM06910C2FYQ8E0",
+  "materialized_at": "2026-11-21T19:45:43.496772+00:00",
   "mission_number": "",
   "mission_slug": "driver-a11y-read-01M7Z8AY",
   "mission_type": "software-dev",
   "summary": {
-    "approved": 3,
+    "approved": 2,
     "blocked": 0,
     "canceled": 0,
     "claimed": 0,
-    "done": 1,
+    "done": 2,
     "for_review": 0,
     "in_progress": 0,
     "in_review": 0,
@@ -50,14 +50,14 @@
       }
     },
     "WP02": {
-      "actor": "user",
+      "actor": "merge",
       "agent": "claude",
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 0,
-      "lane": "approved",
-      "last_event_id": "01M7Z8VNNVWS03B9XYQ5454MT7",
-      "last_transition_at": "2026-11-21T14:41:10.843177+00:00",
+      "lane": "done",
+      "last_event_id": "01M7ZT9A28ZCM06910C2FYQ8E0",
+      "last_transition_at": "2026-11-21T19:45:43.496772+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
         "Review passed: grammar, errors with positions, DP matcher linear; lib.rs pub mod edit noted"
