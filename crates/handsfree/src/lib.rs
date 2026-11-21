@@ -1,12 +1,12 @@
 //! `handsfree`: one executable that serves MCP and starts the GUI.
 
 pub mod config;
-pub mod defaults;
 pub mod error;
 pub mod gui;
 pub mod http;
 pub mod logging;
 pub mod run;
+pub mod settings;
 pub mod stdio;
 
 pub use config::parse_args;

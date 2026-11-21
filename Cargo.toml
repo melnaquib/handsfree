@@ -44,6 +44,10 @@ async-trait = "0.1"
 anyhow = "1"
 thiserror = "2"
 
+# Settings file and standard directories
+confy = "2"
+directories = "6"
+
 # Validation
 validator = { version = "0.21", features = ["derive"] }
 

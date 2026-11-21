@@ -19,6 +19,9 @@ pub enum StartError {
         /// Why (pmcp reports the bind error as text only).
         reason: String,
     },
+    /// The settings file is unreadable or invalid.
+    #[error("{0}")]
+    Settings(#[from] crate::settings::SettingsError),
     /// The MCP server failed to build or run.
     #[error("MCP server error: {0}")]
     Server(String),

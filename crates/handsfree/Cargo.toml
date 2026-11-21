@@ -14,6 +14,9 @@ name = "handsfree"
 path = "src/main.rs"
 
 [dependencies]
+confy = { workspace = true }
+directories = { workspace = true }
+serde = { workspace = true }
 hf-handeye-core = { path = "../hf-handeye-core" }
 pmcp = { workspace = true }
 thiserror = { workspace = true }
