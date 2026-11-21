@@ -10,5 +10,7 @@
   "purpose_tldr": "Read side of the accessibility driver: windows, nodes, listing with selectors, limits and typed ids.",
   "slug": "driver-a11y-read-01M7Z8AY",
   "target_branch": "feat/driver-a11y-read",
-  "topology": "single_branch"
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-11-21T14:34:43.692546+00:00"
 }

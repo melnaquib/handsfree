@@ -10,6 +10,9 @@ requirement_refs:
 planning_base_branch: feat/driver-a11y-read
 merge_target_branch: feat/driver-a11y-read
 branch_strategy: Planning artifacts for this mission were generated on feat/driver-a11y-read. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/driver-a11y-read unless the human explicitly redirects the landing branch.
+base_branch: kitty/mission-driver-a11y-read-01M7Z8AY
+base_commit: c1b854e730eec7ed92117d3be39da0d602b8a726
+created_at: '2026-11-21T14:34:44.840485+00:00'
 subtasks:
 - T001
 - T002
