@@ -10,5 +10,7 @@
   "purpose_tldr": "Start an egui window on the main thread from the GUI hook, with a menu model the tray will mirror.",
   "slug": "gui-shell-01M7XZBN",
   "target_branch": "feat/gui-shell",
-  "topology": "single_branch"
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-11-21T02:37:02.722766+00:00"
 }
