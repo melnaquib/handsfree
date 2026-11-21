@@ -91,7 +91,7 @@ Focus by window or node id; verify by reading focus back, `Verified::Unverifiabl
 Set value: dispatch, read value back; mismatch gives `Verified::False`; password gives `Unverifiable` and the value is never in the result, reason or audit. Typing: cap 4096 characters, password needs approval even if policy says `Allow`, readback when possible, audit records `text_len` only. Tests: editable, password, over-cap, non-editable.
 
 ### T011 – Safety tests (SC-002, SC-003)
-`tests/actions.rs`: for each action kind, a stale id, a foreign id, a policy needing approval with `NoApprover` and with `ScriptedApprover(Deny)` all result in zero backend calls (check the fake's call log) and one audit record.
+`tests/actions.rs`: for each action kind this WP implements (focus, invoke, click, set value, type; launch, open and approval ops are covered in WP03 and WP04), a stale id, a foreign id, a policy needing approval with `NoApprover` and with `ScriptedApprover(Deny)` all result in zero backend calls (check the fake's call log) and one audit record.
 
 ## Definition of Done
 

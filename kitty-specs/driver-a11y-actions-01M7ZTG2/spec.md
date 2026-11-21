@@ -1,6 +1,6 @@
 # Mission Specification: Driver a11y: actions
 
-**Mission Branch**: `feat/driver-a11y-actions` (cut from `feat/driver-a11y-read`; final merge target `feat/driver-a11y-read`)  
+**Mission Branch**: `feat/driver-a11y-actions` (cut from `feat/driver-a11y-read`; the mission merges into this branch, which the owner later merges on)  
 **Created**: 2026-11-21  
 **Status**: Draft  
 **Input**: Beads tickets hf-vfj.1, .2, .3, .5, .6 (epic hf-vfj "Driver a11y: actions"); scope in docs/drivers/a11y/README.md. hf-vfj.4 (mouse, key, scroll) is not in this mission.

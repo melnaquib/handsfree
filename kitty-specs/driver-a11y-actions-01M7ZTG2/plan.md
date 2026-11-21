@@ -3,7 +3,7 @@
 **Branch**: `feat/driver-a11y-actions` | **Date**: 2026-11-21 | **Spec**: [spec.md](spec.md)
 **Input**: Feature specification from `kitty-specs/driver-a11y-actions-01M7ZTG2/spec.md`
 
-Branch contract: current branch `feat/driver-a11y-actions`; planning base `feat/driver-a11y-read`; final merge target `feat/driver-a11y-read` (epic 3 is already merged there); the current branch is cut from the target.
+Branch contract: current branch `feat/driver-a11y-actions`; planning base `feat/driver-a11y-actions` (cut from `feat/driver-a11y-read`); final merge target `feat/driver-a11y-actions` (the owner merges that branch on afterwards); the branch is cut from `feat/driver-a11y-read`, where epic 3 is merged.
 
 ## Summary
 
