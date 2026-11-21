@@ -77,7 +77,7 @@ xa11y backend (feature) and docs (FR-012, C-004). Feature build and clippy pass;
 `tests/xa11y_real.rs`: `#[ignore]` tests (list windows is non-empty; a window's tree reads) behind the feature. They run only on the remote test machine (`make test-ui`).
 
 ### T019 – Docs
-Update `docs/drivers/a11y/README.md` (what is implemented: crate, trait, ids, limits, selector forms, `~=` deferred, `:state(x)`, redaction, stale rule) and `docs/help/README.md` (short note that read tools arrive with the MCP epic). Run `make quality-gate`.
+Update `docs/drivers/a11y/README.md` (what is implemented: crate, trait, ids, limits, selector forms, `~=` deferred, states as attributes (no `:state(x)`), redaction, stale rule) and `docs/help/README.md` (short note that read tools arrive with the MCP epic). Run `make quality-gate`.
 
 ## Definition of Done
 

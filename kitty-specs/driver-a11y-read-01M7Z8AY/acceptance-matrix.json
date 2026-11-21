@@ -58,11 +58,11 @@
       "criterion_id": "FR-006",
       "description": "Selector grammar with positioned errors",
       "proof_type": "automated_test",
-      "evidence": "src/selector.rs tests, tests/read.rs::invalid_selector_names_the_position",
+      "evidence": "src/selector.rs unit tests (forms, attribute classes, positions); tests/read.rs::xa11y_attribute_classes_end_to_end; xa11y 0.16.1 grammar (hf-y0w.7, commit cdaa244 on lane-d)",
       "pass_fail": "pass",
       "verified_by": "claude",
-      "verified_at": "2026-11-21T14:47:55.276554+00:00",
-      "notes": "make quality-gate passes"
+      "verified_at": "2026-11-21T17:08:00.407996+00:00",
+      "notes": "Re-verified after hf-y0w.7; make quality-gate passes"
     },
     {
       "criterion_id": "FR-007",
