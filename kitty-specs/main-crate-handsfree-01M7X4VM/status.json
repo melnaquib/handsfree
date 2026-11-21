@@ -1,7 +1,7 @@
 {
-  "event_count": 7,
-  "last_event_id": "01M7XTJ2K76TK1PW8SZT9N39YK",
-  "materialized_at": "2026-11-21T01:12:01.895819+00:00",
+  "event_count": 8,
+  "last_event_id": "01M7XTJ7D6VNQDTZ7F1JAQ6GG3",
+  "materialized_at": "2026-11-21T01:12:06.822526+00:00",
   "mission_number": "",
   "mission_slug": "main-crate-handsfree-01M7X4VM",
   "mission_type": "software-dev",
@@ -11,9 +11,9 @@
     "canceled": 0,
     "claimed": 0,
     "done": 0,
-    "for_review": 1,
+    "for_review": 0,
     "in_progress": 0,
-    "in_review": 0,
+    "in_review": 1,
     "planned": 3
   },
   "work_packages": {
@@ -23,14 +23,17 @@
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 0,
-      "lane": "for_review",
-      "last_event_id": "01M7XTJ2K76TK1PW8SZT9N39YK",
-      "last_transition_at": "2026-11-21T01:12:01.895819+00:00",
+      "lane": "in_review",
+      "last_event_id": "01M7XTJ7D6VNQDTZ7F1JAQ6GG3",
+      "last_transition_at": "2026-11-21T01:12:06.822526+00:00",
       "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review"
+      ],
       "provider": "__resolved_provider_absent__",
-      "role": "implementer",
-      "shell_pid": 1443796,
-      "shell_pid_created_at": "1795223323.85",
+      "role": "reviewer",
+      "shell_pid": 1454296,
+      "shell_pid_created_at": "1795223525.07",
       "subtasks": {
         "T001": "done",
         "T002": "done",
