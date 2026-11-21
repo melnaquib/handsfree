@@ -72,7 +72,7 @@ Run them here: `export DISPLAY=:0` first, then `cargo test -p hf-driver-a11y -- 
 Docs: update `docs/drivers/a11y/README.md` (thin layer over xa11y: selectors are xa11y's, `text` not selectable, differences list removed, `:nth` per segment now native, errors from xa11y, node info is a snapshot plus liveness check) and `docs/help/README.md` (one short note).
 
 ### T021
-Size check: `wc -l crates/hf-driver-a11y/src/*.rs` non-test lines (exclude `#[cfg(test)]` modules) at most 1000 (NFR-001); list the number in the Activity Log; `make quality-gate` passes.
+Size check: `wc -l crates/hf-driver-a11y/src/*.rs` non-test lines (exclude `#[cfg(test)]` modules) at most 1000 (NFR-001); list the number in the Activity Log; check NFR-003: `rg "\.(press|focus|toggle|select|set_value|type_text|perform_action|activate|close)\(" crates/hf-driver-a11y/src` finds nothing; `make quality-gate` passes.
 
 ## Definition of Done
 

@@ -69,7 +69,7 @@ Test first `tests/tree.rs` on the mock: tree of a window with depth cap (deeper 
 `tree.rs`: `list_window_nodes(windows, limits, fields)` (no selector) = for each window id (current generation, via `lookup`) `element.capture(&CaptureOptions::new().max_depth(depth).max_nodes(nodes).text(fields.has(Text)))`; build nested `NodeInfo` from the pre-order `Capture` (children indices); register every captured element in the id table; `truncated` = `Capture.truncated.any()` or any `children_truncated` or the byte cap; `total_seen` = captured node count. A window's own element is the root of its tree.
 
 ### T016
-Unify the public listing entry point: `A11yDriver::list_window_nodes(windows, limits, fields, selector: Option<&str>)` delegates to `tree.rs` or `search.rs`; keep the old signature shape except that the selector is `&str`. Add `pub mod tree;` to `lib.rs` (one-line edit; note it).
+Unify the public listing entry point inside `tree.rs` (not `driver.rs`): `A11yDriver::list_window_nodes(windows, limits, fields, selector: Option<&str>)` builds the tree for `None` and delegates to the WP03 matching function in `search.rs` for `Some(selector)`. Add `pub mod tree;` to `lib.rs` (one-line edit; note it).
 
 ### T017
 Password handling in trees: password elements never get text detail; value redacted (unit-covered in WP02, re-assert in one tree test using an element built by hand if the mock cannot make one).
