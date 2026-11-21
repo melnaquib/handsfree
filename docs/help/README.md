@@ -26,7 +26,7 @@ handsfree reads a TOML settings file (saved and loaded with confy). Location: `h
 | `gui` | `enabled` (true): open the handsfree window. Set it to false on a server without a display. |
 | `llm`, `jev` | `enabled`, `endpoint`, `model`, `api_key_env` (the NAME of an environment variable holding the key, never the key) |
 
-The menu also has About handsfree (name, version, licence, project link). You can also edit every setting from the window: menu `handsfree` > Settings…, then Save. Changes apply the next time handsfree starts. Only the `mcp` and `gui` groups change behaviour today; the others are stored for upcoming features.
+The menu also has Help (opens this documentation) and About handsfree (name, version, licence, project link). You can also edit every setting from the window: menu `handsfree` > Settings…, then Save. Changes apply the next time handsfree starts. Only the `mcp` and `gui` groups change behaviour today; the others are stored for upcoming features.
 
 ## Known limits
 

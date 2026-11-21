@@ -19,6 +19,7 @@ confy = { workspace = true }
 directories = { workspace = true }
 eframe = { workspace = true }
 serde = { workspace = true }
+opener = { workspace = true }
 hf-handeye-core = { path = "../hf-handeye-core" }
 pmcp = { workspace = true }
 thiserror = { workspace = true }

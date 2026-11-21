@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "mission_slug": "gui-help-01M7Y0Y4",
+  "mission_id": "01M7Y0Y4N1T0WNYS3WT00VBXVK",
+  "mission_branch": "kitty/mission-gui-help-01M7Y0Y4",
+  "target_branch": "feat/gui-help",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "Cargo.toml",
+        "crates/handsfree/Cargo.toml",
+        "crates/handsfree/src/app.rs",
+        "crates/handsfree/src/help.rs",
+        "crates/handsfree/src/lib.rs",
+        "crates/handsfree/src/menu.rs",
+        "docs/help/README.md"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "workspace"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-11-21T03:03:50.212872+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "5f9954ec909a271fe6a85e8a6042ebb9cde3f854"
+}

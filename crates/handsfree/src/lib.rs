@@ -6,6 +6,7 @@ pub mod config;
 pub mod egui_gui;
 pub mod error;
 pub mod gui;
+pub mod help;
 pub mod http;
 pub mod logging;
 pub mod menu;
