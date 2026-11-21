@@ -58,6 +58,9 @@
       "last_event_id": "01M7ZV9VZWW5Y02CKR76G4PCMJ",
       "last_transition_at": "2026-11-21T20:03:30.428272+00:00",
       "model": "__resolved_model_absent__",
+      "notes": [
+        "Review passed: one enforcement path; backend private behind ReadOnly; stale, foreign, deny, no-approver and password cases send nothing (fake call log); audit has text_len only; gate green. lib.rs edit noted."
+      ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
         "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/driver-a11y-actions-01M7ZTG2/tasks/WP02-acting-driver/review-cycle-1.md",
