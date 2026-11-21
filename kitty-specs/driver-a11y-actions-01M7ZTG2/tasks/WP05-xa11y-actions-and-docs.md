@@ -1,0 +1,77 @@
+---
+work_package_id: WP05
+title: xa11y action backend and docs
+dependencies:
+- WP04
+requirement_refs:
+- FR-012
+- NFR-005
+subtasks:
+- T019
+- T020
+- T021
+history: []
+agent_profile: implementer-ivan
+authoritative_surface: crates/hf-driver-a11y/src/
+create_intent:
+- crates/hf-driver-a11y/tests/xa11y_actions.rs
+execution_mode: code_change
+owned_files:
+- crates/hf-driver-a11y/src/xa11y_backend.rs
+- crates/hf-driver-a11y/tests/xa11y_actions.rs
+- docs/drivers/a11y/README.md
+- docs/help/README.md
+role: implementer
+tags: []
+tracker_refs: []
+---
+
+# Work Package Prompt: WP05 – xa11y action backend and docs
+
+## ⚡ Do This First: Load Agent Profile
+
+Use the `/ad-hoc-profile-load` skill to load the agent profile specified in the frontmatter, and behave according to its guidance before parsing the rest of this prompt.
+
+- **Profile**: `implementer-ivan`
+- **Role**: `implementer`
+- **Agent/tool**: `claude`
+
+---
+
+## Branch Strategy
+
+- **Strategy**: single_branch (one execution lane per computed lane; worktrees come from `lanes.json`)
+- **Planning base branch**: `feat/driver-a11y-read`
+- **Merge target branch**: `feat/driver-a11y-read`
+
+## Project rules that apply to every subtask
+
+- Spec first, then types, then a failing test, then the implementation. Write each test before the code it covers.
+- No `unwrap`/`expect` outside test code. Library errors use `thiserror`.
+- No new crate. Only `serde`, `serde_json`, `thiserror`, `opener` (all already in the workspace) and optional `xa11y =0.16.1`. No shell: never run `sh -c` or interpret a command line.
+- Default deny; the model must never be able to grant an approval; password values are never echoed or logged.
+- `make quality-gate` must pass. Real-desktop tests are `#[ignore]`d.
+- A one-line edit outside `owned_files` (`lib.rs` `pub mod`, a match arm in `acting.rs`, workspace `Cargo.toml`) is allowed with a note in the Activity Log.
+- Read first: `kitty-specs/driver-a11y-actions-01M7ZTG2/spec.md`, `plan.md`, `research.md`, `data-model.md`, and the existing crate under `crates/hf-driver-a11y/src/`.
+
+## Objectives & Success Criteria
+
+Actions on a real desktop through xa11y, behind the `xa11y` feature, plus the docs (FR-012, C-005).
+
+## Subtasks
+
+### T019 – xa11y actions (test first where possible)
+`xa11y_backend.rs`: implement `A11yActions` for `Xa11yBackend`: `focus_*` → `Element::focus`, `invoke` → `press`/`toggle`/`select`/`perform_action(name)`, `set_value` → `set_value`, `type_text` → element `type_text`, `owner_window` from a map filled when handles are issued (store the window handle with each node handle). Errors map as in the read side; missing support is `Unsupported`. No pointer input.
+
+### T020 – Real-desktop tests, ignored
+`tests/xa11y_actions.rs`: `#[ignore]` tests (read-only-safe ones first: focus a window, list; action tests documented for the test machine). They must not run in the gate.
+
+### T021 – Docs
+`docs/drivers/a11y/README.md`: Actions section (what is supported now: focus, invoke, click via a11y action, set value, type, launch, open, approval ops; not yet: mouse, key, scroll), the one enforcement path, `dispatched` versus `verified`, policy default ask, approver, audit. `docs/help/README.md`: short note that action tools arrive with the MCP epic. Run `make quality-gate`.
+
+## Definition of Done
+
+`cargo build -p hf-driver-a11y --features xa11y` and `make quality-gate` pass; docs updated.
+
+## Activity Log
+
