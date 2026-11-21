@@ -7,7 +7,7 @@ curl -s -X POST http://127.0.0.1:54321/ \
   -H 'Content-Type: application/json' -H 'Accept: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
 # stdio check:
-printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' | cargo run -q -p handsfree
+(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'; sleep 1) | cargo run -q -p handsfree   # keep stdin open until the reply arrives
 make quality-gate                           # must pass
 ```
 
