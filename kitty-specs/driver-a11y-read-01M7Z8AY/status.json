@@ -89,6 +89,9 @@
       "last_event_id": "01M7Z8ZBA300VJ8QZJW5ABTP4W",
       "last_transition_at": "2026-11-21T14:43:11.299953+00:00",
       "model": "__resolved_model_absent__",
+      "notes": [
+        "Review passed: all acceptance scenarios have tests; selector cannot read password values; limits clamped and reported; lib.rs/limits.rs one-line edits noted"
+      ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
         "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/driver-a11y-read-01M7Z8AY/tasks/WP03-driver-reads/review-cycle-1.md",
