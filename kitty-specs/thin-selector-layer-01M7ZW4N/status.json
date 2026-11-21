@@ -153,7 +153,8 @@
       "last_transition_at": "2026-11-21T20:44:22.269883+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Ready for review"
+        "Ready for review",
+        "Review passed: desktop tests read only and ignored; docs updated; 995 non-test lines; no mutating calls; gate passes"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {

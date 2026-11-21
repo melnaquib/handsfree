@@ -2,107 +2,107 @@
   "mission_slug": "thin-selector-layer-01M7ZW4N",
   "mission_number": "",
   "mission_type": "software-dev",
-  "overall_verdict": "pending",
+  "overall_verdict": "pass",
   "criteria": [
     {
       "criterion_id": "FR-001",
-      "description": "Verify FR-001 is satisfied",
+      "description": "FR-001 satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "Selector strings go to xa11y Locator unchanged; tests/search.rs same_nodes_as_xa11y_for_the_grammar compares 14 selectors with xa11y direct",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T20:44:38.617615+00:00",
+      "notes": "crates/hf-driver-a11y/tests/search.rs; src/search.rs"
     },
     {
       "criterion_id": "FR-002",
-      "description": "Verify FR-002 is satisfied",
+      "description": "FR-002 satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "Invalid selectors map to A11yError::Selector with xa11y's message (tests/search.rs invalid_selector_error_is_xa11ys; desktop test an_invalid_selector_is_xa11ys_error)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T20:44:38.617615+00:00",
+      "notes": "tests/search.rs, tests/desktop_read.rs"
     },
     {
       "criterion_id": "FR-003",
-      "description": "Verify FR-003 is satisfied",
+      "description": "FR-003 satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "text is not a selector attribute; [text=...] matches nothing (tests/search.rs text_is_not_a_selector_attribute); text stays a returned field (src/shape.rs)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T20:44:38.617615+00:00",
+      "notes": "tests/search.rs, src/shape.rs"
     },
     {
       "criterion_id": "FR-004",
-      "description": "Verify FR-004 is satisfied",
+      "description": "FR-004 satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "Windows listed from xa11y App::list_with/windows (tests/windows.rs, 5 tests on the mock provider)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T20:44:38.617615+00:00",
+      "notes": "tests/windows.rs; src/driver.rs"
     },
     {
       "criterion_id": "FR-005",
-      "description": "Verify FR-005 is satisfied",
+      "description": "FR-005 satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "Trees via Element::capture with caps, truncated and clamped (tests/tree.rs, 10 tests)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T20:44:38.617615+00:00",
+      "notes": "tests/tree.rs; src/tree.rs"
     },
     {
       "criterion_id": "FR-006",
-      "description": "Verify FR-006 is satisfied",
+      "description": "FR-006 satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "Typed ids with generation; stale and unknown ids rejected (tests/windows.rs, tests/node.rs, tests/search.rs)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T20:44:38.617615+00:00",
+      "notes": "tests/windows.rs, tests/node.rs, tests/search.rs"
     },
     {
       "criterion_id": "FR-007",
-      "description": "Verify FR-007 is satisfied",
+      "description": "FR-007 satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "Password value redacted and text dropped (src/shape.rs unit tests)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T20:44:38.617615+00:00",
+      "notes": "src/shape.rs tests"
     },
     {
       "criterion_id": "FR-008",
-      "description": "Verify FR-008 is satisfied",
+      "description": "FR-008 satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "Query builder only builds a selector string (src/query.rs tests; tests/search.rs typed_query_equals_the_hand_written_selector)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T20:44:38.617615+00:00",
+      "notes": "src/query.rs; tests/search.rs"
     },
     {
       "criterion_id": "FR-009",
-      "description": "Verify FR-009 is satisfied",
+      "description": "FR-009 satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "Gate tests run on xa11y mock provider; real-desktop tests #[ignore]; make quality-gate exit 0",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T20:44:38.617615+00:00",
+      "notes": "make quality-gate; tests/*.rs"
     },
     {
       "criterion_id": "FR-010",
-      "description": "Verify FR-010 is satisfied",
+      "description": "FR-010 satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "selector.rs, filter.rs, fake.rs, backend.rs, xa11y_backend.rs deleted; rg for parser/matcher finds nothing",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T20:44:38.617615+00:00",
+      "notes": "git log WP01, WP03"
     }
   ],
   "negative_invariants": []
