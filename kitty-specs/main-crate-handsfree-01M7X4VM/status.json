@@ -28,7 +28,8 @@
       "last_transition_at": "2026-11-21T01:12:19.198435+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Ready for review"
+        "Ready for review",
+        "Review passed: spec fidelity, no unwrap/expect, single source of defaults, quality gate green"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
