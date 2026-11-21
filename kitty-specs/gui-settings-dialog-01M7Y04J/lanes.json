@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "mission_slug": "gui-settings-dialog-01M7Y04J",
+  "mission_id": "01M7Y04J7F25HM27CV06WE2TK4",
+  "mission_branch": "kitty/mission-gui-settings-dialog-01M7Y04J",
+  "target_branch": "feat/gui-settings-dialog",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "crates/handsfree/src/app.rs",
+        "crates/handsfree/src/egui_gui.rs",
+        "crates/handsfree/src/lib.rs",
+        "crates/handsfree/src/main.rs",
+        "crates/handsfree/src/menu.rs",
+        "crates/handsfree/src/settings_dialog.rs",
+        "docs/help/README.md"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-11-21T02:49:49.878837+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "8812d1934bb84039bbd7eb2f26ce09c0c7aafda6"
+}
