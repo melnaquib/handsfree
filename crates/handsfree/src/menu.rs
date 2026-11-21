@@ -1,0 +1,47 @@
+//! The menu model: toolkit-neutral, shared by the egui window and, later, the
+//! system tray (hf-kkz.1). Each later ticket adds its action here.
+
+/// What a menu item does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum MenuAction {
+    /// Stop handsfree.
+    Quit,
+}
+
+/// One menu entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MenuItem {
+    /// Text shown to the user.
+    pub label: &'static str,
+    /// What choosing it does.
+    pub action: MenuAction,
+}
+
+/// The menu, in display order.
+#[must_use]
+pub fn menu_items() -> Vec<MenuItem> {
+    vec![MenuItem {
+        label: "Quit",
+        action: MenuAction::Quit,
+    }]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quit_is_present_exactly_once() {
+        let n = menu_items()
+            .iter()
+            .filter(|i| i.action == MenuAction::Quit)
+            .count();
+        assert_eq!(n, 1);
+    }
+
+    #[test]
+    fn labels_are_not_empty() {
+        assert!(menu_items().iter().all(|i| !i.label.is_empty()));
+    }
+}

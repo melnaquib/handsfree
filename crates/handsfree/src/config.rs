@@ -32,7 +32,7 @@ impl RunConfig {
             http_addr: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), settings.mcp.http.port),
             serve_stdio: settings.mcp.stdio,
             serve_http: settings.mcp.http.enabled,
-            start_gui: true,
+            start_gui: settings.gui.enabled,
         }
     }
 
@@ -98,9 +98,10 @@ mod tests {
         s.mcp.http.port = 54400;
         s.mcp.http.enabled = false;
         s.mcp.stdio = false;
+        s.gui.enabled = false;
         let cfg = RunConfig::from_settings(&s);
         assert_eq!(cfg.http_addr, SocketAddr::from(([127, 0, 0, 1], 54400)));
-        assert!(!cfg.serve_http && !cfg.serve_stdio);
+        assert!(!cfg.serve_http && !cfg.serve_stdio && !cfg.start_gui);
         assert!(cfg.http_addr.ip().is_loopback());
     }
 

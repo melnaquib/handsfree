@@ -73,6 +73,22 @@ pub struct Settings {
     pub llm: Endpoint,
     /// jev endpoint.
     pub jev: JevEndpoint,
+    /// Desktop GUI.
+    pub gui: Gui,
+}
+
+/// Desktop GUI.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Gui {
+    /// Start the GUI. Turn it off on servers without a display.
+    pub enabled: bool,
+}
+
+impl Default for Gui {
+    fn default() -> Self {
+        Self { enabled: true }
+    }
 }
 
 /// MCP transports.
@@ -380,6 +396,7 @@ mod tests {
         assert!(s.run.pause_on_user_activity);
         assert_eq!(s.run.default_op_delay_ms, 100);
         assert!(!s.llm.enabled && s.jev.enabled);
+        assert!(s.gui.enabled);
         assert!(s.logs.folder.ends_with("logs"));
         assert!(s.screenshots.folder.ends_with("recordings"));
         assert!(s.validate().is_ok());

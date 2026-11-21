@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "mission_slug": "gui-shell-01M7XZBN",
+  "mission_id": "01M7XZBNQ6CF8PTS5XG4XX2BXX",
+  "mission_branch": "kitty/mission-gui-shell-01M7XZBN",
+  "target_branch": "feat/gui-shell",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "crates/handsfree/src/config.rs",
+        "crates/handsfree/src/gui.rs",
+        "crates/handsfree/src/run.rs",
+        "crates/handsfree/src/settings.rs",
+        "crates/handsfree/tests/settings.rs"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "Cargo.toml",
+        "README.md",
+        "crates/handsfree/Cargo.toml",
+        "crates/handsfree/src/app.rs",
+        "crates/handsfree/src/egui_gui.rs",
+        "crates/handsfree/src/lib.rs",
+        "crates/handsfree/src/main.rs",
+        "crates/handsfree/src/menu.rs",
+        "crates/handsfree/tests/process.rs",
+        "docs/help/README.md"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "workspace"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-11-21T02:36:50.586544+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "a05b5d4ec16a01a7d28f7d43f442fd47f777c36d"
+}
