@@ -12,7 +12,7 @@ requirement_refs:
 - NFR-002
 planning_base_branch: feat/gui-run-control
 merge_target_branch: feat/gui-run-control
-branch_strategy: Planning artifacts for this mission were generated on feat/gui-run-control. Completed changes must merge back into feat/gui-run-control.
+branch_strategy: Planning artifacts for this mission were generated on feat/gui-run-control. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/gui-run-control unless the human explicitly redirects the landing branch.
 subtasks:
 - T001
 - T002
@@ -21,10 +21,9 @@ subtasks:
 - T005
 phase: Implementation
 history:
-- !!omap
-  - at: '2026-11-21T02:30:00Z'
-  - actor: system
-  - action: Prompt generated via /spec-kitty.tasks
+- at: '2026-11-21T02:30:00Z'
+  actor: system
+  action: Prompt generated via /spec-kitty.tasks
 agent_profile: implementer-ivan
 authoritative_surface: crates/handsfree/
 create_intent:
