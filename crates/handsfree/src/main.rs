@@ -3,7 +3,7 @@
 
 use handsfree::egui_gui::EguiGui;
 use handsfree::logging::{self, RunId};
-use handsfree::settings::Settings;
+use handsfree::settings::{settings_path, Settings};
 use handsfree::{parse_args, run, RunConfig, EXIT_FAILURE, EXIT_USAGE};
 use std::process::ExitCode;
 
@@ -12,18 +12,26 @@ fn main() -> ExitCode {
         eprintln!("handsfree: {err}");
         return ExitCode::from(EXIT_USAGE);
     }
-    let cfg = match Settings::load() {
-        Ok(settings) => RunConfig::from_settings(&settings),
+    let path = match settings_path() {
+        Ok(path) => path,
         Err(err) => {
             eprintln!("handsfree: {err}");
             return ExitCode::from(EXIT_FAILURE);
         }
     };
+    let settings = match Settings::load_from(&path) {
+        Ok(settings) => settings,
+        Err(err) => {
+            eprintln!("handsfree: {err}");
+            return ExitCode::from(EXIT_FAILURE);
+        }
+    };
+    let cfg = RunConfig::from_settings(&settings);
     let run_id = RunId::new();
     if let Err(err) = logging::init(&run_id) {
         eprintln!("handsfree: {err}");
         return ExitCode::from(EXIT_FAILURE);
     }
     let span = logging::root_span(&run_id);
-    ExitCode::from(run(&cfg, &span, &EguiGui))
+    ExitCode::from(run(&cfg, &span, &EguiGui::new(settings, path)))
 }
