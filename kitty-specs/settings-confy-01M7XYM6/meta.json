@@ -1,0 +1,14 @@
+{
+  "created_at": "2026-11-21T02:23:05.634389+00:00",
+  "flattened": false,
+  "friendly_name": "Settings with confy",
+  "mission_id": "01M7XYM671JKH67E782VD5727T",
+  "mission_number": null,
+  "mission_slug": "settings-confy-01M7XYM6",
+  "mission_type": "software-dev",
+  "purpose_context": "Beads ticket hf-coy.2. handsfree currently hard-codes its defaults in one module; this mission replaces that source with a settings file read by confy, keeping the loopback guarantee and the no-secrets rule.",
+  "purpose_tldr": "Load and save handsfree settings from a confy file, with defaults and unknown-key reporting.",
+  "slug": "settings-confy-01M7XYM6",
+  "target_branch": "feat/settings-confy",
+  "topology": "single_branch"
+}
