@@ -60,7 +60,8 @@
       "last_transition_at": "2026-11-21T02:45:42.913452+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Ready for review"
+        "Ready for review",
+        "Review passed: headless kittest in gate, real-window test ignored, GUI off in process tests, only eframe+egui_kittest added, tray blocker documented"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
