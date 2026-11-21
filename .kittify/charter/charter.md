@@ -53,10 +53,6 @@ Runs locally, with no cloud dependency; remote access is opt-in. The Makefile
 boilerplate and not binding.
 
 ## Process
-- Branching: one feature branch per mission (`feat/<mission>`), Spec Kitty's
-  recommended strategy. The owner merges it into `main` locally; there are no
-  pull requests until a remote exists. Agents do not choose a different branch
-  strategy, branch name pattern or mission topology without asking.
 - The owner approves. Each work package is independently reviewed for spec
   fidelity and intact safety invariants. When a second maintainer joins, merges
   need an approver other than the author.
