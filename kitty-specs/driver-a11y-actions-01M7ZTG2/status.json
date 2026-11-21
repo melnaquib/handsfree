@@ -120,6 +120,9 @@
       "last_event_id": "01M7ZVTC0HTBF9K1SY0GAV3NWR",
       "last_transition_at": "2026-11-21T20:12:31.121114+00:00",
       "model": "__resolved_model_absent__",
+      "notes": [
+        "Review passed: no shell (Command::new + args, leading dash and NUL refused), default policy asks, launcher absent by default, audit names program only, opener is an existing workspace dependency (workspace Cargo.toml unchanged); gate green. Out-of-map edits: acting.rs, lib.rs."
+      ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
         "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/driver-a11y-actions-01M7ZTG2/tasks/WP04-launch-and-open/review-cycle-1.md",
