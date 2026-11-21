@@ -1,0 +1,9 @@
+# Research and decisions
+
+- **R1 Separate trait.** `A11yActions: A11yBackend`. Read callers hold `&dyn A11yBackend` and cannot act. Alternative (methods on the read trait) rejected: the read trait's "no mutating method" is a stated safety property (epic 3).
+- **R2 One enforcement path.** `ActingDriver::execute(Action)` is the only public way to act: validate → policy → approve → act → verify → audit. Backends and the launcher are reachable only through it. Alternative (per-method checks) rejected: ADR 0006 requires one path.
+- **R3 Stale and foreign ids.** Stale: reuse the snapshot generation check of `A11yDriver`. Foreign: a request may name the window it expects; the backend reports the owner window of a node (`owner_window`); a mismatch refuses the action. Without an expected window only staleness is checked.
+- **R4 Approver trait.** The driver defines `Approver::ask(&Request) -> Answer`. `handsfree` implements it on `ApprovalRequester` (hf-kkz.6) in `approval_bridge.rs`. Keeps egui and `handsfree` out of the driver crate. `Answer` is `Grant`, `Deny`, `TimedOut`; the driver waits at most 120 s, then counts as denied.
+- **R5 No shell.** Programs start through `std::process::Command::new(program).args(args)`; no `sh -c`. Files and URLs through `opener` (workspace dependency). Computer-use-linux exposes an opt-in `run_shell`; we do not copy it.
+- **R6 Verify.** Focus: read focus back from the window/node state. Set value and typing: read value back (`dispatched` plus `verified: true|false`); password fields: `unverifiable`, value never echoed. Anything the platform cannot confirm is `unverifiable`, not `true`. Prefer an accessibility action over pointer input (computer-use-linux does the same).
+- **R7 Audit.** One record per action: kind, target id, outcome, approval outcome, run id, length of typed text; never the text of a password field. Sink is a trait; tests use `MemoryAudit`.
