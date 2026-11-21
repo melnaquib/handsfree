@@ -10,5 +10,7 @@
   "purpose_tldr": "Focus, invoke/set value/click, typing, launch and approval ops for the accessibility driver",
   "slug": "driver-a11y-actions-01M7ZTG2",
   "target_branch": "feat/driver-a11y-actions",
-  "topology": "single_branch"
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-11-21T19:54:04.948524+00:00"
 }
