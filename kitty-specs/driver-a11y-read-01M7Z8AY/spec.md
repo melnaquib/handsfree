@@ -77,7 +77,7 @@ The caller lists nodes across the desktop with a typed filter or a CSS-like sele
 | FR-003 | Node info | As a caller, I want info for given node ids (role, name, value, states, actions, bounds, text) so that I can read an element. | High | Open |
 | FR-004 | List window nodes | As a caller, I want the nodes of given windows as a tree so that I can see a window. | High | Open |
 | FR-005 | List nodes by filter | As a caller, I want to list nodes across the desktop by typed filter or selector string so that I find elements without reading everything. | Medium | Open |
-| FR-006 | Selector grammar | As a caller, I want the xa11y-style grammar (role, `[name=..]`, `~=`, `^=`, `*=`, `>`, descendant, union, `:nth`) with errors naming the position. | Medium | Open |
+| FR-006 | Selector grammar | As a caller, I want the xa11y-style grammar (role, `[attr='v']` with `=`, `^=`, `$=`, `*=`, `:state(x)`, `>`, descendant, union, `:nth(n)`; regex `~=` is deferred because it needs a regex dependency) with errors naming the position. | Medium | Open |
 | FR-007 | Field shaping | As a caller, I want a `fields` list and a `verbose` switch so that results stay small. | Medium | Open |
 | FR-008 | Limits | As a caller, I want depth, node and byte limits clamped to hard caps with a `truncated` flag so that nothing is cut silently. | High | Open |
 | FR-009 | Typed ids | As a caller, I want window and node ids with a snapshot generation so that stale ids are rejected. | High | Open |
@@ -91,7 +91,7 @@ The caller lists nodes across the desktop with a typed filter or a CSS-like sele
 |----|-------|-------------|----------|----------|--------|
 | NFR-001 | Bounded output | Default caps: depth 8, 500 nodes; hard caps: depth 32, 5000 nodes; no response exceeds the byte cap (256 KiB) without `truncated`. | Performance | High | Open |
 | NFR-002 | No acting | 0 calls in the read API change desktop state. | Security | High | Open |
-| NFR-003 | Linear-time matching | A regex or selector of any length matches in time linear in input (no backtracking engine); verified by a test with a pathological pattern. | Reliability | Medium | Open |
+| NFR-003 | Linear-time matching | Selector matching is linear in input size per node (no backtracking; no regex in v0); verified by a test with a long selector and a wide tree. | Reliability | Medium | Open |
 | NFR-004 | Gate | `make quality-gate` runs every test except `#[ignore]`d real-desktop ones. | Quality | High | Open |
 
 ### Constraints
