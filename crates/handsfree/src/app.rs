@@ -3,7 +3,8 @@
 
 use crate::about::{self, AboutInfo};
 use crate::help::{default_search_dirs, open_help, Opener, SystemOpener};
-use crate::menu::{menu_items, MenuAction};
+use crate::menu::{is_enabled, menu_items, MenuAction};
+use crate::run_control::{transition, PlaceholderControl, RunControl, RunState};
 use crate::settings::Settings;
 use crate::settings_dialog::{DialogEvent, SettingsDialog};
 use eframe::egui;
@@ -27,6 +28,8 @@ pub struct HandsfreeApp {
     about_open: bool,
     opener: Box<dyn Opener>,
     status: Option<String>,
+    run_state: RunState,
+    control: Box<dyn RunControl>,
 }
 
 impl HandsfreeApp {
@@ -40,6 +43,8 @@ impl HandsfreeApp {
             about_open: false,
             opener: Box::new(SystemOpener),
             status: None,
+            run_state: RunState::Idle,
+            control: Box::new(PlaceholderControl),
         }
     }
 
@@ -54,6 +59,19 @@ impl HandsfreeApp {
     pub fn with_opener(mut self, opener: Box<dyn Opener>) -> Self {
         self.opener = opener;
         self
+    }
+
+    /// Use another run control (tests use a fake; the Run engine plugs in here).
+    #[must_use]
+    pub fn with_control(mut self, control: Box<dyn RunControl>) -> Self {
+        self.control = control;
+        self
+    }
+
+    /// Whether a recording is running or paused.
+    #[must_use]
+    pub fn run_state(&self) -> RunState {
+        self.run_state
     }
 
     /// The last status message (for example a failed Help).
@@ -73,6 +91,23 @@ impl HandsfreeApp {
     pub fn apply(&mut self, action: MenuAction) -> Effect {
         match action {
             MenuAction::Quit => Effect::Quit,
+            MenuAction::Record | MenuAction::Pause | MenuAction::Stop => {
+                if let Some(next) = transition(self.run_state, action) {
+                    let result = match action {
+                        MenuAction::Record => self.control.record(),
+                        MenuAction::Pause => self.control.pause(),
+                        _ => self.control.stop(),
+                    };
+                    match result {
+                        Ok(()) => {
+                            self.run_state = next;
+                            self.status = None;
+                        }
+                        Err(e) => self.status = Some(format!("Run control failed: {e}")),
+                    }
+                }
+                Effect::None
+            }
             MenuAction::Help => {
                 self.status = open_help(
                     self.opener.as_ref(),
@@ -147,7 +182,11 @@ impl HandsfreeApp {
         egui::MenuBar::new().ui(ui, |ui| {
             ui.menu_button("handsfree", |ui| {
                 for item in menu_items() {
-                    if ui.button(item.label).clicked() {
+                    let enabled = is_enabled(item.action, self.run_state);
+                    if ui
+                        .add_enabled(enabled, egui::Button::new(item.label))
+                        .clicked()
+                    {
                         effect = self.apply(item.action);
                         ui.close();
                     }
@@ -174,7 +213,7 @@ impl eframe::App for HandsfreeApp {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use egui_kittest::kittest::Queryable;
+    use egui_kittest::kittest::{NodeT, Queryable};
     use egui_kittest::Harness;
 
     fn app() -> HandsfreeApp {
@@ -232,6 +271,79 @@ mod tests {
         let mut a = app().with_opener(Box::new(fake));
         let _ = a.apply(MenuAction::Help);
         assert_eq!(a.status(), Some("Help could not be opened: no opener"));
+    }
+
+    #[derive(Debug, Default)]
+    struct FakeControl {
+        calls: std::rc::Rc<std::cell::RefCell<Vec<&'static str>>>,
+        fail: bool,
+    }
+    impl RunControl for FakeControl {
+        fn record(&mut self) -> Result<(), String> {
+            self.go("record")
+        }
+        fn pause(&mut self) -> Result<(), String> {
+            self.go("pause")
+        }
+        fn stop(&mut self) -> Result<(), String> {
+            self.go("stop")
+        }
+    }
+    impl FakeControl {
+        fn go(&mut self, name: &'static str) -> Result<(), String> {
+            if self.fail {
+                return Err("engine down".into());
+            }
+            self.calls.borrow_mut().push(name);
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn run_menu_drives_the_control_and_the_state() {
+        let calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let fake = FakeControl {
+            calls: calls.clone(),
+            fail: false,
+        };
+        let mut a = app().with_control(Box::new(fake));
+        let _ = a.apply(MenuAction::Pause); // invalid while idle: ignored
+        assert_eq!(a.run_state(), RunState::Idle);
+        let _ = a.apply(MenuAction::Record);
+        let _ = a.apply(MenuAction::Pause);
+        assert_eq!(a.run_state(), RunState::Paused);
+        let _ = a.apply(MenuAction::Record);
+        let _ = a.apply(MenuAction::Stop);
+        assert_eq!(a.run_state(), RunState::Idle);
+        assert_eq!(*calls.borrow(), ["record", "pause", "record", "stop"]);
+    }
+
+    #[test]
+    fn control_failure_keeps_the_state_and_shows_a_message() {
+        let fake = FakeControl {
+            fail: true,
+            ..FakeControl::default()
+        };
+        let mut a = app().with_control(Box::new(fake));
+        let _ = a.apply(MenuAction::Record);
+        assert_eq!(a.run_state(), RunState::Idle);
+        assert_eq!(a.status(), Some("Run control failed: engine down"));
+    }
+
+    #[test]
+    fn pause_and_stop_are_disabled_while_idle() {
+        let mut a = app();
+        let mut harness = Harness::new_ui(|ui| {
+            a.menu_bar(ui);
+        });
+        harness.get_by_label("handsfree").click();
+        harness.run();
+        assert!(harness.get_by_label("Pause").accesskit_node().is_disabled());
+        assert!(harness.get_by_label("Stop").accesskit_node().is_disabled());
+        assert!(!harness
+            .get_by_label("Record")
+            .accesskit_node()
+            .is_disabled());
     }
 
     #[test]

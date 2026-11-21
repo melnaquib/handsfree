@@ -11,6 +11,7 @@ pub mod http;
 pub mod logging;
 pub mod menu;
 pub mod run;
+pub mod run_control;
 pub mod settings;
 pub mod settings_dialog;
 pub mod stdio;

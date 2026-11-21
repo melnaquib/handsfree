@@ -1,10 +1,18 @@
 //! The menu model: toolkit-neutral, shared by the egui window and, later, the
 //! system tray (hf-kkz.1). Each later ticket adds its action here.
 
+use crate::run_control::{transition, RunState};
+
 /// What a menu item does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum MenuAction {
+    /// Start or resume recording.
+    Record,
+    /// Pause recording.
+    Pause,
+    /// Stop recording.
+    Stop,
     /// Open the Settings dialog.
     Settings,
     /// Show the About window.
@@ -29,6 +37,18 @@ pub struct MenuItem {
 pub fn menu_items() -> Vec<MenuItem> {
     vec![
         MenuItem {
+            label: "Record",
+            action: MenuAction::Record,
+        },
+        MenuItem {
+            label: "Pause",
+            action: MenuAction::Pause,
+        },
+        MenuItem {
+            label: "Stop",
+            action: MenuAction::Stop,
+        },
+        MenuItem {
             label: "Settings…",
             action: MenuAction::Settings,
         },
@@ -45,6 +65,17 @@ pub fn menu_items() -> Vec<MenuItem> {
             action: MenuAction::Quit,
         },
     ]
+}
+
+/// Whether `action` can be chosen in `state`. Non-run actions are always enabled.
+#[must_use]
+pub fn is_enabled(action: MenuAction, state: RunState) -> bool {
+    match action {
+        MenuAction::Record | MenuAction::Pause | MenuAction::Stop => {
+            transition(state, action).is_some()
+        }
+        _ => true,
+    }
 }
 
 #[cfg(test)]
@@ -90,5 +121,16 @@ mod tests {
     #[test]
     fn labels_are_not_empty() {
         assert!(menu_items().iter().all(|i| !i.label.is_empty()));
+    }
+
+    #[test]
+    fn run_items_follow_the_state() {
+        assert!(is_enabled(MenuAction::Record, RunState::Idle));
+        assert!(!is_enabled(MenuAction::Pause, RunState::Idle));
+        assert!(!is_enabled(MenuAction::Stop, RunState::Idle));
+        assert!(is_enabled(MenuAction::Pause, RunState::Recording));
+        assert!(is_enabled(MenuAction::Record, RunState::Paused));
+        assert!(is_enabled(MenuAction::Quit, RunState::Recording));
+        assert!(is_enabled(MenuAction::Settings, RunState::Idle));
     }
 }

@@ -23,7 +23,6 @@
   "purpose_context": "Beads ticket hf-kkz.5. The run and capture engines do not exist yet; this adds the menu, the state machine and the hook.",
   "purpose_tldr": "Menu items and state machine driving a RunControl hook.",
   "slug": "gui-run-control-01M7Y19B",
-  "status_phase": "1",
   "target_branch": "feat/gui-run-control",
   "topology": "single_branch",
   "vcs": "git",
