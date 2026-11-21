@@ -1,0 +1,147 @@
+# Mission Specification: Driver a11y: actions
+
+**Mission Branch**: `feat/driver-a11y-actions` (cut from `feat/driver-a11y-read`; final merge target `feat/driver-a11y-read`)  
+**Created**: 2026-11-21  
+**Status**: Draft  
+**Input**: Beads tickets hf-vfj.1, .2, .3, .5, .6 (epic hf-vfj "Driver a11y: actions"); scope in docs/drivers/a11y/README.md. hf-vfj.4 (mouse, key, scroll) is not in this mission.
+
+## Intent Summary
+
+After looking at the desktop (epic hf-y0w), an AI client or the run engine must be able to act on it: focus a window or element, invoke an action, set a value, click, type text, launch an app or open a file, and ask a human for approval. This mission adds the action side of the accessibility driver in the existing crate `hf-driver-a11y`, behind a second platform-neutral trait, with a fake backend for tests and an optional xa11y backend. Primary actor: a caller of the driver (op engine, MCP tools, later). Trigger: an action call. Outcome: a result that says what was dispatched and what was verified. Rules that always hold: every action goes through one enforcement path (validation, default deny, approval where policy requires it, audit record); ids from a stale or foreign snapshot are refused, never guessed; nothing is sent when focus cannot be verified; the model cannot approve its own request; no shell is ever run. Canonical terms: **action**, **dispatched** (sent to the platform), **verified** (read back and confirmed), **policy** (what is allowed, denied or needs approval), **approver** (the human side of an approval), **audit record**.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Focus, invoke, set value, click (Priority: P1)
+
+The caller focuses a window or element by typed id, invokes a named accessibility action, sets a value, or clicks an element, and learns exactly what happened.
+
+**Why this priority**: the core of acting on a desktop.
+
+**Independent Test**: with the fake backend, act on known, stale and foreign ids.
+
+**Acceptance Scenarios**:
+
+1. **Given** a window id, **When** focus is requested, **Then** the window is focused and the result says `verified: true` only after reading focus back.
+2. **Given** focus cannot be verified, **When** an action that needs focus is requested, **Then** nothing is sent and an error says so.
+3. **Given** a button node with an `press` action, **When** click is requested, **Then** the accessibility action is invoked (no pointer input) and the result says dispatched.
+4. **Given** an editable node, **When** set value is requested, **Then** the value is read back; a mismatch is reported as `verified: false`.
+5. **Given** a password node, **When** set value is requested, **Then** it is dispatched but reported `verified: unverifiable`, and the value is never echoed.
+6. **Given** an id from an older snapshot or from another app, **When** any action is requested, **Then** it is refused as stale or foreign and nothing is sent.
+
+---
+
+### User Story 2 - Typing (Priority: P1)
+
+The caller types literal text into an element or the focused field.
+
+**Why this priority**: most forms need it.
+
+**Independent Test**: fake backend; text into editable, password and non-editable nodes; over-length text.
+
+**Acceptance Scenarios**:
+
+1. **Given** an editable node, **When** text is typed, **Then** the text is entered at the caret and read back when the backend allows; the result separates dispatched from verified.
+2. **Given** a password field, **When** text is typed, **Then** it needs approval, is never echoed or logged, and is reported unverifiable.
+3. **Given** text longer than the cap (4096 characters), **When** typed, **Then** it is refused before anything is sent.
+
+---
+
+### User Story 3 - Approval ops (Priority: P1)
+
+A macro can contain approve, handoff and checkpoint ops that ask a human. Only the human can grant. Policy approvals stay required even if the model leaves the op out.
+
+**Why this priority**: the safety rule of the project: an unapproved action is the costliest failure.
+
+**Independent Test**: a scripted approver (grant, deny, timeout) and a policy that requires approval.
+
+**Acceptance Scenarios**:
+
+1. **Given** a policy that needs approval for typing into a password field, **When** the model calls type without an approve op, **Then** the driver still asks the approver.
+2. **Given** the approver denies or does not answer within 120 seconds, **When** the action was requested, **Then** nothing is sent and the result says denied or timed out.
+3. **Given** the model calls an approve op, **When** no human grants, **Then** the op never succeeds; there is no code path where a model-supplied value grants.
+4. **Given** handoff and checkpoint ops, **When** called, **Then** the human sees the message and kind, and the run continues only on the human's answer.
+
+---
+
+### User Story 4 - Launch and open (Priority: P2)
+
+The caller launches an app or opens a file or URL with its default handler.
+
+**Why this priority**: lets a run start from nothing.
+
+**Independent Test**: fake launcher; default policy.
+
+**Acceptance Scenarios**:
+
+1. **Given** default policy, **When** launch or open is requested, **Then** it needs approval before anything starts.
+2. **Given** approval, **When** a program is launched, **Then** it is started directly (no shell, arguments passed as separate values) and the result names the pid.
+3. **Given** a command line with shell metacharacters, **When** launched, **Then** they are passed as literal arguments and never interpreted.
+
+### Edge Cases
+
+- No accessibility service or no display: actions return "unavailable", not a hang.
+- Element closed between read and action: stale or unknown error.
+- Backend lacks a capability (for example set value): "unsupported" for that call.
+- Approver missing (headless run): policy that needs approval denies.
+- Typed text that contains secrets: never written to the audit record for password fields.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+| ID | Title | User Story | Priority | Status |
+|----|-------|------------|----------|--------|
+| FR-001 | Action trait | As a maintainer, I want a platform-neutral action trait, separate from the read trait, so that read callers can never act. | High | Open |
+| FR-002 | Focus | As a caller, I want to focus a window or node by typed id, verified by readback, so that later input goes where intended (hf-vfj.1). | High | Open |
+| FR-003 | Invoke, set value, click | As a caller, I want to invoke a named accessibility action, set a value, and click a node by typed id, preferring the accessibility action over pointer input (hf-vfj.2). | High | Open |
+| FR-004 | Typing | As a caller, I want to type literal text into a node or the focused field with a length cap (hf-vfj.3). | High | Open |
+| FR-005 | Launch and open | As a caller, I want to launch a program (no shell) or open a file or URL with its default handler (hf-vfj.5). | Medium | Open |
+| FR-006 | Approval ops | As a user, I want approve, handoff and checkpoint ops to ask me through an approver, with policy approvals enforced even when the model omits the op (hf-vfj.6). | High | Open |
+| FR-007 | One enforcement path | As a user, I want every action to pass validation, default-deny policy, approval where required, and an audit record, through one function. | High | Open |
+| FR-008 | Honest result | As a caller, I want each result to separate `dispatched` from `verified` (true, false, unverifiable) so that I never assume success. | High | Open |
+| FR-009 | Stale and foreign ids | As a user, I want ids from an older snapshot or another app refused so that actions never hit the wrong element. | High | Open |
+| FR-010 | Password handling | As a user, I want password values never echoed or logged, and typing into them to need approval. | High | Open |
+| FR-011 | Fake backend | As a maintainer, I want the in-memory backend to implement actions so that every behaviour is tested without a desktop. | High | Open |
+| FR-012 | xa11y backend | As a user, I want actions on a real desktop through xa11y (feature `xa11y`: press, focus, toggle, select, set value, type text, perform action). | Medium | Open |
+
+### Non-Functional Requirements
+
+| ID | Title | Requirement | Category | Priority | Status |
+|----|-------|-------------|----------|----------|--------|
+| NFR-001 | Default deny | With no policy given, 100% of action calls are denied or ask for approval; none runs silently. | Security | High | Open |
+| NFR-002 | No self-approval | 0 code paths let a value supplied by the model grant an approval; only the approver trait's answer does. | Security | High | Open |
+| NFR-003 | Audit minimisation | 100% of executed or denied actions write one audit record (action kind, target id, outcome, approval outcome, run id); 0 records contain typed text for password fields, and typed text elsewhere is recorded only by length. | Observability | High | Open |
+| NFR-004 | Bounded input | Typed text is capped at 4096 characters; an approval request waits at most 120 seconds, then counts as denied <!-- decision_id: 01M7ZTGRN10Y16T906MQT7YNNK --> | Reliability | Medium | Open |
+| NFR-005 | Gate | `make quality-gate` runs every test except `#[ignore]`d real-desktop ones. | Quality | High | Open |
+
+### Constraints
+
+| ID | Title | Constraint | Category | Priority | Status |
+|----|-------|------------|----------|----------|--------|
+| C-001 | Same crate | Actions live in `hf-driver-a11y` (name approved by the owner); the crate must not depend on `handsfree` or egui. The approval dialog from hf-kkz.6 implements the driver's `Approver` trait inside `handsfree`. | Technical | High | Open |
+| C-002 | No new dependency | No crate is added beyond the workspace; `opener` (already a workspace dependency) may be used for files and URLs; programs are started with `std::process::Command` (no shell) <!-- decision_id: 01M7ZTGQ614H3PN0PPK9XG8FEV --> | Business | High | Open |
+| C-003 | No shell | No function in the driver runs a shell or interprets a command line. | Security | High | Open |
+| C-004 | Out of scope | Mouse, key and scroll (hf-vfj.4) need an input crate and the owner's approval; they are not in this mission <!-- decision_id: 01M7ZTGT4N8APR9GHD2DHGETV6 --> | Business | Medium | Open |
+| C-005 | Docs and safety | No unwrap/expect in non-test code; docs/drivers/a11y and docs/help updated. | Technical | High | Open |
+
+### Key Entities
+
+- **Action**: a typed request (focus, invoke, set value, click, type, launch, open, approve, handoff, checkpoint) with a target id.
+- **ActionResult**: `dispatched`, `verified` (true, false, unverifiable), reason, optional pid.
+- **Policy**: per action kind, allow, ask, or deny; default is ask or deny.
+- **Approver**: the human side; answers grant, deny or timeout.
+- **AuditRecord**: one entry per action with data minimisation.
+
+## Assumptions
+
+- The run engine and MCP wiring of these actions belong to later epics; this mission delivers the driver API and its tests.
+- The xa11y backend's real-desktop tests are `#[ignore]`d and run only on the test machine.
+- Wayland focus and input limits are reported as "unsupported" or "unverifiable" and never worked around.
+- The approver in `handsfree` is implemented on the existing `ApprovalRequester`; the egui dialog from hf-kkz.6 is reused unchanged.
+
+## Success Criteria *(mandatory)*
+
+- **SC-001**: Every FR is covered by a fake-backend test that passes in `make quality-gate`.
+- **SC-002**: In 100% of test cases, an action with a stale or foreign id sends nothing.
+- **SC-003**: In 100% of test cases, a policy that needs approval and a denying or silent approver sends nothing.
+- **SC-004**: `make quality-gate` passes.
