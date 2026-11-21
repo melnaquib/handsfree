@@ -82,10 +82,15 @@
     "WP03": {
       "actor": "claude",
       "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 0,
       "lane": "in_progress",
       "last_event_id": "01M7Z8VSTYNN4MWRMD6GFGYE7N",
       "last_transition_at": "2026-11-21T14:41:15.100792+00:00",
+      "model": "__resolved_model_absent__",
+      "provider": "__resolved_provider_absent__",
+      "role": "implementer",
       "shell_pid": 90953,
       "shell_pid_created_at": "1795272056.52"
     },
