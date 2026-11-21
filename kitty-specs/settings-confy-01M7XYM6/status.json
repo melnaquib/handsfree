@@ -1,7 +1,7 @@
 {
-  "event_count": 7,
-  "last_event_id": "01M7XYZ1P720VXQQK6CG8YESK5",
-  "materialized_at": "2026-11-21T02:29:01.255216+00:00",
+  "event_count": 9,
+  "last_event_id": "01M7XYZ8CJZ97YX811E657WZ9H",
+  "materialized_at": "2026-11-21T02:29:08.111518+00:00",
   "mission_number": "",
   "mission_slug": "settings-confy-01M7XYM6",
   "mission_type": "software-dev",
@@ -12,9 +12,9 @@
     "claimed": 0,
     "done": 0,
     "for_review": 0,
-    "in_progress": 0,
+    "in_progress": 1,
     "in_review": 0,
-    "planned": 1
+    "planned": 0
   },
   "work_packages": {
     "WP01": {
@@ -51,11 +51,14 @@
       }
     },
     "WP02": {
-      "actor": "finalize-tasks",
+      "actor": "claude",
+      "agent": "claude",
       "force_count": 0,
-      "lane": "planned",
-      "last_event_id": "01M7XYR0NFTM8Z8JM47B1SB432",
-      "last_transition_at": "2026-11-21T02:25:10.831097+00:00"
+      "lane": "in_progress",
+      "last_event_id": "01M7XYZ8CJZ97YX811E657WZ9H",
+      "last_transition_at": "2026-11-21T02:29:08.111518+00:00",
+      "shell_pid": 1524467,
+      "shell_pid_created_at": "1795228144.62"
     }
   }
 }
