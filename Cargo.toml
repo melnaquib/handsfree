@@ -4,6 +4,7 @@ members = [
     "crates/hf-server-common",
     "crates/hf-handeye-core",
     "crates/hf-handeye-server",
+    "crates/handsfree",
     # Add server crates here via: cargo pmcp add server <name>
 ]
 
