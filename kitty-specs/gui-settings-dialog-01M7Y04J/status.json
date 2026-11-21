@@ -1,7 +1,7 @@
 {
-  "event_count": 1,
-  "last_event_id": "01M7Y054200BTV4A85JZ3P1C1M",
-  "materialized_at": "2026-11-21T02:49:48.864612+00:00",
+  "event_count": 3,
+  "last_event_id": "01M7Y05J59SNKTYFNYP5781G30",
+  "materialized_at": "2026-11-21T02:50:03.304464+00:00",
   "mission_number": "",
   "mission_slug": "gui-settings-dialog-01M7Y04J",
   "mission_type": "software-dev",
@@ -12,17 +12,20 @@
     "claimed": 0,
     "done": 0,
     "for_review": 0,
-    "in_progress": 0,
+    "in_progress": 1,
     "in_review": 0,
-    "planned": 1
+    "planned": 0
   },
   "work_packages": {
     "WP01": {
-      "actor": "finalize-tasks",
+      "actor": "claude",
+      "agent": "claude",
       "force_count": 0,
-      "lane": "planned",
-      "last_event_id": "01M7Y054200BTV4A85JZ3P1C1M",
-      "last_transition_at": "2026-11-21T02:49:48.864612+00:00"
+      "lane": "in_progress",
+      "last_event_id": "01M7Y05J59SNKTYFNYP5781G30",
+      "last_transition_at": "2026-11-21T02:50:03.304464+00:00",
+      "shell_pid": 1594601,
+      "shell_pid_created_at": "1795229400.96"
     }
   }
 }
