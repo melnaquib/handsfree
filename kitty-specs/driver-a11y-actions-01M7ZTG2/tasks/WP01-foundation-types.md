@@ -8,6 +8,9 @@ requirement_refs:
 - NFR-001
 - NFR-002
 - NFR-003
+planning_base_branch: feat/driver-a11y-actions
+merge_target_branch: feat/driver-a11y-actions
+branch_strategy: Planning artifacts for this mission were generated on feat/driver-a11y-actions. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/driver-a11y-actions unless the human explicitly redirects the landing branch.
 subtasks:
 - T001
 - T002
@@ -50,8 +53,8 @@ Use the `/ad-hoc-profile-load` skill to load the agent profile specified in the 
 ## Branch Strategy
 
 - **Strategy**: single_branch (one execution lane per computed lane; worktrees come from `lanes.json`)
-- **Planning base branch**: `feat/driver-a11y-read`
-- **Merge target branch**: `feat/driver-a11y-read`
+- **Planning base branch**: `feat/driver-a11y-actions`
+- **Merge target branch**: `feat/driver-a11y-actions`
 
 ## Project rules that apply to every subtask
 
