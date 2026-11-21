@@ -1,4 +1,16 @@
 {
+  "acceptance_history": [
+    {
+      "acceptance_mode": "local",
+      "accepted_at": "2026-11-21T02:55:57.341490+00:00",
+      "accepted_by": "claude",
+      "accepted_from_commit": "f89653873f93db3f2afb848d1988b9b742b0cace"
+    }
+  ],
+  "acceptance_mode": "local",
+  "accepted_at": "2026-11-21T02:55:57.341490+00:00",
+  "accepted_by": "claude",
+  "accepted_from_commit": "f89653873f93db3f2afb848d1988b9b742b0cace",
   "created_at": "2026-11-21T02:49:30.659187+00:00",
   "flattened": false,
   "friendly_name": "Settings dialog",
