@@ -94,7 +94,8 @@
       "last_transition_at": "2026-11-21T01:19:30.257152+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Ready for review"
+        "Ready for review",
+        "Review passed: loopback enforced in start_mcp_http, origins not any(), busy port names address, one builder, gate green"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
