@@ -23,6 +23,7 @@
   "purpose_context": "Beads ticket hf-kkz.4. Edits the confy settings from hf-coy.2 in an egui window opened from the menu; API keys are variable names only.",
   "purpose_tldr": "A GUI dialog that shows and saves every setting.",
   "slug": "gui-settings-dialog-01M7Y04J",
+  "status_phase": "1",
   "target_branch": "feat/gui-settings-dialog",
   "topology": "single_branch",
   "vcs": "git",
