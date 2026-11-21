@@ -1,5 +1,6 @@
 //! `handsfree`: one executable that serves MCP and starts the GUI.
 
+pub mod about;
 pub mod app;
 pub mod config;
 pub mod egui_gui;
