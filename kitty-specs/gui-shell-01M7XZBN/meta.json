@@ -23,7 +23,6 @@
   "purpose_context": "Beads ticket hf-kkz.1. The tray-icon crate needs GTK/appindicator system libraries that this build machine lacks, so this mission delivers the GUI shell and a toolkit-neutral menu model; the tray backend stays open on the ticket.",
   "purpose_tldr": "Start an egui window on the main thread from the GUI hook, with a menu model the tray will mirror.",
   "slug": "gui-shell-01M7XZBN",
-  "status_phase": "1",
   "target_branch": "feat/gui-shell",
   "topology": "single_branch",
   "vcs": "git",

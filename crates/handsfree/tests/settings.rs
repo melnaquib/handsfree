@@ -100,3 +100,17 @@ fn invalid_settings_are_not_saved() {
     assert!(s.save_to(&path).is_err());
     assert!(!path.exists());
 }
+
+#[test]
+fn gui_setting_defaults_on_and_can_be_turned_off() {
+    assert!(Settings::default().gui.enabled);
+    let path = temp_file(Some("[gui]\nenabled = false\n"));
+    let s = Settings::load_from(&path).unwrap();
+    assert!(!s.gui.enabled);
+    assert!(s.mcp.stdio);
+    let path = temp_file(Some("[gui]\nthemes = 1\n"));
+    assert!(Settings::load_from(&path)
+        .unwrap_err()
+        .to_string()
+        .contains("themes"));
+}

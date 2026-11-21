@@ -6,7 +6,7 @@
 
 use crate::config::RunConfig;
 use crate::error::StartError;
-use crate::gui::{start_gui, GuiLauncher};
+use crate::gui::{start_gui, GuiLauncher, GuiOutcome};
 use crate::http::{start_mcp_http, HttpHandle};
 use crate::stdio::start_mcp_stdio;
 use std::future::Future;
@@ -91,9 +91,11 @@ where
             return EXIT_FAILURE;
         }
     };
-    if cfg.start_gui {
-        start_gui(gui);
-    }
+    let outcome = if cfg.start_gui {
+        start_gui(gui)
+    } else {
+        GuiOutcome::Detached
+    };
     let Servers { http, stdio } = servers;
     let code = rt.block_on(async {
         let stdio_done = async {
@@ -102,7 +104,11 @@ where
                 None => std::future::pending().await,
             }
         };
-        let code = tokio::select! {
+        let code = if outcome == GuiOutcome::Closed {
+            tracing::info!("GUI closed; stopping");
+            EXIT_OK
+        } else {
+            tokio::select! {
             res = stdio_done => match res {
                 Some(Ok(Ok(()))) => {
                     tracing::info!("stdio closed; stopping");
@@ -120,6 +126,7 @@ where
             () = stop => {
                 tracing::info!("stop signal; stopping");
                 EXIT_OK
+            }
             }
         };
         if let Some(h) = http {
@@ -148,12 +155,13 @@ mod tests {
         addr: SocketAddr,
         called: Cell<u32>,
         http_up: Cell<bool>,
+        outcome: GuiOutcome,
     }
     impl GuiLauncher for Probe {
-        fn start(&self) -> Result<(), GuiError> {
+        fn start(&self) -> Result<GuiOutcome, GuiError> {
             self.called.set(self.called.get() + 1);
             self.http_up.set(TcpStream::connect(self.addr).is_ok());
-            Ok(())
+            Ok(self.outcome)
         }
     }
 
@@ -170,6 +178,7 @@ mod tests {
             addr,
             called: Cell::new(0),
             http_up: Cell::new(false),
+            outcome: GuiOutcome::Detached,
         };
         let code = run_with(&cfg, &Span::none(), &gui, std::future::ready(()));
         assert_eq!(code, EXIT_OK);
@@ -189,9 +198,42 @@ mod tests {
             addr,
             called: Cell::new(0),
             http_up: Cell::new(false),
+            outcome: GuiOutcome::Detached,
         };
         let code = run_with(&cfg, &Span::none(), &gui, std::future::ready(()));
         assert_eq!(code, EXIT_FAILURE);
+        assert_eq!(gui.called.get(), 0);
+    }
+
+    #[test]
+    fn closed_gui_stops_the_run_even_if_nothing_else_stops() {
+        let addr = free_loopback_addr();
+        let cfg = RunConfig::default().with_http_addr(addr).without_stdio();
+        let gui = Probe {
+            addr,
+            called: Cell::new(0),
+            http_up: Cell::new(false),
+            outcome: GuiOutcome::Closed,
+        };
+        let code = run_with(&cfg, &Span::none(), &gui, std::future::pending());
+        assert_eq!(code, EXIT_OK);
+        assert_eq!(gui.called.get(), 1);
+        assert!(TcpStream::connect(addr).is_err(), "HTTP must be stopped");
+    }
+
+    #[test]
+    fn disabled_gui_is_not_called() {
+        let addr = free_loopback_addr();
+        let mut cfg = RunConfig::default().with_http_addr(addr).without_stdio();
+        cfg.start_gui = false;
+        let gui = Probe {
+            addr,
+            called: Cell::new(0),
+            http_up: Cell::new(false),
+            outcome: GuiOutcome::Closed,
+        };
+        let code = run_with(&cfg, &Span::none(), &gui, std::future::ready(()));
+        assert_eq!(code, EXIT_OK);
         assert_eq!(gui.called.get(), 0);
     }
 }

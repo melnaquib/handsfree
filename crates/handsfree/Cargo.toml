@@ -16,6 +16,7 @@ path = "src/main.rs"
 [dependencies]
 confy = { workspace = true }
 directories = { workspace = true }
+eframe = { workspace = true }
 serde = { workspace = true }
 hf-handeye-core = { path = "../hf-handeye-core" }
 pmcp = { workspace = true }
@@ -25,6 +26,7 @@ tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 
 [dev-dependencies]
+egui_kittest = { workspace = true }
 serde_json = { workspace = true }
 
 [lints]

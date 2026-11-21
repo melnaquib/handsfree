@@ -1,9 +1,10 @@
 //! The `handsfree` executable. A plain `fn main`: the runtime is built inside
 //! `run`, so this thread stays free for the future GUI.
 
+use handsfree::egui_gui::EguiGui;
 use handsfree::logging::{self, RunId};
 use handsfree::settings::Settings;
-use handsfree::{parse_args, run, PlaceholderGui, RunConfig, EXIT_FAILURE, EXIT_USAGE};
+use handsfree::{parse_args, run, RunConfig, EXIT_FAILURE, EXIT_USAGE};
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
@@ -24,5 +25,5 @@ fn main() -> ExitCode {
         return ExitCode::from(EXIT_FAILURE);
     }
     let span = logging::root_span(&run_id);
-    ExitCode::from(run(&cfg, &span, &PlaceholderGui))
+    ExitCode::from(run(&cfg, &span, &EguiGui))
 }

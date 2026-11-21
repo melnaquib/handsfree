@@ -1,9 +1,18 @@
-//! The GUI start hook. A placeholder until the GUI epic lands (FR-005).
+//! The GUI start hook (FR-005): the placeholder, and the outcome contract.
 
 /// The GUI could not start.
 #[derive(Debug, thiserror::Error)]
 #[error("GUI start failed: {0}")]
 pub struct GuiError(pub String);
+
+/// How the GUI hook ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GuiOutcome {
+    /// The hook returned and handsfree keeps running (placeholder, or no GUI).
+    Detached,
+    /// The user quit the GUI; handsfree stops.
+    Closed,
+}
 
 /// Something that starts the GUI.
 pub trait GuiLauncher {
@@ -11,7 +20,7 @@ pub trait GuiLauncher {
     ///
     /// # Errors
     /// Returns [`GuiError`] when the GUI cannot start.
-    fn start(&self) -> Result<(), GuiError>;
+    fn start(&self) -> Result<GuiOutcome, GuiError>;
 }
 
 /// Logs that there is no GUI yet and returns.
@@ -19,19 +28,24 @@ pub trait GuiLauncher {
 pub struct PlaceholderGui;
 
 impl GuiLauncher for PlaceholderGui {
-    fn start(&self) -> Result<(), GuiError> {
+    fn start(&self) -> Result<GuiOutcome, GuiError> {
         tracing::info!("GUI not implemented yet (placeholder)");
-        Ok(())
+        Ok(GuiOutcome::Detached)
     }
 }
 
-/// Call the GUI hook once. A failure is a warning, not a stop (FR-005).
+/// Call the GUI hook once. A failure is a warning, not a stop (FR-005): it
+/// reports [`GuiOutcome::Detached`] so MCP keeps running.
 ///
 /// Synchronous on purpose: a real GUI blocks and needs the main thread, so it
 /// must never run as a task on the runtime.
-pub fn start_gui(launcher: &dyn GuiLauncher) {
-    if let Err(err) = launcher.start() {
-        tracing::warn!(error = %err, "GUI did not start; MCP keeps running");
+pub fn start_gui(launcher: &dyn GuiLauncher) -> GuiOutcome {
+    match launcher.start() {
+        Ok(outcome) => outcome,
+        Err(err) => {
+            tracing::warn!(error = %err, "GUI did not start; MCP keeps running");
+            GuiOutcome::Detached
+        }
     }
 }
 
@@ -44,15 +58,15 @@ mod tests {
 
     struct Counting(Cell<u32>);
     impl GuiLauncher for Counting {
-        fn start(&self) -> Result<(), GuiError> {
+        fn start(&self) -> Result<GuiOutcome, GuiError> {
             self.0.set(self.0.get() + 1);
-            Ok(())
+            Ok(GuiOutcome::Detached)
         }
     }
 
     struct Failing;
     impl GuiLauncher for Failing {
-        fn start(&self) -> Result<(), GuiError> {
+        fn start(&self) -> Result<GuiOutcome, GuiError> {
             Err(GuiError("no display".into()))
         }
     }
@@ -74,7 +88,7 @@ mod tests {
 
     #[test]
     fn placeholder_starts_ok() {
-        assert!(PlaceholderGui.start().is_ok());
+        assert_eq!(PlaceholderGui.start().unwrap(), GuiOutcome::Detached);
     }
 
     #[test]
@@ -91,7 +105,8 @@ mod tests {
         let subscriber = tracing_subscriber::fmt()
             .with_writer(move || writer.clone())
             .finish();
-        tracing::subscriber::with_default(subscriber, || start_gui(&Failing));
+        let outcome = tracing::subscriber::with_default(subscriber, || start_gui(&Failing));
+        assert_eq!(outcome, GuiOutcome::Detached);
         let out = String::from_utf8(buf.0.lock().unwrap().clone()).unwrap();
         assert!(out.contains("WARN"), "{out}");
         assert!(out.contains("no display"), "{out}");

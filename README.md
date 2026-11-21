@@ -34,13 +34,14 @@ Apache-2.0 (see `LICENSE`)
 - Brand assets: [brand/](brand/)
 
 ## Quick Start
-`handsfree` is one executable. It takes no command-line options (settings file only): it serves MCP over stdio and over HTTP at the same time, and calls the GUI start hook (a placeholder until the GUI exists).
+`handsfree` is one executable. It takes no command-line options (settings file only): it serves MCP over stdio and over HTTP at the same time, and opens the handsfree window.
 
 ```bash
 cargo run -p handsfree        # stdio on this terminal, HTTP on http://127.0.0.1:54321/
 ```
 
 - HTTP listens on the loopback interface only. Port 54321 is the default (`mcp.http.port`); a busy port exits with code 1 naming the address.
+- A small window (menu `handsfree` > Quit) opens when a display is available; set `gui.enabled = false` to run without it. The system tray icon is not built yet (see docs/help).
 - Standard output carries MCP protocol messages only; logs go to standard error with a run id (log lines from inside the MCP library do not carry it).
 - It stops, exit code 0, when stdin closes or on SIGINT/SIGTERM. A client that sends a request and closes stdin at once may not get the reply: keep stdin open until it arrives.
 - Any command-line argument is refused with exit code 2.

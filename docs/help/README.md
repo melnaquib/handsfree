@@ -6,10 +6,10 @@ User Help.
 
 Start it with `cargo run -p handsfree` (or the `handsfree` executable). There are no command-line options; behaviour comes from the settings file.
 
-- **What starts:** MCP over stdio (on the terminal that launched it) and MCP over HTTP at `http://127.0.0.1:54321/`, plus the GUI start hook, which is a placeholder for now.
+- **What starts:** MCP over stdio (on the terminal that launched it), MCP over HTTP at `http://127.0.0.1:54321/`, and the handsfree window (menu `handsfree`, item Quit). With no display, or `gui.enabled = false`, there is no window and MCP runs alone.
 - **Local only:** HTTP accepts connections from this computer only.
 - **Logs:** on standard error, each line with a run id. Standard output carries MCP messages only.
-- **Stopping:** close stdin, or press Ctrl+C / send SIGTERM. Everything stops and the process exits with code 0. Keep stdin open until a reply arrives; closing it right after a request can drop the reply.
+- **Stopping:** choose Quit or close the window, close stdin, or press Ctrl+C / send SIGTERM. Everything stops and the process exits with code 0. Keep stdin open until a reply arrives; closing it right after a request can drop the reply.
 - **Failures:** a busy port exits with code 1 and names the address; any command-line argument exits with code 2 and names it.
 
 ## Settings
@@ -23,6 +23,11 @@ handsfree reads a TOML settings file (saved and loaded with confy). Location: `h
 | `screenshots` | `enabled` (true); `folder` (config dir `recordings`); `interval_secs` (5) |
 | `permissions` | `expire` (`never`, `each_session`, `instantly`, `after_time`; default `never`); `expire_after` (seconds, needed for `after_time`) |
 | `run` | `remember_permissions_across_sessions` (false); `pause_on_user_activity` (true); `default_op_delay_ms` (100) |
+| `gui` | `enabled` (true): open the handsfree window. Set it to false on a server without a display. |
 | `llm`, `jev` | `enabled`, `endpoint`, `model`, `api_key_env` (the NAME of an environment variable holding the key, never the key) |
 
 Only the `mcp` group changes behaviour today; the others are stored for upcoming features.
+
+## Known limits
+
+- **System tray:** the tray icon (tray-icon) is not built yet. It needs GTK 3 and appindicator development libraries on the build machine, which are missing here. It stays on ticket hf-kkz.1. Until then closing the window quits handsfree.
