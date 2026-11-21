@@ -91,7 +91,8 @@
       "last_transition_at": "2026-11-21T20:36:28.668104+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Ready for review"
+        "Ready for review",
+        "Review passed: results equal xa11y direct on 14 selectors; errors from xa11y; no own grammar code; gate passes"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
