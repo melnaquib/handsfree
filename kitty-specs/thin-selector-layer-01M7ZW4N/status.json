@@ -28,7 +28,8 @@
       "last_transition_at": "2026-11-21T20:28:23.148771+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Ready for review"
+        "Ready for review",
+        "Review passed: FR-004/006/010 met; no unwrap, no mutating xa11y calls, deps unchanged except xa11y flag; gate passes"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
