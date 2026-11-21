@@ -121,6 +121,9 @@
       "last_event_id": "01M7Z97F841N3AA3MX4PY32JBW",
       "last_transition_at": "2026-11-21T14:47:37.476156+00:00",
       "model": "__resolved_model_absent__",
+      "notes": [
+        "Review passed: feature build and clippy clean, ignored real tests, docs updated"
+      ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
         "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/driver-a11y-read-01M7Z8AY/tasks/WP04-xa11y-backend-and-docs/review-cycle-1.md",

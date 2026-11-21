@@ -2,127 +2,127 @@
   "mission_slug": "driver-a11y-read-01M7Z8AY",
   "mission_number": "",
   "mission_type": "software-dev",
-  "overall_verdict": "pending",
+  "overall_verdict": "pass",
   "criteria": [
     {
       "criterion_id": "FR-001",
-      "description": "Verify FR-001 is satisfied",
+      "description": "Platform-neutral read trait",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "crates/hf-driver-a11y/src/backend.rs; fake backend tests in src/fake.rs",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
     },
     {
       "criterion_id": "FR-002",
-      "description": "Verify FR-002 is satisfied",
+      "description": "Window info by id",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "tests/read.rs::window_info_by_id, unknown_and_stale_window_ids",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
     },
     {
       "criterion_id": "FR-003",
-      "description": "Verify FR-003 is satisfied",
+      "description": "Node info by id",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "tests/read.rs::node_info_compact_and_verbose, removed_node_is_an_error_not_a_panic",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
     },
     {
       "criterion_id": "FR-004",
-      "description": "Verify FR-004 is satisfied",
+      "description": "List window nodes as tree",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "tests/read.rs::list_window_nodes_builds_a_tree",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
     },
     {
       "criterion_id": "FR-005",
-      "description": "Verify FR-005 is satisfied",
+      "description": "List nodes by selector or typed filter",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "tests/read.rs::selector_string_and_typed_filter_agree, selector_forms",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
     },
     {
       "criterion_id": "FR-006",
-      "description": "Verify FR-006 is satisfied",
+      "description": "Selector grammar with positioned errors",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "src/selector.rs tests, tests/read.rs::invalid_selector_names_the_position",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
     },
     {
       "criterion_id": "FR-007",
-      "description": "Verify FR-007 is satisfied",
+      "description": "Fields shaping and verbose",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "tests/read.rs::fields_shape_listing, node_info_compact_and_verbose",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
     },
     {
       "criterion_id": "FR-008",
-      "description": "Verify FR-008 is satisfied",
+      "description": "Limits clamped with truncated flag",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "tests/limits.rs (node, depth, byte caps, clamp)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
     },
     {
       "criterion_id": "FR-009",
-      "description": "Verify FR-009 is satisfied",
+      "description": "Typed ids with generation",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "src/id.rs tests; tests/read.rs stale tests; tests/limits.rs stale window listing",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
     },
     {
       "criterion_id": "FR-010",
-      "description": "Verify FR-010 is satisfied",
+      "description": "Password redaction",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "tests/read.rs::password_is_redacted_everywhere",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
     },
     {
       "criterion_id": "FR-011",
-      "description": "Verify FR-011 is satisfied",
+      "description": "Fake backend",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "src/fake.rs tests; used by all integration tests",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
     },
     {
       "criterion_id": "FR-012",
-      "description": "Verify FR-012 is satisfied",
+      "description": "xa11y backend under feature",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "cargo clippy --all-features clean; tests/xa11y_real.rs ignored (test machine only)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
     }
   ],
   "negative_invariants": []
