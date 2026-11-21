@@ -23,7 +23,6 @@
   "purpose_context": "The a11y read driver (hf-driver-a11y) re-implemented xa11y's selector grammar, matcher and tree walk in about 2200 lines. The owner wants the xa11y way with a very thin layer: strings go to xa11y unchanged, errors come from xa11y, tests run on xa11y's mock provider, text is no longer a selector attribute.",
   "purpose_tldr": "Delegate selector parsing, matching and bounded tree capture to xa11y; keep only ids, limits, redaction and errors.",
   "slug": "thin-selector-layer-01M7ZW4N",
-  "status_phase": "1",
   "target_branch": "feat/thin-selector-layer",
   "topology": "single_branch",
   "vcs": "git",

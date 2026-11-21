@@ -129,7 +129,8 @@ The same driver runs on the real xa11y provider; read-only desktop tests are mar
 - The global snapshot generation stays (per-window generation is a v2 ticket, hf-y0w.10).
 - Returning current values with listings is a v2 ticket (hf-y0w.9), not in scope.
 - The public API of the old crate (`A11yBackend`, `FakeBackend`, `Selector`, `parse_selector`, `SelectorError`) is removed on purpose; the actions mission will rebase onto the new API.
-- xa11y's selector limit pushdown is not used in this mission: a search returns xa11y's full match list and our caps cut it. Pushing limits down is a later optimisation.
+- xa11y's selector limit pushdown is not used in this mission: a search returns xa11y's full match list and our caps cut it. Pushing limits down is a v1 ticket (hf-y0w.11); the unused visit cap constant was removed.
+- Known limit: selectors match xa11y's raw value, so a value selector can probe a password field bit by bit. Fix is v1 ticket hf-y0w.12 and must land before read tools are exposed through MCP.
 
 ## Success Criteria
 

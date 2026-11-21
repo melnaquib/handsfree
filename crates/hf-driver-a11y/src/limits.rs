@@ -10,8 +10,6 @@ impl Caps {
     pub const MAX_NODES: usize = 5000;
     /// Serialized size of one response, in bytes.
     pub const MAX_BYTES: usize = 256 * 1024;
-    /// Nodes visited while searching, matched or not.
-    pub const MAX_VISIT: usize = 50_000;
 }
 
 /// Requested limits; `None` means the default.

@@ -2,14 +2,6 @@
 
 use thiserror::Error;
 
-/// A selector that could not be parsed; `pos` is a byte offset into the selector text.
-#[derive(Debug, Clone, PartialEq, Eq, Error)]
-#[error("selector error at {pos}: {message}")]
-pub struct SelectorError {
-    pub pos: usize,
-    pub message: String,
-}
-
 /// Everything a read can fail with.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum A11yError {
@@ -29,8 +21,23 @@ pub enum A11yError {
         generation: u64,
         current: u64,
     },
-    #[error(transparent)]
-    BadSelector(#[from] SelectorError),
+    /// xa11y rejected the selector; the text is xa11y's own message.
+    #[error("selector: {0}")]
+    Selector(String),
     #[error("backend error: {0}")]
     Backend(String),
+}
+
+impl From<xa11y::Error> for A11yError {
+    fn from(e: xa11y::Error) -> Self {
+        match e {
+            xa11y::Error::PermissionDenied { instructions } => A11yError::Unavailable(instructions),
+            xa11y::Error::AccessibilityNotEnabled { app, instructions } => {
+                A11yError::Unavailable(format!("{app}: {instructions}"))
+            }
+            xa11y::Error::ElementStale { element, .. } => A11yError::UnknownId(element),
+            xa11y::Error::InvalidSelector { .. } => A11yError::Selector(e.to_string()),
+            other => A11yError::Backend(other.to_string()),
+        }
+    }
 }
