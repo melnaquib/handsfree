@@ -48,6 +48,9 @@ thiserror = "2"
 eframe = "0.37"
 egui_kittest = "0.37"
 
+# Open files and URLs
+opener = "0.9"
+
 # Settings file and standard directories
 confy = "2"
 directories = "6"
