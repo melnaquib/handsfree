@@ -1,0 +1,14 @@
+{
+  "created_at": "2026-11-21T03:15:51.566751+00:00",
+  "flattened": false,
+  "friendly_name": "Approval dialog",
+  "mission_id": "01M7Y1MT2Q7JHNQAAPR7C42W9B",
+  "mission_number": null,
+  "mission_slug": "gui-approval-01M7Y1MT",
+  "mission_type": "software-dev",
+  "purpose_context": "Beads ticket hf-kkz.6. Only the human can grant; everything defaults to deny.",
+  "purpose_tldr": "Approval requests, a human-only decision path and a dialog.",
+  "slug": "gui-approval-01M7Y1MT",
+  "target_branch": "feat/gui-approval",
+  "topology": "single_branch"
+}
