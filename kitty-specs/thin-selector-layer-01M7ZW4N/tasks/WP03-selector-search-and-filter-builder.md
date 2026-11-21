@@ -12,6 +12,9 @@ requirement_refs:
 planning_base_branch: feat/thin-selector-layer
 merge_target_branch: feat/thin-selector-layer
 branch_strategy: Planning artifacts for this mission were generated on feat/thin-selector-layer. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/thin-selector-layer unless the human explicitly redirects the landing branch.
+base_branch: kitty/mission-thin-selector-layer-01M7ZW4N
+base_commit: d65cc3826de566d1c305ac273f4d0fa84ec36111
+created_at: '2026-11-21T20:32:31.482741+00:00'
 subtasks:
 - T010
 - T011
