@@ -23,6 +23,7 @@
   "purpose_context": "Beads ticket hf-kkz.3. Opens docs/help or the project help URL via opener.",
   "purpose_tldr": "Help opens the user docs.",
   "slug": "gui-help-01M7Y0Y4",
+  "status_phase": "1",
   "target_branch": "feat/gui-help",
   "topology": "single_branch",
   "vcs": "git",
