@@ -14,6 +14,7 @@ subtasks:
 - T009
 - T010
 - T011
+- T025
 phase: Phase 2 - Foundation services
 history:
 - at: '2026-11-20T20:20:00Z'
@@ -73,13 +74,13 @@ Check the `review_ref` in the Activity Log below or `spec-kitty agent tasks stat
 All log output goes to standard error, and every record carries a run id (NFR-001, NFR-003).
 
 - Logs never touch standard output, because standard output carries MCP protocol bytes only when stdio is served.
-- 100% of log records emitted inside the process carry the run id field. No record contains a secret.
+- 100% of log records emitted by handsfree's own code carry the run id field. Records from inside pmcp are out of scope (its logging is not configurable; the owner decided to leave it alone). No record contains a secret.
 
 ## Context & Constraints
 
 - Depends on WP01 (crate exists). Spec: NFR-001, NFR-003. Plan: IC-02. Research: R2 (the template `init_logging` writes to standard output — do **not** reuse it) and R6 (run id without a new dependency).
 - No new dependency: no uuid or ulid crate.
-- Tracing spans do not follow `tokio::spawn` automatically. The wiring in WP04 instruments each spawned task with the root span; this package provides the span and the subscriber, and tests that the field appears.
+- Tracing spans do not follow `tokio::spawn` automatically. The wiring in WP04 instruments each task handsfree spawns with the root span; this package provides the span and the subscriber, and tests that the field appears. Tasks pmcp spawns internally are not covered, by decision.
 
 ## Subtasks
 
@@ -94,6 +95,9 @@ All log output goes to standard error, and every record carries a run id (NFR-00
 
 ### T010 – Every record carries the run id (test)
 In `tests/logging.rs`: install a subscriber writing into a shared in-memory buffer, emit records from the main thread and from a `tokio::spawn`ed task instrumented with `root_span`, and assert every captured line contains the run id. Use `tracing::subscriber::with_default` so tests do not fight over the global subscriber.
+
+### T025 – No secrets in logs (test)
+In `tests/logging.rs`: set an environment variable holding a sentinel secret (for example `HF_TEST_SECRET=s3cr3t-sentinel`), emit the records handsfree's startup path produces (run id, address, port, error text), and assert the sentinel never appears in the captured output. Add a doc comment on `init` listing what may be logged (run id, addresses, ports, error text) and nothing else.
 
 ### T011 – Nothing on standard output (test)
 Assert `init` is wired to `std::io::stderr` (for example a function `writer_target()` returning an enum value, tested), and that a record logged through `init_with_writer` with a buffer writer never writes anywhere else. Add a doc comment on `init` stating that standard output is reserved for MCP.
@@ -114,7 +118,7 @@ Depends on WP01. WP03 depends on this package (kept sequential because both edit
 
 ## Risks and reviewer guidance
 
-- Spans and `tokio::spawn`: the test must include a spawned task, otherwise it passes while production loses the field.
+- Spans and `tokio::spawn`: the test must include a spawned, instrumented task, otherwise it passes while production loses the field. pmcp-internal records are excluded by decision.
 - Reviewer: grep for any use of `println!`, `std::io::stdout` or the default fmt writer.
 
 ## Activity Log

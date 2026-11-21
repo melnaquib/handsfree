@@ -72,16 +72,16 @@ When the setup cannot work, the user gets a plain message and a non-zero exit. W
 |----|-------|-------------|----------|----------|--------|
 | NFR-001 | Clean stdio stream | With stdio enabled, 100% of bytes on standard output are MCP protocol messages; logs go elsewhere. | Reliability | High | Open |
 | NFR-002 | Local by default | With default settings the HTTP transport accepts connections from the local machine only (0 external interfaces); remote access needs an explicit opt-in. | Security | High | Open |
-| NFR-003 | Traceable logs | 100% of log records from the process carry a run id; none contain secrets. | Observability | Medium | Open |
+| NFR-003 | Traceable logs | 100% of log records written by handsfree's own code carry a run id; none contain secrets. Records from inside pmcp are out of scope: its logging is not configurable, so it is left alone. | Observability | Medium | Open |
 
 ### Constraints
 
 | ID | Title | Constraint | Category | Priority | Status |
 |----|-------|------------|----------|----------|--------|
 | C-001 | Naming exception | The crate and the executable are both named `handsfree`, the one exception to the `hf-` prefix rule in docs/naming.md. | Technical | High | Open |
-| C-002 | Approved stack only | Only technologies listed in docs/tech-stack/README.md are used; any new crate or dependency needs the owner's approval first. | Business | High | Open |
+| C-002 | No new dependency | Only crates already in the workspace `Cargo.toml` are used (verified by a dependency diff in the final gate); any new crate or dependency needs the owner's approval first. | Business | High | Open |
 | C-003 | Quality gate | `make quality-gate` passes; tests that drive the real desktop are excluded from it and run only on the remote test machine. | Technical | High | Open |
-| C-004 | No new way to act | Starting the transports adds no new way to operate the desktop and weakens no safety rule in the charter or docs/security/. | Technical | High | Open |
+| C-004 | No new way to act | Starting the transports adds no new way to operate the desktop and weakens no safety rule in the charter or docs/security/. Verified by: the tool list equals the template's (test) and the reviewer's checklist. | Technical | High | Open |
 | C-005 | No settings yet | This mission adds no options, environment variables or settings file; those belong to the settings ticket (hf-coy.2). | Business | Medium | Open |
 
 ### Key Entities *(include if feature involves data)*
@@ -94,7 +94,7 @@ When the setup cannot work, the user gets a plain message and a non-zero exit. W
 
 - The existing template server binary stays until the new executable is at parity; removing it is outside this mission.
 - A GUI that fails to start (for example no display) does not stop MCP; it is reported as a warning. This is a reasoned default, not confirmed with the owner.
-- The default HTTP port is chosen in planning; the README quick start suggests 3000.
+- The default HTTP port is 54321, taken from the owner's draft settings; the README quick start's 3000 is superseded by this mission's README update.
 - Decided by the owner: "starts the GUI" is a placeholder start hook until the GUI epic lands; both transports run by default; settings are not implemented yet.
 
 ## Success Criteria *(mandatory)*

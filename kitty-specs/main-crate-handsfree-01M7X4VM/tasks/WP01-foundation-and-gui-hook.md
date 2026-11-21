@@ -111,7 +111,7 @@ Create the `handsfree` crate and everything the other work packages build on: th
 2. Implement constants (preferred) or a `Defaults` struct. One definition per value; nothing else in the crate may repeat a literal like `54321`.
 
 ### T003 – `StartError`
-In `error.rs` with `thiserror`: `UnknownArgument(String)`, `HttpBind { addr: SocketAddr, source: std::io::Error }`, `Server(String)`. Each `Display` message is one line naming the cause (the process contract requires the address and the argument to be named). Test the `Display` strings.
+In `error.rs` with `thiserror`: `UnknownArgument(String)`, `NotLoopback(SocketAddr)`, `HttpBind { addr: SocketAddr, source: std::io::Error }`, `Server(String)`. Each `Display` message is one line naming the cause (the process contract requires the address and the argument to be named). Test the `Display` strings.
 
 ### T004 – `RunConfig` (test first)
 1. Tests: `RunConfig::default()` equals the `Defaults` values; a helper `with_http_addr(addr)` and `without_stdio()` exist for tests (port 0 for tests).

@@ -30,6 +30,7 @@ Mission `main-crate-handsfree-01M7X4VM`. Branch `feat/main-crate-handsfree` (pla
 | T022 | Process tests (stdout purity, exit codes, EOF) | WP04 | |
 | T023 | README quick start and `docs/help` | WP04 | [P] |
 | T024 | Final quality gate and quickstart run | WP04 | |
+| T025 | Test: no secrets in logs | WP02 | |
 
 ## Work Packages
 
@@ -43,20 +44,20 @@ Mission `main-crate-handsfree-01M7X4VM`. Branch `feat/main-crate-handsfree` (pla
 ### WP02 – Logging to standard error with a run id (priority P1, ~170 lines)
 - Goal: all logs on standard error, every record with the run id.
 - Independent test: captured records all contain the run id, including from spawned tasks.
-- Included subtasks: T008 T009 T010 T011
+- Included subtasks: T008 T009 T010 T011 T025
 - Prompt: `tasks/WP02-logging-with-run-id.md`
-- Dependencies: WP01. Risks: spans do not follow `tokio::spawn`.
+- Dependencies: WP01. Risks: spans do not follow `tokio::spawn`; pmcp-internal records excluded by decision.
 
 ### WP03 – MCP over loopback HTTP and over stdio (priority P1, ~230 lines)
 - Goal: `start_mcp_http` and `start_mcp_stdio`, loopback only, same tools.
-- Independent test: HTTP `tools/list` on port 0; busy port error; loopback bound.
+- Independent test: HTTP `tools/list` on port 0; busy port error; non-loopback address refused.
 - Included subtasks: T012 T013 T014 T015 T016 T017 T018
 - Prompt: `tasks/WP03-mcp-transports.md`
 - Dependencies: WP02. Risks: pmcp stdio shutdown on EOF is proven only in WP04.
 
 ### WP04 – Wire main, process tests and docs (priority P1, ~230 lines)
 - Goal: the `handsfree` executable with the contract's start order, exit codes and docs.
-- Independent test: process tests pass; quickstart works.
+- Independent test: process tests pass (including stdio vs HTTP tool lists and SIGTERM); quickstart works.
 - Included subtasks: T019 T020 T021 T022 T023 T024
 - Prompt: `tasks/WP04-wiring-process-and-docs.md`
 - Dependencies: WP03. Risks: the blocking GUI call must stay outside the runtime.

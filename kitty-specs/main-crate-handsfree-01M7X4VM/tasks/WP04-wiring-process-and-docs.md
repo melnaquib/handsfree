@@ -109,18 +109,20 @@ Tests, with a fake GUI and `serve_stdio = false`: HTTP is bound before the GUI i
 
 ### T022 – Process tests
 One test function in `tests/process.rs` (single function so the fixed port 54321 is never used by two tests at once) using `env!("CARGO_BIN_EXE_handsfree")` and `std::process::Command`:
-1. Launch, write `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}` plus newline to stdin, read standard output lines, and assert **every** line is valid JSON-RPC (NFR-001, SC-001), and at least one is the response to id 1.
+1. Launch, write `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}` plus newline to stdin, read standard output lines, and assert **every** line is valid JSON-RPC (NFR-001), and at least one is the response to id 1. Then POST the same request over HTTP to `127.0.0.1:54321` with a raw `TcpStream` and assert `result.tools` is identical to the stdio `result.tools` (FR-004, SC-001).
+1b. Signal shutdown (unix only, `#[cfg(unix)]`): launch again, run `kill -TERM <pid>` with `std::process::Command`, and assert exit code 0 within a few seconds and that the port is free afterwards (FR-008).
 2. Close stdin and assert exit code 0 within a few seconds (FR-008).
 3. Busy port: bind `127.0.0.1:54321` first, launch, assert exit code 1 and that standard error names `127.0.0.1:54321` (SC-003). If the port is already taken on the machine, the test still holds.
 4. `handsfree --nope` exits 2 with a message naming `--nope`.
-5. Standard error lines contain the run id.
+5. Standard error lines written by handsfree contain the run id (pmcp's own lines are excluded by decision).
+6. The fixed port 54321 is a known limitation, to be revisited when the testing approach is extended.
 
 ### T023 – Docs
-1. `README.md`: replace the Quick Start `cargo run -p handsfree --no-gui` and `--mcp-http` lines (those flags do not exist) with the real behaviour from `quickstart.md`. Keep the rest of the README as is.
+1. `README.md`: replace the Quick Start `cargo run -p handsfree --no-gui` and `--mcp-http` lines (those flags do not exist) with the real behaviour from `quickstart.md`. Keep the rest of the README as is. State that log lines from pmcp's internals do not carry the run id.
 2. `docs/help/README.md`: add a short "Run handsfree" section (what starts, the default HTTP address, loopback only, how it stops). Add or update the docs index row if a new doc file is added (none expected).
 
 ### T024 – Final gate
-Run `make quality-gate`. Also run the quickstart by hand once. Record the result in the Activity Log.
+Run `make quality-gate`. Also run the quickstart by hand once. Verify C-002 and C-004: `git diff <base>..HEAD -- Cargo.toml '**/Cargo.toml' Cargo.lock` shows only the new `handsfree` member and its manifest, with no new external crate; the tool list equals the template's. Record the results in the Activity Log.
 
 ## Test Strategy
 
@@ -141,7 +143,7 @@ Depends on WP03. Last package of the mission.
 
 - The blocking GUI call must not run inside the runtime; the sync `main` is the place for it.
 - Process tests are the proof of the stdio EOF assumption from WP03.
-- Reviewer: run the quickstart; check that no flag in the README is invented.
+- Reviewer: run the quickstart; check that no flag in the README is invented; check C-002 (no new dependency) and C-004 (no new tool or way to act).
 
 ## Activity Log
 

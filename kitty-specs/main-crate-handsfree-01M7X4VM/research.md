@@ -35,8 +35,9 @@ Findings from reading the existing workspace and the pinned `pmcp` 2.23.0 source
 
 ## R6. Run id in log records
 
-- Finding: NFR-003 needs a run id on every record. No uuid or ulid crate is a dependency.
-- Decision: generate the id from the process id and a nanosecond timestamp, hex encoded, no new dependency. Attach it as a field of a root `tracing` span, instrument every spawned task with it, and set `with_current_span(true)` so records carry it. A test captures log output and checks every line has the field.
+- Finding: NFR-003 needs a run id on records. No uuid or ulid crate is a dependency. Spans do not follow tasks that pmcp spawns internally, and pmcp's own logging is not configurable.
+- Decision (owner): leave pmcp's own log records alone. The run id covers every record handsfree's own code writes. Generate the id from the process id and a nanosecond timestamp, hex encoded, no new dependency. Attach it as a field of a root `tracing` span, instrument the tasks handsfree spawns with it, and set `with_current_span(true)` so records carry it. A test captures log output from handsfree code, including a spawned instrumented task, and checks every line has the field. Records from pmcp internals may lack it; the README states this.
+- Secrets: handsfree logs only the run id, addresses, ports and error text. A test sets a sentinel secret in the environment and asserts it never appears in captured logs.
 
 ## R7. GUI hook
 

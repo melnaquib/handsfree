@@ -97,7 +97,7 @@ Check the `review_ref` in the Activity Log below or `spec-kitty agent tasks stat
 `HttpHandle { addr: SocketAddr, task: JoinHandle<...> }` with `addr()` and `stop(self)` that aborts the task. Test that after `stop` the port no longer accepts connections.
 
 ### T014 – Loopback guarantee (test)
-Assert the bound address `is_loopback()` for the default config, and that constructing a `RunConfig` with a non-loopback address through the public API used by production is not possible (production never accepts an address from outside; only the test helper does).
+`start_mcp_http` itself refuses any non-loopback address: before binding, if `!cfg.http_addr.ip().is_loopback()` return `StartError::NotLoopback(addr)`. Tests: the default config binds a loopback address; `0.0.0.0:0` and a non-loopback IPv4 address return `NotLoopback` without binding anything. This keeps the guarantee in the function, so the public `with_http_addr` test helper cannot weaken it.
 
 ### T015 – Busy port (test)
 Bind a `TcpListener` on `127.0.0.1:0`, take its port, then call `start_mcp_http` with that address and assert `StartError::HttpBind { addr, .. }` whose message names the address. Map the pmcp/std bind error into `StartError` without `unwrap`.
@@ -106,7 +106,7 @@ Bind a `TcpListener` on `127.0.0.1:0`, take its port, then call `start_mcp_http`
 `pub async fn start_mcp_stdio() -> Result<(), StartError>`: build a second server and `await` `run_stdio()`; map errors to `StartError::Server`. It returns when stdin closes.
 
 ### T017 – Same tool surface (test)
-Put one shared builder, `pub(crate) fn build_server() -> Result<Server, StartError>` (wrapping `hf_handeye_core::build_handeye_server()`), in `http.rs` and call it from both `start_mcp_http` and `start_mcp_stdio`. Test that two servers built from it expose the same tool names, using whichever pmcp accessor lists registered tools. If pmcp offers no public accessor, assert that both transports call `build_server()` (a small unit test on the builder is enough) and say so in the test's doc comment.
+Put one shared builder, `pub(crate) fn build_server() -> Result<Server, StartError>` (wrapping `hf_handeye_core::build_handeye_server()`), in `http.rs` and call it from both `start_mcp_http` and `start_mcp_stdio`. Test that two servers built from it expose the same tool names, using whichever pmcp accessor lists registered tools. If pmcp offers no public accessor, assert that both transports call `build_server()` and say so in the test's doc comment. The real comparison of the tool list returned over stdio and over HTTP is the process test in WP04 (T022).
 
 ### T018 – Module lines and gate
 Add `pub mod http; pub mod stdio;` to `lib.rs` (one-line edit outside `owned_files`; note it) and run `make quality-gate`.

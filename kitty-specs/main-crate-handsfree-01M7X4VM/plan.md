@@ -9,12 +9,12 @@ Branch contract: current branch `feat/main-crate-handsfree`; planning base `feat
 
 Add a workspace crate `handsfree` that builds one executable. `main` calls three functions in order: `async start_mcp_http` (binds an HTTP MCP server on loopback, default port 54321, and returns a handle), `async start_mcp_stdio` (spawned as a task; serves MCP over stdio until stdin closes) and, last, synchronous `start_gui` (a placeholder that is called once; it stays sync and last because a real GUI blocks and needs the main thread). `main` is a plain `fn main` that builds the tokio runtime itself, so the main thread stays free for the future GUI; it then waits on the stdio task or a stop signal and stops the HTTP handle. Both transports use servers built from the same function, so they expose the same tools. Everything runs by default; no option, environment variable or settings file exists yet. The template server crates stay unchanged.
 
-Key decisions are in [research.md](research.md): two server instances (R1), a new loopback HTTP start instead of the template's `run_http` (R2), servers-first, GUI-last startup order (R4), standard-library argument rejection (R5), run id as a tracing span field (R6).
+Key decisions are in [research.md](research.md): two server instances (R1), a new loopback HTTP start instead of the template's `run_http` (R2), servers-first, GUI-last startup order (R4), standard-library argument rejection (R5), run id as a tracing span field on handsfree's own records, pmcp internals left alone (R6).
 
 ## Technical Context
 
 **Language/Version**: Rust 1.100.0 (pinned in `rust-toolchain.toml`), edition from the workspace
-**Primary Dependencies**: existing workspace dependencies only: `pmcp` 2.23 (stdio, `StreamableHttpServer`), `tokio`, `tracing`, `tracing-subscriber`, `thiserror`, `anyhow`, plus the workspace crates `hf-handeye-core` and the `hf-server-common` types it does not need. No new dependency.
+**Primary Dependencies**: existing workspace dependencies only: `pmcp` 2.23 (stdio, `StreamableHttpServer`), `tokio`, `tracing`, `tracing-subscriber`, `thiserror`, `anyhow`, plus the workspace crate `hf-handeye-core` (for `build_handeye_server`). `hf-server-common` is not a dependency. No new dependency.
 **Storage**: N/A
 **Testing**: `cargo test` unit tests in the library; integration tests that launch the binary (stdio purity, exit codes, busy port) and tests that start the HTTP side on port 0. Nothing drives the desktop, so all run in `make quality-gate`. Test code may use `unwrap`/`expect` (clippy config allows it in tests).
 **Target Platform**: Linux first; Mac and Windows are not blocked (no platform API is used)
@@ -80,7 +80,7 @@ The existing `hf-handeye-server` binary stays until the new executable is at par
 |---|---|---|---|
 | IC-01 | Crate skeleton, `Defaults`, `RunConfig`, `StartError`, workspace member | FR-001, FR-006, FR-009, C-001 | Start here; everything else depends on it. |
 | IC-02 | Logging to stderr with run id span; test that every record has the run id and stdout stays empty of logs | NFR-001, NFR-003 | Independent of IC-03 and IC-04 once IC-01 exists. |
-| IC-03 | `start_mcp_http`: loopback HTTP start from a fresh server; port 0 for tests; busy-port error | FR-003, FR-007, NFR-002 | Test that a non-loopback connection is impossible by checking the bound address. |
+| IC-03 | `start_mcp_http`: loopback HTTP start from a fresh server; port 0 for tests; busy-port error; refuses any non-loopback address itself (`StartError::NotLoopback`) | FR-003, FR-007, NFR-002 | The loopback rule is enforced in the function, so no caller or test helper can bypass it. |
 | IC-04 | `start_mcp_stdio`: stdio serving from a second server; process test for protocol-only stdout and EOF shutdown | FR-002, FR-004, FR-008, NFR-001 | Needs IC-01 and IC-02. |
 | IC-05 | `start_gui`: GUI hook trait, placeholder, called once, failure becomes a warning | FR-005 | Small; parallel with IC-03. |
 | IC-06 | `run()` and `main` wiring (call `start_mcp_http`, spawn `start_mcp_stdio`, then `start_gui`; shutdown), argument rejection, exit codes, README and `docs/help/` update, quality gate | FR-007, FR-008, SC-001..SC-004 | Last; joins IC-02 to IC-05. |
@@ -90,7 +90,8 @@ IC-02, IC-03 and IC-05 can proceed in parallel after IC-01; they touch separate 
 ## Risks
 
 - **pmcp stdio shutdown on EOF**: assumed to return from `run_stdio`; the process test in IC-04 proves it, and the plan falls back to racing stdin EOF if not.
-- **Port 54321 in use on a developer machine**: the process test for the busy port binds it first; the success-path process test should avoid HTTP by using the library API with port 0.
+- **Port 54321 in use on a developer machine**: the process tests use the fixed default port in one test function. This is a known limitation, to be revisited when the testing approach is extended (owner's note).
+- **pmcp's own log records** carry no run id (not configurable); accepted by the owner (R6).
 - **Template bootstrap left unfixed**: `hf-server-common::run_http` still binds `0.0.0.0` with any origin. Not reachable from the new executable; a separate ticket should fix or remove it (owner decision).
 
 ## Engineering Alignment
