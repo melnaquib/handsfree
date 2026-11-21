@@ -12,6 +12,9 @@ requirement_refs:
 planning_base_branch: feat/gui-shell
 merge_target_branch: feat/gui-shell
 branch_strategy: Planning artifacts for this mission were generated on feat/gui-shell. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/gui-shell unless the human explicitly redirects the landing branch.
+base_branch: kitty/mission-gui-shell-01M7XZBN
+base_commit: ff89f3a08a5ba97e2522f1d23beebe8097b8eab6
+created_at: '2026-11-21T02:40:38.502923+00:00'
 subtasks:
 - T006
 - T007
