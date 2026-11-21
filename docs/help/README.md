@@ -31,3 +31,7 @@ When an operation needs your decision, an Approval needed dialog shows what is a
 ## Known limits
 
 - **System tray:** the tray icon (tray-icon) is not built yet. It needs GTK 3 and appindicator development libraries on the build machine, which are missing here. It stays on ticket hf-kkz.1. Until then closing the window quits handsfree.
+
+## Reading the desktop (accessibility driver)
+
+The accessibility driver library can list windows and read their elements by id or by selector, such as `button[name='OK']`. It only reads; it never clicks or types. Results are limited in size and say when they were cut. Password fields show `[redacted]`. These reads become available as MCP tools in a later release; see [accessibility driver](../drivers/a11y/README.md).

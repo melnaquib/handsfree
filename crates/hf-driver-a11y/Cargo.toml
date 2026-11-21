@@ -1,0 +1,23 @@
+[package]
+name = "hf-driver-a11y"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Accessibility driver: read side (windows, nodes, selectors) behind a platform-neutral trait."
+
+[features]
+default = []
+# Linux/Mac/Windows backend through xa11y (exact pin). Real-desktop tests are #[ignore]d.
+xa11y = ["dep:xa11y"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+xa11y = { version = "=0.16.1", optional = true }
+
+[lints]
+workspace = true
