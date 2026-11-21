@@ -122,7 +122,8 @@
       "last_transition_at": "2026-11-21T20:40:16.404440+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Ready for review"
+        "Ready for review",
+        "Review passed: capture bounded by caps, truncated/clamped reported, byte cap, selector delegates to search; gate passes"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
