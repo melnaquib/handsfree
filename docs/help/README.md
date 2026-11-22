@@ -34,4 +34,4 @@ When an operation needs your decision, an Approval needed dialog shows what is a
 
 ## Reading the desktop (accessibility driver)
 
-The accessibility driver library can list windows and read their elements by id or by selector, such as `button[name='OK']`. It only reads; it never clicks or types. Results are limited in size and say when they were cut. Password fields show `[redacted]`. These reads become available as MCP tools in a later release; see [accessibility driver](../drivers/a11y/README.md).
+The accessibility driver library can list windows and read their elements by id or by selector, such as `button[name='OK']`. It only reads; it never clicks or types. Results are limited in size and say when they were cut. Password fields show `[redacted]`. Selectors are exactly the accessibility library's (xa11y) selectors; the driver adds no syntax of its own. These reads become available as MCP tools in a later release; see [accessibility driver](../drivers/a11y/README.md).

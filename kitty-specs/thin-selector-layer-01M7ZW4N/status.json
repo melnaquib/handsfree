@@ -1,0 +1,177 @@
+{
+  "event_count": 35,
+  "last_event_id": "01M803RPD780HW6VJYF8W2WTS8",
+  "materialized_at": "2026-11-21T22:31:24.839655+00:00",
+  "mission_number": "",
+  "mission_slug": "thin-selector-layer-01M7ZW4N",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 5,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M803RH2FB0VSMW9Z63W34S4N",
+      "last_transition_at": "2026-11-21T22:31:19.375261+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review",
+        "Review passed: FR-004/006/010 met; no unwrap, no mutating xa11y calls, deps unchanged except xa11y flag; gate passes"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/thin-selector-layer-01M7ZW4N/tasks/WP01-foundation-provider-driver-windows/review-cycle-1.md",
+        "reference": "review-cycle://thin-selector-layer-01M7ZW4N/WP01-foundation-provider-driver-windows/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 311631,
+      "shell_pid_created_at": "1795292888.55",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done"
+      }
+    },
+    "WP02": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M803RJC9K0GQR2JZFBG7MYAP",
+      "last_transition_at": "2026-11-21T22:31:20.713277+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review",
+        "Review passed: redaction unit-tested, shaping matches old behaviour, read only; gate passes"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/thin-selector-layer-01M7ZW4N/tasks/WP02-node-info-shaping-redaction/review-cycle-1.md",
+        "reference": "review-cycle://thin-selector-layer-01M7ZW4N/WP02-node-info-shaping-redaction/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 328982,
+      "shell_pid_created_at": "1795293125.11",
+      "subtasks": {
+        "T006": "done",
+        "T007": "done",
+        "T008": "done",
+        "T009": "done"
+      }
+    },
+    "WP03": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M803RKSK4WRWV0A778954XW7",
+      "last_transition_at": "2026-11-21T22:31:22.163729+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review",
+        "Review passed: results equal xa11y direct on 14 selectors; errors from xa11y; no own grammar code; gate passes"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/thin-selector-layer-01M7ZW4N/tasks/WP03-selector-search-and-filter-builder/review-cycle-1.md",
+        "reference": "review-cycle://thin-selector-layer-01M7ZW4N/WP03-selector-search-and-filter-builder/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 346028,
+      "shell_pid_created_at": "1795293372.19",
+      "subtasks": {
+        "T010": "done",
+        "T011": "done",
+        "T012": "done",
+        "T013": "done"
+      }
+    },
+    "WP04": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M803RN1JBXGKQR3NSB75PQWF",
+      "last_transition_at": "2026-11-21T22:31:23.442105+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review",
+        "Review passed: capture bounded by caps, truncated/clamped reported, byte cap, selector delegates to search; gate passes"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/thin-selector-layer-01M7ZW4N/tasks/WP04-tree-listing-through-capture/review-cycle-1.md",
+        "reference": "review-cycle://thin-selector-layer-01M7ZW4N/WP04-tree-listing-through-capture/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 349542,
+      "shell_pid_created_at": "1795293475.32",
+      "subtasks": {
+        "T014": "done",
+        "T015": "done",
+        "T016": "done",
+        "T017": "done"
+      }
+    },
+    "WP05": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M803RPD780HW6VJYF8W2WTS8",
+      "last_transition_at": "2026-11-21T22:31:24.839655+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review",
+        "Review passed: desktop tests read only and ignored; docs updated; 995 non-test lines; no mutating calls; gate passes"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/thin-selector-layer-01M7ZW4N/tasks/WP05-real-desktop-tests-docs-run/review-cycle-1.md",
+        "reference": "review-cycle://thin-selector-layer-01M7ZW4N/WP05-real-desktop-tests-docs-run/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 379107,
+      "shell_pid_created_at": "1795293841.93",
+      "subtasks": {
+        "T018": "done",
+        "T019": "done",
+        "T020": "done",
+        "T021": "done"
+      }
+    }
+  }
+}

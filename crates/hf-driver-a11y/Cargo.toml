@@ -8,16 +8,17 @@ repository.workspace = true
 authors.workspace = true
 description = "Accessibility driver: read side (windows, nodes, selectors) behind a platform-neutral trait."
 
-[features]
-default = []
-# Linux/Mac/Windows backend through xa11y (exact pin). Real-desktop tests are #[ignore]d.
-xa11y = ["dep:xa11y"]
-
 [dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
-xa11y = { version = "=0.16.1", optional = true }
+# Cross-platform accessibility library (exact pin, tech stack). Selectors, matching and tree capture
+# are xa11y's; this crate is a thin layer over its Provider.
+xa11y = { version = "=0.16.1", default-features = false }
+
+[dev-dependencies]
+# In-memory mock provider for tests that need no display.
+xa11y = { version = "=0.16.1", default-features = false, features = ["test-support"] }
 
 [lints]
 workspace = true
