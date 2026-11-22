@@ -7,17 +7,17 @@ Branch contract: current branch `feat/driver-a11y-actions`; planning base `feat/
 
 ## Summary
 
-Extend the crate `hf-driver-a11y` with the action side. A new trait `A11yActions` (a supertrait of the read trait, so reads still cannot act) carries the platform operations: focus, invoke a named action, set value, type text. `ActingDriver` wraps an `A11yDriver` and a backend and exposes one entry point, `execute(Action) -> ActionResult`, which is the single enforcement path: validate (ids, caps) → policy (allow/ask/deny, default ask) → approval through the `Approver` trait → act → verify by readback → audit record. Approve, handoff and checkpoint are actions that go straight to the approver. `Launcher` starts programs without a shell (`std::process::Command`) and opens files and URLs through `opener`. A fake backend, a scripted approver and an in-memory audit sink make all behaviour testable in `make quality-gate`. In the `handsfree` crate an adapter implements `Approver` on the existing `ApprovalRequester` (hf-kkz.6); the egui dialog is unchanged. An xa11y backend (feature `xa11y`) maps the trait to `Element::focus/press/toggle/select/set_value/type_text/perform_action`.
+Extend the crate `hf-driver-a11y` with the action side. There is no action trait of our own: `ActingDriver` holds an `A11yDriver` over an xa11y `Provider` and acts on the xa11y element behind each id (focus, activate, press, toggle, perform a named action, set value, type text). The read driver cannot reach a mutating call (its provider accessor is crate-private). `ActingDriver` exposes one entry point, `execute(Action) -> ActionResult`, which is the single enforcement path: validate (ids, caps) → policy (allow/ask/deny, default ask) → approval through the `Approver` trait → act → verify by readback → audit record. Approve, handoff and checkpoint are actions that go straight to the approver. `Launcher` starts programs without a shell (`std::process::Command`) and opens files and URLs through `opener`. xa11y's mock provider (with a small write-through helper in `tests/common/mod.rs`), a scripted approver and an in-memory audit sink make all behaviour testable in `make quality-gate`. In the `handsfree` crate an adapter implements `Approver` on the existing `ApprovalRequester` (hf-kkz.6); the egui dialog is unchanged. `ActingDriver::system` builds the driver on the real platform provider (AT-SPI2 on Linux).
 
-Key decisions in [research.md](research.md): R1 separate trait as supertrait, R2 one enforcement path, R3 foreign-id check through an owner window, R4 approver trait keeps `handsfree`/egui out of the driver, R5 no shell and how launch works, R6 verification and password rules.
+Key decisions in [research.md](research.md): R1 acting apart from reading (crate-private provider), R2 one enforcement path, R3 foreign-id check by walking parents to the expected window, R4 approver trait keeps `handsfree`/egui out of the driver, R5 no shell and how launch works, R6 verification and password rules.
 
 ## Technical Context
 
 **Language/Version**: Rust 1.100.0 (pinned in `rust-toolchain.toml`), edition from the workspace
-**Primary Dependencies**: existing: `serde`, `serde_json`, `thiserror`, optional `xa11y =0.16.1`; `opener` (already a workspace dependency) for files and URLs. No new crate.
+**Primary Dependencies**: existing: `serde`, `serde_json`, `thiserror`, `xa11y =0.16.1` (a normal dependency); `opener` (already a workspace dependency) for files and URLs. No new crate.
 **Storage**: N/A (audit goes to a sink trait; in-memory sink for tests)
-**Testing**: `cargo test` with the fake backend, scripted approver, memory audit; real-desktop tests `#[ignore]` (test machine only); gate = `make quality-gate`
-**Target Platform**: Linux first through xa11y; Mac and Windows follow the same trait
+**Testing**: `cargo test` with xa11y's mock provider, scripted approver, memory audit; real-desktop tests `#[ignore]` (test machine only); gate = `make quality-gate`
+**Target Platform**: Linux first through xa11y; Mac and Windows follow through the same xa11y `Provider`
 **Project Type**: single workspace; extends `crates/hf-driver-a11y`, one small adapter in `crates/handsfree`
 **Performance Goals**: none set (charter)
 **Constraints**: no unwrap/expect in non-test code; default deny; no shell; no self-approval; the driver crate does not depend on `handsfree` or egui
@@ -30,7 +30,7 @@ Key decisions in [research.md](research.md): R1 separate trait as supertrait, R2
 | Rule | Status |
 |---|---|
 | Spec first, types, failing test, code | Tasks start with types, each WP starts with its test. |
-| `make quality-gate` passes; UI tests excluded | Fake backend only in the gate; real-desktop tests ignored. |
+| `make quality-gate` passes; UI tests excluded | Mock provider only in the gate; real-desktop tests ignored. |
 | No unwrap/expect in non-test code | Errors are values (`A11yError`, `ActionError`). |
 | New crate or dependency needs the owner | None added; `opener` already a workspace dependency (decision recorded in spec C-002). |
 | Default deny; approval path the model cannot self-approve | NFR-001, NFR-002; policy default is ask; only the `Approver` answer grants. |
@@ -59,12 +59,9 @@ crates/hf-driver-a11y/
 │   ├── policy.rs       # Rule (allow/ask/deny), Policy (default ask)
 │   ├── approve.rs      # Approver trait, Request, Answer, ScriptedApprover
 │   ├── audit.rs        # AuditRecord, AuditSink, MemoryAudit
-│   ├── actions_backend.rs  # A11yActions trait (supertrait of A11yBackend)
 │   ├── acting.rs       # ActingDriver::execute: the one enforcement path
-│   ├── launch.rs       # Launcher trait, StdLauncher, FakeLauncher
-│   ├── fake.rs         # (extended) actions on the fake backend
-│   └── xa11y_backend.rs # (extended) actions through xa11y
-└── tests/actions.rs  approvals.rs  launch.rs  xa11y_real.rs (ignored)
+│   └── launch.rs       # Launcher trait, StdLauncher, FakeLauncher
+└── tests/actions.rs  approvals.rs  launch.rs  xa11y_actions.rs (ignored)  common/mod.rs (mock write-through)
 crates/handsfree/src/approval_bridge.rs   # Approver on ApprovalRequester
 ```
 
@@ -73,10 +70,10 @@ crates/handsfree/src/approval_bridge.rs   # Approver on ApprovalRequester
 | ID | Concern | Spec | Notes |
 |---|---|---|---|
 | IC-01 | Types: Action, ActionResult, Policy, Approver, Audit, errors | FR-007, FR-008 | Foundation; no desktop access. |
-| IC-02 | Action trait, fake actions, `ActingDriver::execute` for focus, invoke, set value, click, type; stale/foreign ids; password rules; audit | FR-001..004, 007..011 | Core; needs IC-01. |
+| IC-02 | `ActingDriver` over the xa11y provider, `ActingDriver::execute` for focus, invoke, set value, click, type; stale/foreign ids; password rules; audit | FR-001..004, 007..011 | Core; needs IC-01. |
 | IC-03 | Approve/handoff/checkpoint ops; policy approval without op; adapter in `handsfree` | FR-006 | Needs IC-02. |
 | IC-04 | Launch and open | FR-005 | Needs IC-02. |
-| IC-05 | xa11y action backend; docs and help | FR-012, C-005 | Needs IC-02. |
+| IC-05 | Real-desktop actions (`ActingDriver::system`) and ignored tests; docs and help | FR-012, C-005 | Needs IC-02. |
 
 ## Risks
 

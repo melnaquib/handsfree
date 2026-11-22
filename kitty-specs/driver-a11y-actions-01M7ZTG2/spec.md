@@ -7,7 +7,7 @@
 
 ## Intent Summary
 
-After looking at the desktop (epic hf-y0w), an AI client or the run engine must be able to act on it: focus a window or element, invoke an action, set a value, click, type text, launch an app or open a file, and ask a human for approval. This mission adds the action side of the accessibility driver in the existing crate `hf-driver-a11y`, behind a second platform-neutral trait, with a fake backend for tests and an optional xa11y backend. Primary actor: a caller of the driver (op engine, MCP tools, later). Trigger: an action call. Outcome: a result that says what was dispatched and what was verified. Rules that always hold: every action goes through one enforcement path (validation, default deny, approval where policy requires it, audit record); ids from a stale or foreign snapshot are refused, never guessed; nothing is sent when focus cannot be verified; the model cannot approve its own request; no shell is ever run. Canonical terms: **action**, **dispatched** (sent to the platform), **verified** (read back and confirmed), **policy** (what is allowed, denied or needs approval), **approver** (the human side of an approval), **audit record**.
+After looking at the desktop (epic hf-y0w), an AI client or the run engine must be able to act on it: focus a window or element, invoke an action, set a value, click, type text, launch an app or open a file, and ask a human for approval. This mission adds the action side of the accessibility driver in the existing crate `hf-driver-a11y`, as a thin layer: the driver acts directly on the xa11y elements behind its ids, over an xa11y `Provider`, and tests use xa11y's mock provider. Primary actor: a caller of the driver (op engine, MCP tools, later). Trigger: an action call. Outcome: a result that says what was dispatched and what was verified. Rules that always hold: every action goes through one enforcement path (validation, default deny, approval where policy requires it, audit record); ids from a stale or foreign snapshot are refused, never guessed; nothing is sent when focus cannot be verified; the model cannot approve its own request; no shell is ever run. Canonical terms: **action**, **dispatched** (sent to the platform), **verified** (read back and confirmed), **policy** (what is allowed, denied or needs approval), **approver** (the human side of an approval), **audit record**.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -17,7 +17,7 @@ The caller focuses a window or element by typed id, invokes a named accessibilit
 
 **Why this priority**: the core of acting on a desktop.
 
-**Independent Test**: with the fake backend, act on known, stale and foreign ids.
+**Independent Test**: with xa11y's mock provider, act on known, stale and foreign ids.
 
 **Acceptance Scenarios**:
 
@@ -36,11 +36,11 @@ The caller types literal text into an element or the focused field.
 
 **Why this priority**: most forms need it.
 
-**Independent Test**: fake backend; text into editable, password and non-editable nodes; over-length text.
+**Independent Test**: mock provider; text into editable, password and non-editable nodes; over-length text.
 
 **Acceptance Scenarios**:
 
-1. **Given** an editable node, **When** text is typed, **Then** the text is entered at the caret and read back when the backend allows; the result separates dispatched from verified.
+1. **Given** an editable node, **When** text is typed, **Then** the text is entered at the caret and read back when the platform allows; the result separates dispatched from verified.
 2. **Given** a password field, **When** text is typed, **Then** it needs approval, is never echoed or logged, and is reported unverifiable.
 3. **Given** text longer than the cap (4096 characters), **When** typed, **Then** it is refused before anything is sent.
 
@@ -81,7 +81,7 @@ The caller launches an app or opens a file or URL with its default handler.
 
 - No accessibility service or no display: actions return "unavailable", not a hang.
 - Element closed between read and action: stale or unknown error.
-- Backend lacks a capability (for example set value): "unsupported" for that call.
+- The platform lacks a capability (for example set value): "unsupported" for that call.
 - Approver missing (headless run): policy that needs approval denies.
 - Typed text that contains secrets: never written to the audit record for password fields.
 
@@ -91,7 +91,7 @@ The caller launches an app or opens a file or URL with its default handler.
 
 | ID | Title | User Story | Priority | Status |
 |----|-------|------------|----------|--------|
-| FR-001 | Action trait | As a maintainer, I want a platform-neutral action trait, separate from the read trait, so that read callers can never act. | High | Open |
+| FR-001 | Acting apart from reading | As a maintainer, I want every mutating call reachable only through `ActingDriver`, never through the read driver (`A11yDriver`), so that read callers can never act. The driver sits directly on the xa11y `Provider`; there is no backend trait of our own. | High | Open |
 | FR-002 | Focus | As a caller, I want to focus a window or node by typed id, verified by readback, so that later input goes where intended (hf-vfj.1). | High | Open |
 | FR-003 | Invoke, set value, click | As a caller, I want to invoke a named accessibility action, set a value, and click a node by typed id, preferring the accessibility action over pointer input (hf-vfj.2). | High | Open |
 | FR-004 | Typing | As a caller, I want to type literal text into a node or the focused field with a length cap (hf-vfj.3). | High | Open |
@@ -101,8 +101,8 @@ The caller launches an app or opens a file or URL with its default handler.
 | FR-008 | Honest result | As a caller, I want each result to separate `dispatched` from `verified` (true, false, unverifiable) so that I never assume success. | High | Open |
 | FR-009 | Stale and foreign ids | As a user, I want ids from an older snapshot or another app refused so that actions never hit the wrong element. | High | Open |
 | FR-010 | Password handling | As a user, I want password values never echoed or logged, and typing into them to need approval. | High | Open |
-| FR-011 | Fake backend | As a maintainer, I want the in-memory backend to implement actions so that every behaviour is tested without a desktop. | High | Open |
-| FR-012 | xa11y backend | As a user, I want actions on a real desktop through xa11y (feature `xa11y`: press, focus, toggle, select, set value, type text, perform action). | Medium | Open |
+| FR-011 | Mock-provider tests | As a maintainer, I want every behaviour tested without a desktop on xa11y's mock provider (plus a small write-through test helper, `tests/common/mod.rs`, so that written values can be read back), so that the gate needs no display. There is no fake backend of our own. | High | Open |
+| FR-012 | Real desktop actions | As a user, I want actions on a real desktop through xa11y's `Provider` (press, focus, toggle, select, set value, type text, perform action). xa11y is a normal dependency of the crate; there is no feature flag. | Medium | Open |
 
 ### Non-Functional Requirements
 
@@ -135,13 +135,14 @@ The caller launches an app or opens a file or URL with its default handler.
 ## Assumptions
 
 - The run engine and MCP wiring of these actions belong to later epics; this mission delivers the driver API and its tests.
-- The xa11y backend's real-desktop tests are `#[ignore]`d and run only on the test machine.
+- The real-desktop tests are `#[ignore]`d and run only on the test machine.
+- Amendment (thin xa11y layer, after hf-y0w.8): FR-001, FR-011 and FR-012 were reworded. They originally asked for an action trait, an in-memory fake backend and an optional `xa11y` feature backend. The selector rework removed our own backend trait; the driver now acts on xa11y elements directly and xa11y's mock provider replaces the fake. The behaviour the requirements protect (read callers cannot act, no desktop needed in the gate, real-desktop actions) is unchanged.
 - Wayland focus and input limits are reported as "unsupported" or "unverifiable" and never worked around.
 - The approver in `handsfree` is implemented on the existing `ApprovalRequester`; the egui dialog from hf-kkz.6 is reused unchanged.
 
 ## Success Criteria *(mandatory)*
 
-- **SC-001**: Every FR is covered by a fake-backend test that passes in `make quality-gate`.
+- **SC-001**: Every FR is covered by a mock-provider test that passes in `make quality-gate`.
 - **SC-002**: In 100% of test cases, an action with a stale or foreign id sends nothing.
 - **SC-003**: In 100% of test cases, a policy that needs approval and a denying or silent approver sends nothing.
 - **SC-004**: `make quality-gate` passes.

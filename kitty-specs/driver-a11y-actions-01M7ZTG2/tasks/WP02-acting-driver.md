@@ -76,6 +76,9 @@ Use the `/ad-hoc-profile-load` skill to load the agent profile specified in the 
 
 The core: one enforcement path and the four basic actions (FR-001 to FR-004, FR-007 to FR-011, SC-001 to SC-003). `cargo test -p hf-driver-a11y` passes; stale and foreign ids send nothing; policy that needs approval with a denying approver sends nothing.
 
+
+> **Amendment (thin xa11y layer, after hf-y0w.8).** T006 and T007 describe a first design (an `A11yActions` trait and a fake backend) that no longer exists. Read them as: `ActingDriver` owns an `A11yDriver` over an xa11y `Provider` and acts on the element behind each id; tests use xa11y's mock provider plus the write-through helper `tests/common/mod.rs`; foreign ids are found by walking parents to the expected window. `actions_backend.rs` and `fake.rs` are not created. See spec FR-001, FR-011, FR-012 and the amendment note in the spec.
+
 ## Subtasks
 
 ### T006 – Action trait (test first)

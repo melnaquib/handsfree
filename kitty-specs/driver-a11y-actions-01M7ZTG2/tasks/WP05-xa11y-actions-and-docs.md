@@ -62,7 +62,10 @@ Use the `/ad-hoc-profile-load` skill to load the agent profile specified in the 
 
 ## Objectives & Success Criteria
 
-Actions on a real desktop through xa11y, behind the `xa11y` feature, plus the docs (FR-012, C-005).
+Actions on a real desktop through xa11y's provider, plus the docs (FR-012, C-005).
+
+
+> **Amendment (thin xa11y layer, after hf-y0w.8).** There is no `xa11y` feature and no `Xa11yBackend`: actions run on xa11y elements directly (done in WP02). T019 becomes `ActingDriver::system` (the acting driver on the real platform provider); T020 and T021 stand. `xa11y_backend.rs` is not created. See spec FR-012.
 
 ## Subtasks
 
@@ -77,7 +80,7 @@ Actions on a real desktop through xa11y, behind the `xa11y` feature, plus the do
 
 ## Definition of Done
 
-`cargo build -p hf-driver-a11y --features xa11y` and `make quality-gate` pass; docs updated.
+`make quality-gate` passes; the ignored real-desktop tests pass with `DISPLAY=:0`; docs updated.
 
 ## Activity Log
 
