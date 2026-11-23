@@ -65,6 +65,8 @@ Launch an app and open a file or URL without a shell, always approval-gated by d
 
 ## Subtasks
 
+> **Amendment (one driver).** The `Launcher` trait, `NoLauncher`, `FakeLauncher` and `StdLauncher` are removed. `launch.rs` is `check_name`, `check_launch`, `launch(program, args)` and `open(target)` over `std::process` and `opener`. Tests run harmless real programs (`true`, `touch`); `open` has an `#[ignore]`d real-desktop test. T016 and T017 become that file.
+
 ### T016 – Launcher trait and fake (test first)
 `launch.rs`: `trait Launcher: Send + Sync { fn launch(&self, program:&str, args:&[String]) -> Result<u32, ActionError>; fn open(&self, target:&str) -> Result<(), ActionError>; }`, `FakeLauncher` recording calls. `ActingDriver` takes a `Box<dyn Launcher>`.
 

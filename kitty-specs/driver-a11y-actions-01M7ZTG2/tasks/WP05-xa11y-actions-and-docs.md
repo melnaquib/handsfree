@@ -5,6 +5,10 @@ dependencies:
 - WP04
 requirement_refs:
 - FR-012
+- FR-013
+- FR-014
+- FR-015
+- FR-016
 - NFR-005
 planning_base_branch: feat/driver-a11y-actions
 merge_target_branch: feat/driver-a11y-actions
@@ -21,10 +25,23 @@ agent_profile: implementer-ivan
 authoritative_surface: crates/hf-driver-a11y/src/
 create_intent:
 - crates/hf-driver-a11y/tests/xa11y_actions.rs
+- crates/hf-driver-a11y/src/ops.rs
+- crates/hf-driver-a11y/tests/ops.rs
+- crates/hf-driver/Cargo.toml
+- crates/hf-driver/src/lib.rs
+- crates/hf-driver/src/ops.rs
+- crates/hf-driver/src/error.rs
+- docs/drivers/README.md
 execution_mode: code_change
 owned_files:
 - crates/hf-driver-a11y/src/xa11y_backend.rs
+- crates/hf-driver-a11y/src/ops.rs
+- crates/hf-driver-a11y/tests/ops.rs
 - crates/hf-driver-a11y/tests/xa11y_actions.rs
+- crates/hf-driver/**
+- docs/drivers/README.md
+- docs/architecture.md
+- docs/README.md
 - docs/drivers/a11y/README.md
 - docs/help/README.md
 role: implementer
@@ -66,6 +83,8 @@ Actions on a real desktop through xa11y's provider, plus the docs (FR-012, C-005
 
 
 > **Amendment (thin xa11y layer, after hf-y0w.8).** There is no `xa11y` feature and no `Xa11yBackend`: actions run on xa11y elements directly (done in WP02). T019 becomes `ActingDriver::system` (the acting driver on the real platform provider); T020 and T021 stand. `xa11y_backend.rs` is not created. See spec FR-012.
+
+> **Amendment (one driver, `hf-driver`).** WP05 also delivers FR-013 to FR-016: the new crate `hf-driver` (ops as plain functions, `op_read!` and `op_act!`, `OpSet`, `DriverCaps`, `Driver` trait with discovery defaults and `start_run`, `DriverRunContext`), and `crates/hf-driver-a11y/src/ops.rs` registering the a11y read ops (`window_info`, `node_info`, `tree`) and act ops (`focus`, `invoke`, `click`, `set_value`, `type_text`, `launch`, `open`, `approve`, `handoff`, `checkpoint`). `ActingDriver` is gone: `A11yDriver` is the one driver. Docs: `docs/drivers/README.md` (hf-driver) and `docs/drivers/a11y/README.md`. No new subtask ids: this is recorded under T019 and T021.
 
 ## Subtasks
 

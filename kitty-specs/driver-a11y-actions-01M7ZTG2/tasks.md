@@ -50,7 +50,7 @@ Mission `driver-a11y-actions-01M7ZTG2`. Branch `feat/driver-a11y-actions` (cut f
 - Prompt: `tasks/WP04-launch-and-open.md`
 - Dependencies: WP03
 
-### WP05 – Real-desktop actions and docs (priority P2)
+### WP05 – Real-desktop actions, hf-driver crate and docs (priority P2)
 - Included subtasks: T019 T020 T021
 - Prompt: `tasks/WP05-xa11y-actions-and-docs.md`
 - Dependencies: WP04

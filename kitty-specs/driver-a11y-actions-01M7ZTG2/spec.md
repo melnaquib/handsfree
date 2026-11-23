@@ -69,7 +69,7 @@ The caller launches an app or opens a file or URL with its default handler.
 
 **Why this priority**: lets a run start from nothing.
 
-**Independent Test**: fake launcher; default policy.
+**Independent Test**: a harmless real program (`true`, `touch`); default policy.
 
 **Acceptance Scenarios**:
 
@@ -91,7 +91,7 @@ The caller launches an app or opens a file or URL with its default handler.
 
 | ID | Title | User Story | Priority | Status |
 |----|-------|------------|----------|--------|
-| FR-001 | Acting apart from reading | As a maintainer, I want every mutating call reachable only through `ActingDriver`, never through the read driver (`A11yDriver`), so that read callers can never act. The driver sits directly on the xa11y `Provider`; there is no backend trait of our own. | High | Open |
+| FR-001 | One driver, read and act ops | As a maintainer, I want one `A11yDriver` whose ops are registered as read ops or act ops, so that every mutating call is an act op that runs through the single enforcement path (`A11yDriver::execute`) and a read op can only look. The driver sits directly on the xa11y `Provider`; there is no backend trait of our own and no separate acting type. | High | Open |
 | FR-002 | Focus | As a caller, I want to focus a window or node by typed id, verified by readback, so that later input goes where intended (hf-vfj.1). | High | Open |
 | FR-003 | Invoke, set value, click | As a caller, I want to invoke a named accessibility action, set a value, and click a node by typed id, preferring the accessibility action over pointer input (hf-vfj.2). | High | Open |
 | FR-004 | Typing | As a caller, I want to type literal text into a node or the focused field with a length cap (hf-vfj.3). | High | Open |
@@ -103,6 +103,10 @@ The caller launches an app or opens a file or URL with its default handler.
 | FR-010 | Password handling | As a user, I want password values never echoed or logged, and typing into them to need approval. | High | Open |
 | FR-011 | Mock-provider tests | As a maintainer, I want every behaviour tested without a desktop on xa11y's mock provider (plus a small write-through test helper, `tests/common/mod.rs`, so that written values can be read back), so that the gate needs no display. There is no fake backend of our own. | High | Open |
 | FR-012 | Real desktop actions | As a user, I want actions on a real desktop through xa11y's `Provider` (press, focus, toggle, select, set value, type text, perform action). xa11y is a normal dependency of the crate; there is no feature flag. | Medium | Open |
+| FR-013 | hf-driver crate | As a maintainer, I want the shared driver machinery in a new crate `hf-driver`: ops are plain functions `fn(&DriverRunContext, Option<&str>, serde_json::Value) -> Result<serde_json::Value, OpError>` (the target is optional and the op decides what it means), so that every driver is built the same way. It holds no plan interpreter: a plan is delivered to the driver as is and the driver executes it. | High | Open |
+| FR-014 | Op registration | As a maintainer, I want the macros `op_read!` and `op_act!` to register a function as an op by name (default: the function name; optional rename) into two separate maps, read and act, on a generic driver that also holds its description, so that boilerplate stays small. A name registered twice, in one map or across both, is a construction error. | High | Open |
+| FR-015 | Driver caps | As a caller, I want `driver_caps` to list the registered read and act op names and an explicit declaration of the discovery calls the driver supports (not inferred from default implementations), so that I know what a driver can do. | High | Open |
+| FR-016 | Discovery and runs | As a maintainer, I want `list_windows` and `search` to be `Driver` methods with default implementations that report "unsupported" (they find things and issue ids; they are not ops), and an overridable `start_run()` that provides the `DriverRunContext` (an empty `ToolSession` by default; the accessibility driver's context carries its provider and id table), so that a driver overrides only what it has. | High | Open |
 
 ### Non-Functional Requirements
 
@@ -119,7 +123,7 @@ The caller launches an app or opens a file or URL with its default handler.
 | ID | Title | Constraint | Category | Priority | Status |
 |----|-------|------------|----------|----------|--------|
 | C-001 | Same crate | Actions live in `hf-driver-a11y` (name approved by the owner); the crate must not depend on `handsfree` or egui. The approval dialog from hf-kkz.6 implements the driver's `Approver` trait inside `handsfree`. | Technical | High | Open |
-| C-002 | No new dependency | No crate is added beyond the workspace; `opener` (already a workspace dependency) may be used for files and URLs; programs are started with `std::process::Command` (no shell) [NEEDS CLARIFICATION: default applied; owner may change] <!-- decision_id: 01M7ZTGQ614H3PN0PPK9XG8FEV --> | Business | High | Open |
+| C-002 | No new dependency | No crate is added beyond the workspace and `hf-driver` (new crate, name and location set by the owner); `opener` (already a workspace dependency) may be used for files and URLs; programs are started with `std::process::Command` (no shell) [NEEDS CLARIFICATION: default applied; owner may change] <!-- decision_id: 01M7ZTGQ614H3PN0PPK9XG8FEV --> | Business | High | Open |
 | C-003 | No shell | No function in the driver runs a shell or interprets a command line. | Security | High | Open |
 | C-004 | Out of scope | Mouse, key and scroll (hf-vfj.4) need an input crate and the owner's approval; they are not in this mission [NEEDS CLARIFICATION: default applied; owner may change] <!-- decision_id: 01M7ZTGT4N8APR9GHD2DHGETV6 --> | Business | Medium | Open |
 | C-005 | Docs and safety | No unwrap/expect in non-test code; docs/drivers/a11y and docs/help updated. | Technical | High | Open |
@@ -137,6 +141,7 @@ The caller launches an app or opens a file or URL with its default handler.
 - The run engine and MCP wiring of these actions belong to later epics; this mission delivers the driver API and its tests.
 - The real-desktop tests are `#[ignore]`d and run only on the test machine.
 - Amendment (thin xa11y layer, after hf-y0w.8): FR-001, FR-011 and FR-012 were reworded. They originally asked for an action trait, an in-memory fake backend and an optional `xa11y` feature backend. The selector rework removed our own backend trait; the driver now acts on xa11y elements directly and xa11y's mock provider replaces the fake. The behaviour the requirements protect (read callers cannot act, no desktop needed in the gate, real-desktop actions) is unchanged.
+- Amendment (one driver, `hf-driver`): FR-001 was reworded and FR-013 to FR-016 were added. The owner decided there is one driver per platform: epics 3 (read) and 4 (actions) only split the work. The separate `ActingDriver` type is removed; read and act are two sets of ops of `A11yDriver`, registered with `op_read!` and `op_act!` from the new crate `hf-driver` (name and location set by the owner, approving the new crate). The `Launcher` trait and its fake are removed: launch and open are two functions over `std::process` and `opener`. The guarantee FR-001 protects is kept in another form: only the enforcement path calls a mutating provider method, and read ops are registered in the read map. A plan runner executes a plan; nothing in `hf-driver` interprets plans.
 - Wayland focus and input limits are reported as "unsupported" or "unverifiable" and never worked around.
 - The approver in `handsfree` is implemented on the existing `ApprovalRequester`; the egui dialog from hf-kkz.6 is reused unchanged.
 

@@ -87,6 +87,8 @@ The core: one enforcement path and the four basic actions (FR-001 to FR-004, FR-
 ### T007 – Fake backend actions (test first)
 `fake.rs`: implement `A11yActions` for `FakeBackend`: focus moves the focused flag, set value/type change node value (text appended at end), invoke records action names, `owner_window` from the tree, switches to inject failures (`fail_next`, `ignore_set_value` for readback mismatch, `no_focus` for unverifiable focus), and a log of every call so tests can assert "nothing was sent". `driver.rs`: make the id check public (`check_id`).
 
+> **Amendment (one driver).** There is no `ActingDriver` type any more: `execute` and the acting setup (policy, approver, audit, run id) are methods and state of `A11yDriver` (`A11yDriver::acting(...)`, `system_acting(...)`; `new(provider)` stays read-capable and refuses every action). The act ops register with `op_act!` (WP05, FR-013..FR-016). Read T008's `ActingDriver` as `A11yDriver`.
+
 ### T008 – `ActingDriver::execute` skeleton (test first)
 `acting.rs`: `ActingDriver<B: A11yActions>{driver: A11yDriver<B>, policy, approver: Box<dyn Approver>, audit: Box<dyn AuditSink>, run_id}`; `execute(&self, Action) -> Result<ActionResult, ActionError>` is the only public mutating entry. Pipeline: validate (ids stale via generation; foreign via `owner_window` when `expect_window` set; text cap 4096) → policy (`Deny` refuses; `Ask` asks the approver; `Allow` skips) → act → verify → audit (always, also for refusals). Tests: refusal and audit for each stage.
 
