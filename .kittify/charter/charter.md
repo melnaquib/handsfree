@@ -58,7 +58,7 @@ boilerplate and not binding.
   need an approver other than the author.
 - A design choice with real alternatives gets an ADR. Accepted ADRs are never
   edited, only superseded. Charter changes that come from a decision cite the ADR.
-- Docs are part of the change: update `docs/help/` and the docs index when a doc
+- Docs are part of the change: update `help/` and the docs index when a doc
   is added, moved or removed.
 - Charter changes go through `/spec-kitty.charter` and are committed.
 - Exceptions need the owner's approval and are recorded with scope and expiry.

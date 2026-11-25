@@ -41,11 +41,11 @@ cargo run -p handsfree        # stdio on this terminal, HTTP on http://127.0.0.1
 ```
 
 - HTTP listens on the loopback interface only. Port 54321 is the default (`mcp.http.port`); a busy port exits with code 1 naming the address.
-- A small window (menu `handsfree` > Quit) opens when a display is available; set `gui.enabled = false` to run without it. The system tray icon is not built yet (see docs/help).
+- A small window opens when a display is available, with a system tray icon (Settings, About, Help, Quit); set `gui.enabled = false` to run without it. See [help](help/README.md).
 - Standard output carries MCP protocol messages only; logs go to standard error with a run id (log lines from inside the MCP library do not carry it).
 - It stops, exit code 0, when stdin closes or on SIGINT/SIGTERM. A client that sends a request and closes stdin at once may not get the reply: keep stdin open until it arrives.
 - Any command-line argument is refused with exit code 2.
-- Settings come from a TOML file (platform config dir, or `HANDSFREE_CONFIG`), created with defaults on first run; see [docs/help](docs/help/README.md). A bad file exits with code 1.
+- Settings come from a TOML file (platform config dir, or `HANDSFREE_CONFIG`), created with defaults on first run; see [help](help/README.md). A bad file exits with code 1.
 
 ### Prerequisites
 
