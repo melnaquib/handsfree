@@ -1,4 +1,16 @@
 {
+  "acceptance_history": [
+    {
+      "acceptance_mode": "local",
+      "accepted_at": "2026-11-25T16:11:54.209539+00:00",
+      "accepted_by": "claude",
+      "accepted_from_commit": "2619638c305ce7db8f7b0da6f849ea1dbd970147"
+    }
+  ],
+  "acceptance_mode": "local",
+  "accepted_at": "2026-11-25T16:11:54.209539+00:00",
+  "accepted_by": "claude",
+  "accepted_from_commit": "2619638c305ce7db8f7b0da6f849ea1dbd970147",
   "created_at": "2026-11-25T16:03:34.435392+00:00",
   "flattened": false,
   "friendly_name": "Close a window",
