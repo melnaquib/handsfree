@@ -1,6 +1,6 @@
-//! The egui application. It has no main window of its own: the viewport stays hidden and is shown
-//! only while one of its windows is open. What the tray menu chooses is applied here. It only controls
-//! handsfree itself; it adds no way to act on the desktop.
+//! The egui application, set up as in the `tray-icon` egui example: a normal eframe window with the
+//! tray beside it. What the tray menu chooses is applied here. It only controls handsfree itself;
+//! it adds no way to act on the desktop.
 
 use crate::about::{self, AboutInfo};
 use crate::help::{default_search_dirs, open_help, SystemOpener};
@@ -32,10 +32,7 @@ struct Requests {
 pub fn run(settings: Settings, settings_path: PathBuf) -> Result<(), GuiError> {
     eframe::run_native(
         "handsfree",
-        eframe::NativeOptions {
-            viewport: egui::ViewportBuilder::default().with_visible(false),
-            ..Default::default()
-        },
+        eframe::NativeOptions::default(),
         Box::new(move |cc| {
             let requests = Arc::new(Requests::default());
             let tray = systray::start(menu(&requests, &cc.egui_ctx))
@@ -75,7 +72,6 @@ struct App {
     about_open: bool,
     status: Option<String>,
     requests: Arc<Requests>,
-    visible: bool,
     /// Kept so the tray icon stays until the app closes.
     _tray: Option<Tray>,
 }
@@ -94,7 +90,6 @@ impl App {
             about_open: false,
             status: None,
             requests,
-            visible: false,
             _tray: tray,
         }
     }
@@ -119,10 +114,6 @@ impl App {
             .err()
             .map(|e| format!("Help could not be opened: {e}"));
         }
-    }
-
-    fn anything_open(&mut self) -> bool {
-        self.about_open || self.settings_dialog.is_some() || self.status.is_some()
     }
 
     fn windows(&mut self, ctx: &egui::Context) {
@@ -167,11 +158,6 @@ impl eframe::App for App {
         self.take_requests();
         let ctx = ui.ctx().clone();
         self.windows(&ctx);
-        let want = self.anything_open();
-        if want != self.visible {
-            self.visible = want;
-            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(want));
-        }
     }
 }
 

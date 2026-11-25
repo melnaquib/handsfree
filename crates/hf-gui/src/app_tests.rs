@@ -30,14 +30,3 @@ fn settings_opens_headless() {
     let harness = Harness::new_ui(|ui| a.windows(&ui.ctx().clone()));
     let _ = harness.get_by_label("Save");
 }
-
-#[test]
-fn there_is_no_main_window_only_open_dialogs_show_one() {
-    let (mut a, requests) = app();
-    assert!(!a.visible && !a.anything_open());
-    requests.about.store(true, Ordering::SeqCst);
-    a.take_requests();
-    assert!(a.anything_open());
-    a.about_open = false;
-    assert!(!a.anything_open());
-}
