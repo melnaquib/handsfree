@@ -23,6 +23,7 @@
   "purpose_context": "hf-kkz.1: add the tray-icon backend over the existing toolkit-neutral menu model, kept out of the quality gate, without breaking handsfree where no tray is shown.",
   "purpose_tldr": "A system tray icon that shows the handsfree menu and reaches record control and the kill switch.",
   "slug": "system-tray-01M89KG5",
+  "status_phase": "1",
   "target_branch": "feat/system-tray",
   "topology": "single_branch",
   "vcs": "git",
