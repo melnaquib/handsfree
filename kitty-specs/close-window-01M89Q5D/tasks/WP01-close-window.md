@@ -15,6 +15,9 @@ requirement_refs:
 planning_base_branch: feat/close-window
 merge_target_branch: feat/close-window
 branch_strategy: Planning artifacts for this mission were generated on feat/close-window. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/close-window unless the human explicitly redirects the landing branch.
+base_branch: kitty/mission-close-window-01M89Q5D
+base_commit: 5c8125bb1fe2ac02671e624f049a375e96158101
+created_at: '2026-11-25T16:04:48.963433+00:00'
 subtasks:
 - T001
 - T002

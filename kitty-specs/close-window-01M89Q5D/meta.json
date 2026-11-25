@@ -10,5 +10,7 @@
   "purpose_tldr": "An act op that closes a window: press its close button, else ask xa11y to close it.",
   "slug": "close-window-01M89Q5D",
   "target_branch": "feat/close-window",
-  "topology": "single_branch"
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-11-25T16:04:48.849013+00:00"
 }
