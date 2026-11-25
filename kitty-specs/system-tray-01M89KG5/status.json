@@ -1,7 +1,7 @@
 {
-  "event_count": 4,
-  "last_event_id": "01M89KPYKKJG17W2K5EHJE7VHD",
-  "materialized_at": "2026-11-25T15:03:14.802054+00:00",
+  "event_count": 5,
+  "last_event_id": "01M89KXZ4K0VMX3X5DXX0CRX1Q",
+  "materialized_at": "2026-11-25T15:07:04.723271+00:00",
   "mission_number": "",
   "mission_slug": "system-tray-01M89KG5",
   "mission_type": "software-dev",
@@ -11,8 +11,8 @@
     "canceled": 0,
     "claimed": 0,
     "done": 0,
-    "for_review": 0,
-    "in_progress": 1,
+    "for_review": 1,
+    "in_progress": 0,
     "in_review": 0,
     "planned": 1
   },
@@ -21,11 +21,17 @@
       "actor": "claude",
       "agent": "claude",
       "force_count": 0,
-      "lane": "in_progress",
-      "last_event_id": "01M89KPYKKJG17W2K5EHJE7VHD",
-      "last_transition_at": "2026-11-25T15:03:14.802054+00:00",
+      "lane": "for_review",
+      "last_event_id": "01M89KXZ4K0VMX3X5DXX0CRX1Q",
+      "last_transition_at": "2026-11-25T15:07:04.723271+00:00",
       "shell_pid": 1693034,
-      "shell_pid_created_at": "1795618992.48"
+      "shell_pid_created_at": "1795618992.48",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done"
+      }
     },
     "WP02": {
       "actor": "finalize-tasks",
