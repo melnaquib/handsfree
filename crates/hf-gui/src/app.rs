@@ -2,14 +2,14 @@
 //! It only controls handsfree itself; it adds no way to act on the desktop.
 
 use crate::about::{self, AboutInfo};
-use crate::approval::{self, ApprovalInbox};
+use crate::dialog::DialogHost;
 use crate::help::{default_search_dirs, open_help, Opener, SystemOpener};
 use crate::menu::{is_enabled, menu_items, MenuAction};
 use crate::run_control::{transition, PlaceholderControl, RunControl, RunState};
-use hf_config::Settings;
 use crate::settings_dialog::{DialogEvent, SettingsDialog};
 use crate::tray::TrayReceiver;
 use eframe::egui;
+use hf_config::Settings;
 use std::fmt::Debug;
 use std::path::PathBuf;
 
@@ -39,7 +39,7 @@ pub struct HandsfreeApp {
     status: Option<String>,
     run_state: RunState,
     control: Box<dyn RunControl>,
-    inbox: Option<ApprovalInbox>,
+    dialogs: Option<DialogHost>,
     tray_inbox: Option<TrayReceiver>,
     tray: Option<Box<dyn TrayView>>,
     tray_state: Option<RunState>,
@@ -58,7 +58,7 @@ impl HandsfreeApp {
             status: None,
             run_state: RunState::Idle,
             control: Box::new(PlaceholderControl),
-            inbox: None,
+            dialogs: None,
             tray_inbox: None,
             tray: None,
             tray_state: None,
@@ -78,10 +78,10 @@ impl HandsfreeApp {
         self
     }
 
-    /// Show approval requests from `inbox`; only this dialog can answer them.
+    /// Show the dialogs asked for through `host`; only the human can answer them.
     #[must_use]
-    pub fn with_inbox(mut self, inbox: ApprovalInbox) -> Self {
-        self.inbox = Some(inbox);
+    pub fn with_dialogs(mut self, host: DialogHost) -> Self {
+        self.dialogs = Some(host);
         self
     }
 
@@ -192,29 +192,14 @@ impl HandsfreeApp {
 
     /// Draw the dialogs that are open.
     pub fn windows(&mut self, ctx: &egui::Context) {
-        self.approval_window(ctx);
+        self.dialog_window(ctx);
         self.about_window(ctx);
         self.settings_window(ctx);
     }
 
-    fn approval_window(&mut self, ctx: &egui::Context) {
-        let Some(inbox) = self.inbox.as_mut() else {
-            return;
-        };
-        inbox.poll();
-        // New requests can arrive at any time; egui only repaints on events.
-        ctx.request_repaint_after(std::time::Duration::from_millis(100));
-        let Some(request) = inbox.current().cloned() else {
-            return;
-        };
-        let mut decision = None;
-        egui::Window::new("Approval needed")
-            .collapsible(false)
-            .show(ctx, |ui| {
-                decision = approval::show(ui, &request);
-            });
-        if let Some(d) = decision {
-            inbox.decide(d);
+    fn dialog_window(&mut self, ctx: &egui::Context) {
+        if let Some(host) = self.dialogs.as_mut() {
+            host.show(ctx);
         }
     }
 
@@ -471,18 +456,28 @@ mod tests {
 
     #[test]
     fn a_request_shows_the_dialog_and_only_the_dialog_can_answer() {
-        use crate::approval::{channel, ApprovalKind, Decision};
-        let (requester, inbox) = channel();
-        let mut a = app().with_inbox(inbox);
-        let ticket = requester.request(ApprovalKind::Approve, "Run the macro?");
-        assert_eq!(ticket.try_decision(), None);
+        let (dialogs, host) = crate::dialog::channel();
+        let mut a = app().with_dialogs(host);
+        let asker = std::thread::spawn(move || {
+            dialogs.confirm(
+                "Approval needed",
+                "Run the macro?",
+                crate::dialog::Icon::Question,
+                Some(std::time::Duration::from_secs(10)),
+            )
+        });
         let mut harness = Harness::new_ui(|ui| a.windows(&ui.ctx().clone()));
-        harness.run();
-        let _ = harness.get_by_label("Run the macro?");
-        harness.get_by_label("Approve").click();
+        for _ in 0..100 {
+            harness.run();
+            if harness.query_by_label("Run the macro?").is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        harness.get_by_label("Yes").click();
         harness.run();
         drop(harness);
-        assert_eq!(ticket.try_decision(), Some(Decision::Approved));
+        assert!(asker.join().unwrap());
     }
 
     #[test]

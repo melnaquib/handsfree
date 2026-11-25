@@ -72,7 +72,7 @@ pub async fn stop_signal() {
 
 /// Run everything until `stop` resolves or stdio closes; returns the exit
 /// code. `main` passes [`stop_signal`]; tests pass their own future.
-pub fn run_with<F>(cfg: &RunConfig, span: &Span, gui: &dyn GuiLauncher, stop: F) -> u8
+pub fn run_with<F>(cfg: &RunConfig, span: &Span, gui: Option<&dyn GuiLauncher>, stop: F) -> u8
 where
     F: Future<Output = ()>,
 {
@@ -92,7 +92,7 @@ where
         }
     };
     let outcome = if cfg.start_gui {
-        start_gui(gui)
+        gui.map_or(GuiOutcome::Detached, start_gui)
     } else {
         GuiOutcome::Detached
     };
@@ -140,7 +140,7 @@ where
 }
 
 /// Run until a stop signal or stdio closes. Used by `main`.
-pub fn run(cfg: &RunConfig, span: &Span, gui: &dyn GuiLauncher) -> u8 {
+pub fn run(cfg: &RunConfig, span: &Span, gui: Option<&dyn GuiLauncher>) -> u8 {
     run_with(cfg, span, gui, stop_signal())
 }
 
@@ -180,7 +180,7 @@ mod tests {
             http_up: Cell::new(false),
             outcome: GuiOutcome::Detached,
         };
-        let code = run_with(&cfg, &Span::none(), &gui, std::future::ready(()));
+        let code = run_with(&cfg, &Span::none(), Some(&gui), std::future::ready(()));
         assert_eq!(code, EXIT_OK);
         assert_eq!(gui.called.get(), 1);
         assert!(
@@ -200,7 +200,7 @@ mod tests {
             http_up: Cell::new(false),
             outcome: GuiOutcome::Detached,
         };
-        let code = run_with(&cfg, &Span::none(), &gui, std::future::ready(()));
+        let code = run_with(&cfg, &Span::none(), Some(&gui), std::future::ready(()));
         assert_eq!(code, EXIT_FAILURE);
         assert_eq!(gui.called.get(), 0);
     }
@@ -215,7 +215,7 @@ mod tests {
             http_up: Cell::new(false),
             outcome: GuiOutcome::Closed,
         };
-        let code = run_with(&cfg, &Span::none(), &gui, std::future::pending());
+        let code = run_with(&cfg, &Span::none(), Some(&gui), std::future::pending());
         assert_eq!(code, EXIT_OK);
         assert_eq!(gui.called.get(), 1);
         assert!(TcpStream::connect(addr).is_err(), "HTTP must be stopped");
@@ -232,7 +232,7 @@ mod tests {
             http_up: Cell::new(false),
             outcome: GuiOutcome::Closed,
         };
-        let code = run_with(&cfg, &Span::none(), &gui, std::future::ready(()));
+        let code = run_with(&cfg, &Span::none(), Some(&gui), std::future::ready(()));
         assert_eq!(code, EXIT_OK);
         assert_eq!(gui.called.get(), 0);
     }

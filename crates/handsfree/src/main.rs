@@ -1,11 +1,9 @@
 //! The `handsfree` executable. A plain `fn main`: the runtime is built inside
 //! `run`, so this thread stays free for the future GUI.
 
-use handsfree::approval;
-use handsfree::egui_gui::EguiGui;
 use handsfree::logging::{self, RunId};
-use hf_config::{settings_path, Settings};
 use handsfree::{parse_args, run, RunConfig, EXIT_FAILURE, EXIT_USAGE};
+use hf_config::{settings_path, Settings};
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
@@ -34,9 +32,22 @@ fn main() -> ExitCode {
         return ExitCode::from(EXIT_FAILURE);
     }
     let span = logging::root_span(&run_id);
-    // The requester goes to the run engine once it exists; only the GUI holds
-    // the inbox, so only the human can approve.
-    let (_requester, inbox) = approval::channel();
-    let gui = EguiGui::new(settings, path).with_approvals(inbox);
-    ExitCode::from(run(&cfg, &span, &gui))
+    ExitCode::from(run(&cfg, &span, launcher(settings, path).as_deref()))
+}
+
+/// The window, when this build has one.
+#[cfg(feature = "gui")]
+fn launcher(
+    settings: Settings,
+    path: std::path::PathBuf,
+) -> Option<Box<dyn handsfree::GuiLauncher>> {
+    // The `Dialogs` handle goes to the run engine once it exists; only the window holds the
+    // host, so only the human can answer.
+    let (_dialogs, host) = hf_gui::channel();
+    Some(Box::new(handsfree::EguiGui::new(settings, path, host)))
+}
+
+#[cfg(not(feature = "gui"))]
+fn launcher(_: Settings, _: std::path::PathBuf) -> Option<Box<dyn handsfree::GuiLauncher>> {
+    None
 }
