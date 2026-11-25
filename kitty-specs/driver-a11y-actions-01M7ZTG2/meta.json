@@ -23,6 +23,7 @@
   "purpose_context": "Action side of the accessibility driver on the epic 3 crate hf-driver-a11y: every action verified, stale ids refused, dispatched versus verified reported, approval ops gated by the human dialog. No input crate yet (mouse, key, scroll deferred).",
   "purpose_tldr": "Focus, invoke/set value/click, typing, launch and approval ops for the accessibility driver",
   "slug": "driver-a11y-actions-01M7ZTG2",
+  "status_phase": "1",
   "target_branch": "feat/driver-a11y-actions",
   "topology": "single_branch",
   "vcs": "git",
