@@ -23,6 +23,7 @@
   "purpose_context": "hf-vfj.7: add close_window to the accessibility driver through the one enforcement path, following the experiment result.",
   "purpose_tldr": "An act op that closes a window: press its close button, else ask xa11y to close it.",
   "slug": "close-window-01M89Q5D",
+  "status_phase": "1",
   "target_branch": "feat/close-window",
   "topology": "single_branch",
   "vcs": "git",
