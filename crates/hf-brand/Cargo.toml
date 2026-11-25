@@ -1,0 +1,16 @@
+[package]
+name = "hf-brand"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "handsfree brand constants: the embedded brand/brand.toml."
+
+[dependencies]
+serde = { workspace = true }
+toml = { workspace = true }
+
+[lints]
+workspace = true

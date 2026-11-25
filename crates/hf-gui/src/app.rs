@@ -3,10 +3,10 @@
 //! it adds no way to act on the desktop.
 
 use crate::about;
-use crate::brand::brand;
 use crate::settings_dialog::{DialogEvent, SettingsDialog};
 use crate::systray::{self, Handler, Tray};
 use eframe::egui;
+use hf_brand::BRAND;
 use hf_config::Settings;
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -57,7 +57,7 @@ fn menu(sender: &Sender<Action>, ctx: &egui::Context) -> Vec<(&'static str, Hand
         (
             "Help",
             Box::new(|| {
-                if let Err(e) = opener::open_browser(&brand().help) {
+                if let Err(e) = opener::open_browser(&BRAND.help) {
                     tracing::warn!("help could not be opened: {e}");
                 }
             }),

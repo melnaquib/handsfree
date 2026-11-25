@@ -5,6 +5,7 @@ members = [
     "crates/hf-handeye-core",
     "crates/hf-handeye-server",
     "crates/handsfree",
+    "crates/hf-brand",
     "crates/hf-config",
     "crates/hf-gui",
     "crates/hf-driver",
