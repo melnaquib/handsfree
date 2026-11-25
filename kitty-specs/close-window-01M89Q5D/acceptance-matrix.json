@@ -2,67 +2,67 @@
   "mission_slug": "close-window-01M89Q5D",
   "mission_number": "",
   "mission_type": "software-dev",
-  "overall_verdict": "pending",
+  "overall_verdict": "pass",
   "criteria": [
     {
       "criterion_id": "FR-001",
-      "description": "Verify FR-001 is satisfied",
+      "description": "close_window act op registered",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "crates/hf-driver-a11y/src/ops.rs; unit test the_ops_register_without_conflicts; tests/ops.rs every_act_op_is_refused_when_nobody_grants_even_if_policy_allows (matrix case close_window)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-25T16:11:49+00:00",
+      "notes": ""
     },
     {
       "criterion_id": "FR-002",
-      "description": "Verify FR-002 is satisfied",
+      "description": "Close button pressed",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "tests/actions.rs close_window_presses_the_windows_close_button; real GNOME Wayland check: a text editor window closed through its Close button",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-25T16:11:49+00:00",
+      "notes": ""
     },
     {
       "criterion_id": "FR-003",
-      "description": "Verify FR-003 is satisfied",
+      "description": "Element::close fallback and unsupported error",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "tests/actions.rs close_window_without_a_close_button_asks_the_platform, close_window_that_the_platform_cannot_close_says_so",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-25T16:11:49+00:00",
+      "notes": ""
     },
     {
       "criterion_id": "FR-004",
-      "description": "Verify FR-004 is satisfied",
+      "description": "One enforcement path with ActionKind::CloseWindow",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "tests/actions.rs close_window_asks_by_default_and_names_the_window (approval text, one audit record with target), close_window_refuses_an_id_that_is_not_a_window",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-25T16:11:49+00:00",
+      "notes": ""
     },
     {
       "criterion_id": "FR-005",
-      "description": "Verify FR-005 is satisfied",
+      "description": "Honest result",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "reason text and Verified::Unverifiable asserted in the close_window tests",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-25T16:11:49+00:00",
+      "notes": ""
     },
     {
       "criterion_id": "FR-006",
-      "description": "Verify FR-006 is satisfied",
+      "description": "Docs",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "docs/drivers/a11y/README.md section Closing a window",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-25T16:11:49+00:00",
+      "notes": ""
     }
   ],
   "negative_invariants": []

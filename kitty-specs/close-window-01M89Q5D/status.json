@@ -28,7 +28,8 @@
       "last_transition_at": "2026-11-25T16:11:45.831624+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Done in lane-a; gate 245 tests; checked on GNOME Wayland: close_window closed a text editor window through its Close button."
+        "Done in lane-a; gate 245 tests; checked on GNOME Wayland: close_window closed a text editor window through its Close button.",
+        "Review passed: goes through execute (policy, approval naming the window, audit); enforcement matrix covers close_window; both layers and the unsupported error tested on the mock; real GNOME Wayland check closed a text editor window; gate 245 tests."
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
