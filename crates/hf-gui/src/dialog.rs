@@ -1,16 +1,16 @@
-//! Modal dialogs for code that needs a human: [`Dialogs::ask`] and the yes/no shortcut
-//! [`Dialogs::confirm`].
+//! Modal dialogs for code that needs a human: [`ask`] and the yes/no shortcut [`confirm`].
 //!
-//! Any thread holding a [`Dialogs`] handle can ask and block for the answer; only the
-//! [`DialogHost`], which lives in the GUI, can answer, so only the human can. Anything that is
-//! not an explicit button press is not a yes: a timeout is [`Answer::TimedOut`], a closed window
-//! or a gone GUI is [`Answer::Closed`], and [`Dialogs::confirm`] treats both as `false`.
+//! Any thread can call them and block for the answer; only the [`DialogHost`], which lives in the
+//! GUI, can answer, so only the human can. Anything that is not an explicit button press is not
+//! a yes: a timeout is [`Answer::TimedOut`], a closed window or no GUI is [`Answer::Closed`], and
+//! [`confirm`] treats both as `false`.
 //!
 //! Concurrent requests queue and are shown one at a time, oldest first.
 
 use std::any::Any;
 use std::collections::VecDeque;
 use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use eframe::egui;
@@ -146,13 +146,10 @@ struct Pending {
     reply: mpsc::Sender<Reply>,
 }
 
-/// Asks the human. Cloneable and sendable; it cannot answer.
-#[derive(Debug, Clone)]
-pub struct Dialogs {
-    tx: mpsc::Sender<Pending>,
-}
+/// Where requests go: set when the GUI starts, so any thread can ask.
+static ASKERS: Mutex<Option<mpsc::Sender<Pending>>> = Mutex::new(None);
 
-/// The answering side. Lives in the GUI; not `Clone`.
+/// The answering side. Lives in the GUI.
 pub struct DialogHost {
     rx: mpsc::Receiver<Pending>,
     queue: VecDeque<Pending>,
@@ -174,82 +171,77 @@ impl std::fmt::Debug for DialogHost {
     }
 }
 
-/// A connected handle and host.
-#[must_use]
-pub fn channel() -> (Dialogs, DialogHost) {
+/// Start taking requests: from now on [`ask`] and [`confirm`] show their dialogs through the
+/// returned host.
+pub(crate) fn install() -> DialogHost {
     let (tx, rx) = mpsc::channel();
-    (
-        Dialogs { tx },
-        DialogHost {
-            rx,
-            queue: VecDeque::new(),
-        },
-    )
+    if let Ok(mut askers) = ASKERS.lock() {
+        *askers = Some(tx);
+    }
+    DialogHost {
+        rx,
+        queue: VecDeque::new(),
+    }
 }
 
-impl Dialogs {
-    /// Show a dialog and block until it is answered, times out or closes.
-    ///
-    /// `buttons` are the labels; `default` is the label of the one that has the focus (so Enter
-    /// presses it).
-    #[allow(clippy::too_many_arguments)]
-    #[must_use]
-    pub fn ask<I: Input>(
-        &self,
-        title: &str,
-        message: &str,
-        icon: Icon,
-        input: I,
-        buttons: &[&str],
-        default: &str,
-        timeout: Option<Duration>,
-    ) -> Answer<I::Value> {
-        let (reply, rx) = mpsc::channel();
-        let pending = Pending {
-            title: title.into(),
-            message: message.into(),
-            icon,
-            input: Box::new(input),
-            buttons: buttons.iter().map(|b| (*b).to_string()).collect(),
-            default: default.into(),
-            deadline: timeout.map(|t| Instant::now() + t),
-            focused: false,
-            reply,
-        };
-        // On failure the pending value (and its reply sender) is dropped: nobody can answer.
-        if self.tx.send(pending).is_err() {
-            return Answer::Closed;
-        }
-        let reply = match timeout {
-            Some(t) => rx.recv_timeout(t),
-            None => rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
-        };
-        match reply {
-            Ok(Reply::Button { label, value }) => match value.downcast::<I::Value>() {
-                Ok(value) => Answer::Button {
-                    label,
-                    value: *value,
-                },
-                Err(_) => Answer::Closed,
+/// Show a dialog and block until it is answered, times out or closes.
+///
+/// `buttons` are the labels; `default` is the label of the one that has the focus (so Enter
+/// presses it).
+#[allow(clippy::too_many_arguments)]
+#[must_use]
+pub fn ask<I: Input>(
+    title: &str,
+    message: &str,
+    icon: Icon,
+    input: I,
+    buttons: &[&str],
+    default: &str,
+    timeout: Option<Duration>,
+) -> Answer<I::Value> {
+    let (reply, rx) = mpsc::channel();
+    let pending = Pending {
+        title: title.into(),
+        message: message.into(),
+        icon,
+        input: Box::new(input),
+        buttons: buttons.iter().map(|b| (*b).to_string()).collect(),
+        default: default.into(),
+        deadline: timeout.map(|t| Instant::now() + t),
+        focused: false,
+        reply,
+    };
+    // On failure the pending value (and its reply sender) is dropped: nobody can answer.
+    let sent = ASKERS
+        .lock()
+        .ok()
+        .and_then(|askers| askers.as_ref().map(|tx| tx.send(pending).is_ok()));
+    if sent != Some(true) {
+        return Answer::Closed;
+    }
+    let reply = match timeout {
+        Some(t) => rx.recv_timeout(t),
+        None => rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
+    };
+    match reply {
+        Ok(Reply::Button { label, value }) => match value.downcast::<I::Value>() {
+            Ok(value) => Answer::Button {
+                label,
+                value: *value,
             },
-            Ok(Reply::TimedOut) | Err(RecvTimeoutError::Timeout) => Answer::TimedOut,
-            Err(RecvTimeoutError::Disconnected) => Answer::Closed,
-        }
+            Err(_) => Answer::Closed,
+        },
+        Ok(Reply::TimedOut) | Err(RecvTimeoutError::Timeout) => Answer::TimedOut,
+        Err(RecvTimeoutError::Disconnected) => Answer::Closed,
     }
+}
 
-    /// A Yes/No question whose default is No. A timeout, a closed window and a missing GUI are
-    /// all `false`: only a press of Yes is `true`.
-    #[must_use]
-    pub fn confirm(
-        &self,
-        title: &str,
-        message: &str,
-        icon: Icon,
-        timeout: Option<Duration>,
-    ) -> bool {
-        let answer = self.ask(title, message, icon, NoInput, &["Yes", "No"], "No", timeout);
-        matches!(answer, Answer::Button { label, .. } if label == "Yes")
-    }
+/// A Yes/No question whose default is No. A timeout, a closed window and a missing GUI are
+/// all `false`: only a press of Yes is `true`.
+#[must_use]
+pub fn confirm(title: &str, message: &str, icon: Icon, timeout: Option<Duration>) -> bool {
+    let answer = ask(title, message, icon, NoInput, &["Yes", "No"], "No", timeout);
+    matches!(answer, Answer::Button { label, .. } if label == "Yes")
 }
 
 impl DialogHost {
@@ -315,6 +307,19 @@ impl DialogHost {
         }
     }
 }
+
+/// A host nobody can ask through, for tests of the app.
+#[cfg(test)]
+pub(crate) fn detached() -> DialogHost {
+    DialogHost {
+        rx: mpsc::channel().1,
+        queue: VecDeque::new(),
+    }
+}
+
+/// Tests share the one global asker, so they run one at a time.
+#[cfg(test)]
+pub(crate) static TEST_LOCK: Mutex<()> = Mutex::new(());
 
 #[cfg(test)]
 #[path = "dialog_tests.rs"]

@@ -3,7 +3,7 @@
 //! handsfree itself; it adds no way to act on the desktop.
 
 use crate::about::{self, AboutInfo};
-use crate::dialog::DialogHost;
+use crate::dialog::{self, DialogHost};
 use crate::help::{default_search_dirs, open_help, SystemOpener};
 use crate::settings_dialog::{DialogEvent, SettingsDialog};
 use crate::systray::{self, Handler};
@@ -27,15 +27,11 @@ struct Requests {
     help: AtomicBool,
 }
 
-/// Open the handsfree tray and block until Quit. `dialogs` are shown when asked for.
+/// Open the handsfree tray and block until Quit. Dialogs asked for with [`crate::ask`] show in it.
 ///
 /// # Errors
 /// The window could not be created, for example there is no display.
-pub fn run(
-    settings: Settings,
-    settings_path: PathBuf,
-    dialogs: DialogHost,
-) -> Result<(), GuiError> {
+pub fn run(settings: Settings, settings_path: PathBuf) -> Result<(), GuiError> {
     eframe::run_native(
         "handsfree",
         eframe::NativeOptions {
@@ -51,7 +47,7 @@ pub fn run(
                 settings,
                 settings_path,
                 requests,
-                dialogs,
+                dialog::install(),
                 tray,
             )))
         }),
