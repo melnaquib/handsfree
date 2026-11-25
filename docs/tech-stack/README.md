@@ -41,7 +41,7 @@ Prefer one maintained cross-platform crate. If none covers a needed capability o
 | Driver RPC     | JSON-RPC 2.0, NDJSON                       | [0003](adr/0003-driver-rpc.md)         |
 | GUI            | egui, eframe                               |                                        |
 | GUI widgets    | [egui-elegance](https://github.com/matrix-research-inc/egui-elegance) | [gui-theming](gui-theming.md) |
-| System tray    | tray-icon (egui example)                   |                                        |
+| System tray    | tray-icon ([egui example](https://github.com/tauri-apps/tray-icon/blob/dev/examples/egui.rs)) |                                        |
 | Message dialogs | [rfd](https://crates.io/crates/rfd) (native Yes/No, OK/Cancel boxes; xdg-portal) | `hf_gui::ask`, `confirm`; no text input |
 | GUI testing    | egui_kittest (kittest, AccessKit)          |                                        |
 | Screen capture | gstreamer-rs, plugins added as needed      | video, KVM capture                     |
