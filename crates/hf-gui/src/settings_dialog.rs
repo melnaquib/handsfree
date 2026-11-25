@@ -49,6 +49,7 @@ impl SettingsDialog {
     }
 
     /// The last error shown to the user.
+    #[cfg(test)]
     #[must_use]
     pub fn error(&self) -> Option<&str> {
         self.error.as_deref()
@@ -178,4 +179,5 @@ fn text_row(ui: &mut egui::Ui, label: &str, value: &mut String) {
 }
 
 #[cfg(test)]
+#[path = "settings_dialog_tests.rs"]
 mod tests;

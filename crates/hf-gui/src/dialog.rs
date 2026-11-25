@@ -14,7 +14,6 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 use eframe::egui;
-use hf_driver_a11y::{ActionKind, Answer as DriverAnswer, Approver, Request};
 
 /// The symbol next to the message.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -125,39 +124,17 @@ impl Text {
 impl Input for Text {
     type Value = String;
     fn ui(&mut self, ui: &mut egui::Ui) {
-        labelled_edit(ui, &self.label, &mut self.value, false);
+        labelled_edit(ui, &self.label, &mut self.value);
     }
     fn value(&self) -> String {
         self.value.clone()
     }
 }
 
-/// A labelled single-line text field that hides what is typed.
-#[derive(Debug, Clone, Default)]
-pub struct Password(Text);
-
-impl Password {
-    /// A field called `label`; it starts empty.
-    #[must_use]
-    pub fn new(label: &str) -> Self {
-        Self(Text::new(label, ""))
-    }
-}
-
-impl Input for Password {
-    type Value = String;
-    fn ui(&mut self, ui: &mut egui::Ui) {
-        labelled_edit(ui, &self.0.label, &mut self.0.value, true);
-    }
-    fn value(&self) -> String {
-        self.0.value.clone()
-    }
-}
-
-fn labelled_edit(ui: &mut egui::Ui, label: &str, value: &mut String, password: bool) {
+fn labelled_edit(ui: &mut egui::Ui, label: &str, value: &mut String) {
     ui.horizontal(|ui| {
         let label = ui.label(label);
-        ui.add(egui::TextEdit::singleline(value).password(password))
+        ui.add(egui::TextEdit::singleline(value))
             .labelled_by(label.id);
     });
 }
@@ -375,42 +352,6 @@ impl DialogHost {
     }
 }
 
-/// Connects the driver's [`Approver`] to the dialogs: a request raised by the driver becomes a
-/// Yes/No dialog, and only the human's press of Yes grants it.
-#[derive(Debug, Clone)]
-pub struct DialogApprover(Dialogs);
-
-impl DialogApprover {
-    /// An approver that asks through `dialogs`.
-    #[must_use]
-    pub fn new(dialogs: Dialogs) -> Self {
-        Self(dialogs)
-    }
-}
-
-impl Approver for DialogApprover {
-    fn ask(&self, request: &Request, timeout: Duration) -> DriverAnswer {
-        let title = match request.kind {
-            ActionKind::Handoff => "Handoff",
-            ActionKind::Checkpoint => "Checkpoint",
-            _ => "Approval needed",
-        };
-        let buttons = [Button::YES, Button::NO];
-        match self.0.ask(
-            title,
-            &request.message,
-            Icon::Question,
-            NoInput,
-            &buttons,
-            Button::NO.id,
-            Some(timeout),
-        ) {
-            Answer::Button { id: YES_ID, .. } => DriverAnswer::Grant,
-            Answer::TimedOut => DriverAnswer::TimedOut,
-            Answer::Button { .. } | Answer::Closed => DriverAnswer::Deny,
-        }
-    }
-}
-
 #[cfg(test)]
+#[path = "dialog_tests.rs"]
 mod tests;

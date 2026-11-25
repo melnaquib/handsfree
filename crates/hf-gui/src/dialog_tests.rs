@@ -115,25 +115,3 @@ fn requests_are_shown_oldest_first() {
     click(&mut host, "No");
     assert!(!t2.join().unwrap());
 }
-
-#[test]
-fn the_approver_grants_only_on_yes() {
-    let (dialogs, mut host) = channel();
-    let approver = DialogApprover::new(dialogs);
-    let request = Request {
-        kind: ActionKind::Handoff,
-        message: "go?".into(),
-    };
-    for (label, want) in [("Yes", DriverAnswer::Grant), ("No", DriverAnswer::Deny)] {
-        let a = approver.clone();
-        let r = request.clone();
-        let t = thread::spawn(move || Approver::ask(&a, &r, Duration::from_secs(10)));
-        wait_for(&mut host, 1);
-        click(&mut host, label);
-        assert_eq!(t.join().unwrap(), want, "{label}");
-    }
-    assert_eq!(
-        Approver::ask(&approver, &request, Duration::from_millis(20)),
-        DriverAnswer::TimedOut
-    );
-}

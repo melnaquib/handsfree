@@ -80,4 +80,5 @@ pub fn open_help(
 }
 
 #[cfg(test)]
+#[path = "help_tests.rs"]
 mod tests;

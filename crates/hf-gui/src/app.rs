@@ -1,39 +1,103 @@
 //! The egui application. It has no main window of its own: the viewport stays hidden and is shown
-//! only while a dialog is open. It acts on what is chosen in the tray and only controls handsfree
-//! itself; it adds no way to act on the desktop.
+//! only while a dialog is open. What the tray menu chooses is applied here. It only controls
+//! handsfree itself; it adds no way to act on the desktop.
 
 use crate::about::{self, AboutInfo};
 use crate::dialog::DialogHost;
 use crate::help::{default_search_dirs, open_help, SystemOpener};
 use crate::settings_dialog::{DialogEvent, SettingsDialog};
-use crate::systray::Action;
+use crate::systray::{self, Handler};
 use eframe::egui;
 use hf_config::Settings;
 use std::path::PathBuf;
-use std::sync::mpsc::Receiver;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use tray_icon::TrayIcon;
 
-/// The handsfree application.
-pub struct App {
+/// The window could not be opened or failed while running.
+#[derive(Debug, thiserror::Error)]
+#[error("{0}")]
+pub struct GuiError(pub String);
+
+/// What the tray asked for since the last frame.
+#[derive(Debug, Default)]
+struct Requests {
+    about: AtomicBool,
+    settings: AtomicBool,
+    help: AtomicBool,
+}
+
+/// Open the handsfree tray and block until Quit. `dialogs` are shown when asked for.
+///
+/// # Errors
+/// The window could not be created, for example there is no display.
+pub fn run(
+    settings: Settings,
+    settings_path: PathBuf,
+    dialogs: DialogHost,
+) -> Result<(), GuiError> {
+    eframe::run_native(
+        "handsfree",
+        eframe::NativeOptions {
+            viewport: egui::ViewportBuilder::default().with_visible(false),
+            ..Default::default()
+        },
+        Box::new(move |cc| {
+            let requests = Arc::new(Requests::default());
+            let tray = systray::start(menu(&requests, &cc.egui_ctx))
+                .map_err(|err| tracing::warn!("{err}; there is no menu"))
+                .ok();
+            Ok(Box::new(App::new(
+                settings,
+                settings_path,
+                requests,
+                dialogs,
+                tray,
+            )))
+        }),
+    )
+    .map_err(|e| GuiError(e.to_string()))
+}
+
+/// The tray menu: each entry raises its flag and wakes the app.
+fn menu(requests: &Arc<Requests>, ctx: &egui::Context) -> Vec<(&'static str, Handler)> {
+    let raise = |flag: fn(&Requests) -> &AtomicBool| -> Handler {
+        let (requests, ctx) = (requests.clone(), ctx.clone());
+        Box::new(move || {
+            flag(&requests).store(true, Ordering::SeqCst);
+            ctx.request_repaint();
+        })
+    };
+    let ctx = ctx.clone();
+    vec![
+        ("Settings…", raise(|r| &r.settings)),
+        ("About handsfree", raise(|r| &r.about)),
+        ("Help", raise(|r| &r.help)),
+        (
+            "Quit",
+            Box::new(move || ctx.send_viewport_cmd(egui::ViewportCommand::Close)),
+        ),
+    ]
+}
+
+struct App {
     settings: Settings,
     settings_path: PathBuf,
     settings_dialog: Option<SettingsDialog>,
     about_open: bool,
     status: Option<String>,
-    actions: Receiver<Action>,
+    requests: Arc<Requests>,
     dialogs: DialogHost,
     visible: bool,
-    /// Kept so the tray icon stays until the window closes.
+    /// Kept so the tray icon stays until the app closes.
     _tray: Option<TrayIcon>,
 }
 
 impl App {
-    /// A window that takes `actions` from the tray and shows the `dialogs` asked for.
-    #[must_use]
-    pub fn new(
+    fn new(
         settings: Settings,
         settings_path: PathBuf,
-        actions: Receiver<Action>,
+        requests: Arc<Requests>,
         dialogs: DialogHost,
         tray: Option<TrayIcon>,
     ) -> Self {
@@ -43,37 +107,33 @@ impl App {
             settings_dialog: None,
             about_open: false,
             status: None,
-            actions,
+            requests,
             dialogs,
             visible: false,
             _tray: tray,
         }
     }
 
-    /// Do what the tray chose. Returns `true` for Quit.
-    fn act(&mut self, action: Action) -> bool {
-        match action {
-            Action::Quit => return true,
-            Action::About => self.about_open = true,
-            Action::Settings => {
-                if self.settings_dialog.is_none() {
-                    self.settings_dialog = Some(SettingsDialog::new(
-                        &self.settings,
-                        self.settings_path.clone(),
-                    ));
-                }
-            }
-            Action::Help => {
-                self.status = open_help(
-                    &SystemOpener,
-                    &default_search_dirs(),
-                    env!("CARGO_PKG_REPOSITORY"),
-                )
-                .err()
-                .map(|e| format!("Help could not be opened: {e}"));
-            }
+    /// Act on what the tray asked for.
+    fn take_requests(&mut self) {
+        if self.requests.about.swap(false, Ordering::SeqCst) {
+            self.about_open = true;
         }
-        false
+        if self.requests.settings.swap(false, Ordering::SeqCst) && self.settings_dialog.is_none() {
+            self.settings_dialog = Some(SettingsDialog::new(
+                &self.settings,
+                self.settings_path.clone(),
+            ));
+        }
+        if self.requests.help.swap(false, Ordering::SeqCst) {
+            self.status = open_help(
+                &SystemOpener,
+                &default_search_dirs(),
+                env!("CARGO_PKG_REPOSITORY"),
+            )
+            .err()
+            .map(|e| format!("Help could not be opened: {e}"));
+        }
     }
 
     fn anything_open(&mut self) -> bool {
@@ -123,14 +183,7 @@ impl App {
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        // Every chosen action is applied, even after a Quit.
-        let mut quit = false;
-        while let Ok(action) = self.actions.try_recv() {
-            quit |= self.act(action);
-        }
-        if quit {
-            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
-        }
+        self.take_requests();
         let ctx = ui.ctx().clone();
         self.windows(&ctx);
         let want = self.anything_open();
@@ -142,4 +195,5 @@ impl eframe::App for App {
 }
 
 #[cfg(test)]
+#[path = "app_tests.rs"]
 mod tests;
