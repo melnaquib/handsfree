@@ -30,7 +30,7 @@ When an operation needs your decision, an Approval needed dialog shows what is a
 
 ## Known limits
 
-- **System tray:** the tray icon (tray-icon) is not built yet. It needs GTK 3 and appindicator development libraries on the build machine, which are missing here. It stays on ticket hf-kkz.1. Until then closing the window quits handsfree.
+- **System tray:** the tray icon is optional and built only on request: `RUSTFLAGS="--cfg hf_tray" cargo build -p handsfree`. It shows the same menu as the window (Record, Pause, Stop, Settings, About, Help, Quit); items that do not fit the run state are greyed out. It uses the StatusNotifierItem D-Bus interface, so it needs no GTK libraries. GNOME shows it only with an AppIndicator/StatusNotifier extension (on Ubuntu: `ubuntu-appindicators`, enabled by default). If the tray cannot start, handsfree logs one warning and works with its window only. Closing the window quits handsfree.
 
 ## Reading the desktop (accessibility driver)
 

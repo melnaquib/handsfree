@@ -17,6 +17,9 @@ pub mod run_control;
 pub mod settings;
 pub mod settings_dialog;
 pub mod stdio;
+pub mod tray;
+#[cfg(hf_tray)]
+pub mod tray_backend;
 
 pub use config::parse_args;
 pub use config::RunConfig;
