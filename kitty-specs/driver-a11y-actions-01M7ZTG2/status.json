@@ -150,7 +150,8 @@
       "last_transition_at": "2026-11-25T14:29:30.175260+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Implementation complete on lane-e (head 440c3cc); make quality-gate passes (228 tests). Two independent reviews (reviewer-renata) done; findings fixed."
+        "Implementation complete on lane-e (head 440c3cc); make quality-gate passes (228 tests). Two independent reviews (reviewer-renata) done; findings fixed.",
+        "Review passed: gate (228 tests), real-desktop ignored tests pass with DISPLAY=:0, two independent reviews with all important findings fixed. This also re-reviewed WP01-WP04 against the one-driver design."
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
