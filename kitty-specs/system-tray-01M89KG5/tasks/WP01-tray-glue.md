@@ -11,6 +11,9 @@ requirement_refs:
 planning_base_branch: feat/system-tray
 merge_target_branch: feat/system-tray
 branch_strategy: Planning artifacts for this mission were generated on feat/system-tray. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/system-tray unless the human explicitly redirects the landing branch.
+base_branch: kitty/mission-system-tray-01M89KG5
+base_commit: 5c2389c538c47f41027284d0c263b92b0da402aa
+created_at: '2026-11-25T15:03:14.709027+00:00'
 subtasks:
 - T001
 - T002

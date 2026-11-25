@@ -10,5 +10,7 @@
   "purpose_tldr": "A system tray icon that shows the handsfree menu and reaches record control and the kill switch.",
   "slug": "system-tray-01M89KG5",
   "target_branch": "feat/system-tray",
-  "topology": "single_branch"
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-11-25T15:03:14.603644+00:00"
 }
