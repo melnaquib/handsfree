@@ -5,13 +5,12 @@
 use crate::about::{self, AboutInfo};
 use crate::help::{default_search_dirs, open_help, SystemOpener};
 use crate::settings_dialog::{DialogEvent, SettingsDialog};
-use crate::systray::{self, Handler};
+use crate::systray::{self, Handler, Tray};
 use eframe::egui;
 use hf_config::Settings;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use tray_icon::TrayIcon;
 
 /// The window could not be opened or failed while running.
 #[derive(Debug, thiserror::Error)]
@@ -78,7 +77,7 @@ struct App {
     requests: Arc<Requests>,
     visible: bool,
     /// Kept so the tray icon stays until the app closes.
-    _tray: Option<TrayIcon>,
+    _tray: Option<Tray>,
 }
 
 impl App {
@@ -86,7 +85,7 @@ impl App {
         settings: Settings,
         settings_path: PathBuf,
         requests: Arc<Requests>,
-        tray: Option<TrayIcon>,
+        tray: Option<Tray>,
     ) -> Self {
         Self {
             settings,
