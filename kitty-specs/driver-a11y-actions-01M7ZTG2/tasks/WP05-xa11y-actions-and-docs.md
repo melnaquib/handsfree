@@ -88,6 +88,8 @@ Actions on a real desktop through xa11y's provider, plus the docs (FR-012, C-005
 
 ## Subtasks
 
+> **Amendment 2026-11-25 (final shape).** Ops are public plain functions `(target, args)` or `(target, args, Option<ctx>)`; the registration macros accept both. `launch` and `open` are ordinary ops; the inner helpers are crate-private. `run_sequence`, `ApprovalMode` and per-run id and plan grant exist in `hf-driver` and `A11yDriver`. Where this body says `ctx` first, `Launcher`, `ActingDriver` or an op signature with the context first, read the amendments above and the spec (FR-013, FR-016). Review fixes (read-back failure is unverified, fresh password state, approval text quotes each argument) are in `acting.rs`.
+
 ### T019 – xa11y actions (test first where possible)
 `xa11y_backend.rs`: implement `A11yActions` for `Xa11yBackend`: `focus_*` → `Element::focus`, `invoke` → `press`/`toggle`/`select`/`perform_action(name)`, `set_value` → `set_value`, `type_text` → element `type_text`, `owner_window` from a map filled when handles are issued (store the window handle with each node handle). Errors map as in the read side; missing support is `Unsupported`. No pointer input.
 

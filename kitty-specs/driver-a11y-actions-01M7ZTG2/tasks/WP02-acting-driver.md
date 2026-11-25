@@ -81,6 +81,8 @@ The core: one enforcement path and the four basic actions (FR-001 to FR-004, FR-
 
 ## Subtasks
 
+> **Amendment 2026-11-25 (final shape).** Ops are public plain functions `(target, args)` or `(target, args, Option<ctx>)`; the registration macros accept both. `launch` and `open` are ordinary ops; the inner helpers are crate-private. `run_sequence`, `ApprovalMode` and per-run id and plan grant exist in `hf-driver` and `A11yDriver`. Where this body says `ctx` first, `Launcher`, `ActingDriver` or an op signature with the context first, read the amendments above and the spec (FR-013, FR-016). Review fixes (read-back failure is unverified, fresh password state, approval text quotes each argument) are in `acting.rs`.
+
 ### T006 – Action trait (test first)
 `actions_backend.rs`: `trait A11yActions: A11yBackend` with `focus_window(&str)`, `focus_node(&str)`, `invoke(&str, name:&str)`, `set_value(&str, &str)`, `type_text(Option<&str>, &str)`, `owner_window(&str) -> Result<String, A11yError>`; each returns `Result<(), A11yError>`; unsupported ones return `Unsupported`. Read callers keep holding `&dyn A11yBackend`.
 
