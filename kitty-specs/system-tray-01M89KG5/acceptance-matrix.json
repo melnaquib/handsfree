@@ -1,0 +1,89 @@
+{
+  "mission_slug": "system-tray-01M89KG5",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Tray menu lists every menu_items() entry in order",
+      "proof_type": "automated_test",
+      "evidence": "crates/handsfree/src/tray.rs tests entries_follow_the_menu_model_in_order, ids_are_unique; D-Bus GetLayout on GNOME showed Record, Pause, Stop, Settings, About handsfree, Help, Quit",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-25T15:16:22+00:00",
+      "notes": ""
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Tray choice produces the same MenuAction and is applied by the same code",
+      "proof_type": "automated_test",
+      "evidence": "tray.rs every_entry_id_maps_back_to_its_action; app.rs tray_choices_are_applied_like_window_clicks_and_quit_is_reported; D-Bus Event click on Record changed the run state",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-25T15:16:22+00:00",
+      "notes": ""
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Record, Pause, Stop and Quit reachable from the tray",
+      "proof_type": "automated_test",
+      "evidence": "entries include all four (tray.rs tests); Quit reported by pump_tray (app.rs test)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-25T15:16:22+00:00",
+      "notes": ""
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Items the run state does not allow are disabled and updated",
+      "proof_type": "automated_test",
+      "evidence": "tray.rs entry_enabled_flags_follow_the_run_state; app.rs the_tray_is_told_the_state_once_per_change; D-Bus layout: Pause and Stop disabled while idle, Record disabled after the click",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-25T15:16:22+00:00",
+      "notes": ""
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Tray failure is logged and handsfree keeps running",
+      "proof_type": "automated_test",
+      "evidence": "egui_gui.rs start_tray logs one warning on Err and returns None; app.rs an_app_without_a_tray_pumps_nothing; tray.rs sending_after_the_app_is_gone_reports_false",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-25T15:16:22+00:00",
+      "notes": ""
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Backend kept out of the gate and documented",
+      "proof_type": "automated_test",
+      "evidence": "Cargo.toml target cfg(hf_tray) dependency; cargo tree of a normal build has 0 tray-icon/gtk; docs/help/README.md and docs/architecture.md",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-25T15:16:22+00:00",
+      "notes": ""
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "Neutral glue unit-tested in the gate",
+      "proof_type": "automated_test",
+      "evidence": "crates/handsfree/src/tray.rs (7 tests), app.rs tray tests (3); make quality-gate 240 tests",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-25T15:16:22+00:00",
+      "notes": ""
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "User docs describe the tray, GNOME extension and the no-host case",
+      "proof_type": "automated_test",
+      "evidence": "docs/help/README.md Known limits entry; docs/architecture.md",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-25T15:16:22+00:00",
+      "notes": ""
+    }
+  ],
+  "negative_invariants": []
+}

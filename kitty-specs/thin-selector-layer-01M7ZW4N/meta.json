@@ -1,0 +1,32 @@
+{
+  "accept_commit": "3adc9ab9cc7f50440becdbbe9f73438234b81f13",
+  "acceptance_history": [
+    {
+      "accept_commit": "3adc9ab9cc7f50440becdbbe9f73438234b81f13",
+      "acceptance_mode": "local",
+      "accepted_at": "2026-11-21T20:44:47.643181+00:00",
+      "accepted_by": "claude",
+      "accepted_from_commit": "7f24f2f84ede8416f2ff54a0577422f6ac94f679"
+    }
+  ],
+  "acceptance_mode": "local",
+  "accepted_at": "2026-11-21T20:44:47.643181+00:00",
+  "accepted_by": "claude",
+  "accepted_from_commit": "7f24f2f84ede8416f2ff54a0577422f6ac94f679",
+  "baseline_merge_commit": "1bcb7d0b29c37df9e89eef2ff90699ca149b7079",
+  "created_at": "2026-11-21T20:18:08.656159+00:00",
+  "flattened": false,
+  "friendly_name": "Thin selector layer over xa11y",
+  "mission_id": "01M7ZW4NJZ4SKHQ1A03GCCK30P",
+  "mission_number": null,
+  "mission_slug": "thin-selector-layer-01M7ZW4N",
+  "mission_type": "software-dev",
+  "purpose_context": "The a11y read driver (hf-driver-a11y) re-implemented xa11y's selector grammar, matcher and tree walk in about 2200 lines. The owner wants the xa11y way with a very thin layer: strings go to xa11y unchanged, errors come from xa11y, tests run on xa11y's mock provider, text is no longer a selector attribute.",
+  "purpose_tldr": "Delegate selector parsing, matching and bounded tree capture to xa11y; keep only ids, limits, redaction and errors.",
+  "slug": "thin-selector-layer-01M7ZW4N",
+  "status_phase": "1",
+  "target_branch": "feat/thin-selector-layer",
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-11-21T20:24:16.899148+00:00"
+}

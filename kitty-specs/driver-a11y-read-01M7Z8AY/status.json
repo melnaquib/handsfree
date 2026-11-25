@@ -1,0 +1,144 @@
+{
+  "event_count": 28,
+  "last_event_id": "01M7ZT9DK87ZKXHB8Y7T57MDEV",
+  "materialized_at": "2026-11-21T19:45:47.113026+00:00",
+  "mission_number": "",
+  "mission_slug": "driver-a11y-read-01M7Z8AY",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 4,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M7ZT97ST6QM2SCV4CM687DQH",
+      "last_transition_at": "2026-11-21T19:45:41.178907+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Review passed: ids, limits, trait, fake match spec; gate green; Cargo.toml member edit noted"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/driver-a11y-read-01M7Z8AY/tasks/WP01-foundation-ids-model-fake/review-cycle-1.md",
+        "reference": "review-cycle://driver-a11y-read-01M7Z8AY/WP01-foundation-ids-model-fake/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 88769,
+      "shell_pid_created_at": "1795271944.25",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done",
+        "T006": "done"
+      }
+    },
+    "WP02": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M7ZT9A28ZCM06910C2FYQ8E0",
+      "last_transition_at": "2026-11-21T19:45:43.496772+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Review passed: grammar, errors with positions, DP matcher linear; lib.rs pub mod edit noted"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/driver-a11y-read-01M7Z8AY/tasks/WP02-selector-and-filter/review-cycle-1.md",
+        "reference": "review-cycle://driver-a11y-read-01M7Z8AY/WP02-selector-and-filter/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 90953,
+      "shell_pid_created_at": "1795272056.52",
+      "subtasks": {
+        "T007": "done",
+        "T008": "done",
+        "T009": "done",
+        "T010": "done"
+      }
+    },
+    "WP03": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M7ZT9CAHY3X3638ATJYWTGM8",
+      "last_transition_at": "2026-11-21T19:45:45.809485+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Review passed: all acceptance scenarios have tests; selector cannot read password values; limits clamped and reported; lib.rs/limits.rs one-line edits noted"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/driver-a11y-read-01M7Z8AY/tasks/WP03-driver-reads/review-cycle-1.md",
+        "reference": "review-cycle://driver-a11y-read-01M7Z8AY/WP03-driver-reads/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 93166,
+      "shell_pid_created_at": "1795272176.84",
+      "subtasks": {
+        "T011": "done",
+        "T012": "done",
+        "T013": "done",
+        "T014": "done",
+        "T015": "done",
+        "T016": "done"
+      }
+    },
+    "WP04": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M7ZT9DK87ZKXHB8Y7T57MDEV",
+      "last_transition_at": "2026-11-21T19:45:47.113026+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Review passed: feature build and clippy clean, ignored real tests, docs updated"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/driver-a11y-read-01M7Z8AY/tasks/WP04-xa11y-backend-and-docs/review-cycle-1.md",
+        "reference": "review-cycle://driver-a11y-read-01M7Z8AY/WP04-xa11y-backend-and-docs/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 112545,
+      "shell_pid_created_at": "1795272436.34",
+      "subtasks": {
+        "T017": "done",
+        "T018": "done",
+        "T019": "done"
+      }
+    }
+  }
+}

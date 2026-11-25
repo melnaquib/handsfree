@@ -1,0 +1,46 @@
+{
+  "entries": [
+    {
+      "created_at": "2026-11-21T14:32:11.577065Z",
+      "decision_id": "01M7Z8B71S682DC7ZCPVCPF5CX",
+      "final_answer": "Default applied: crate hf-driver-a11y (docs/naming.md). Owner to confirm at merge; renaming is mechanical.",
+      "input_key": "crate_name",
+      "mission_id": "01M7Z8AYHZC15HA9VNAH88QK9P",
+      "mission_slug": "driver-a11y-read-01M7Z8AY",
+      "opened_by": "cli",
+      "options": [],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "Is hf-driver-a11y the approved name for the new crate?",
+      "rationale": null,
+      "resolved_at": "2026-11-21T14:48:22.799499Z",
+      "resolved_by": null,
+      "slot_key": "specify.scope.crate-name",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-11-21T14:32:13.079209Z",
+      "decision_id": "01M7Z8B8GQTVV3BRQNG8RW5ACB",
+      "final_answer": "Default applied: xa11y-style grammar, typed filter is the core. Owner may extend later.",
+      "input_key": "selector_grammar",
+      "mission_id": "01M7Z8AYHZC15HA9VNAH88QK9P",
+      "mission_slug": "driver-a11y-read-01M7Z8AY",
+      "opened_by": "cli",
+      "options": [],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "Own selector grammar or xa11y selector engine only?",
+      "rationale": null,
+      "resolved_at": "2026-11-21T14:48:24.336377Z",
+      "resolved_by": null,
+      "slot_key": "specify.scope.selector-grammar",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    }
+  ],
+  "mission_id": "01M7Z8AYHZC15HA9VNAH88QK9P",
+  "version": 1
+}

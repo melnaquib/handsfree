@@ -1,0 +1,129 @@
+{
+  "mission_slug": "driver-a11y-read-01M7Z8AY",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Platform-neutral read trait",
+      "proof_type": "automated_test",
+      "evidence": "crates/hf-driver-a11y/src/backend.rs; fake backend tests in src/fake.rs",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Window info by id",
+      "proof_type": "automated_test",
+      "evidence": "tests/read.rs::window_info_by_id, unknown_and_stale_window_ids",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Node info by id",
+      "proof_type": "automated_test",
+      "evidence": "tests/read.rs::node_info_compact_and_verbose, removed_node_is_an_error_not_a_panic",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "List window nodes as tree",
+      "proof_type": "automated_test",
+      "evidence": "tests/read.rs::list_window_nodes_builds_a_tree",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "List nodes by selector or typed filter",
+      "proof_type": "automated_test",
+      "evidence": "tests/read.rs::selector_string_and_typed_filter_agree, selector_forms",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Selector grammar with positioned errors",
+      "proof_type": "automated_test",
+      "evidence": "src/selector.rs unit tests (forms, attribute classes, positions); tests/read.rs::xa11y_attribute_classes_end_to_end; xa11y 0.16.1 grammar (hf-y0w.7, commit cdaa244 on lane-d)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T17:08:00.407996+00:00",
+      "notes": "Re-verified after hf-y0w.7; make quality-gate passes"
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "Fields shaping and verbose",
+      "proof_type": "automated_test",
+      "evidence": "tests/read.rs::fields_shape_listing, node_info_compact_and_verbose",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "Limits clamped with truncated flag",
+      "proof_type": "automated_test",
+      "evidence": "tests/limits.rs (node, depth, byte caps, clamp)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
+    },
+    {
+      "criterion_id": "FR-009",
+      "description": "Typed ids with generation",
+      "proof_type": "automated_test",
+      "evidence": "src/id.rs tests; tests/read.rs stale tests; tests/limits.rs stale window listing",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
+    },
+    {
+      "criterion_id": "FR-010",
+      "description": "Password redaction",
+      "proof_type": "automated_test",
+      "evidence": "tests/read.rs::password_is_redacted_everywhere",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
+    },
+    {
+      "criterion_id": "FR-011",
+      "description": "Fake backend",
+      "proof_type": "automated_test",
+      "evidence": "src/fake.rs tests; used by all integration tests",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
+    },
+    {
+      "criterion_id": "FR-012",
+      "description": "xa11y backend under feature",
+      "proof_type": "automated_test",
+      "evidence": "cargo clippy --all-features clean; tests/xa11y_real.rs ignored (test machine only)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-11-21T14:47:55.276554+00:00",
+      "notes": "make quality-gate passes"
+    }
+  ],
+  "negative_invariants": []
+}

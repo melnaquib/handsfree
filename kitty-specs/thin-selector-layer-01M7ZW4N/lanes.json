@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "mission_slug": "thin-selector-layer-01M7ZW4N",
+  "mission_id": "01M7ZW4NJZ4SKHQ1A03GCCK30P",
+  "mission_branch": "kitty/mission-thin-selector-layer-01M7ZW4N",
+  "target_branch": "feat/thin-selector-layer",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "crates/hf-driver-a11y/Cargo.toml",
+        "crates/hf-driver-a11y/src/backend.rs",
+        "crates/hf-driver-a11y/src/driver.rs",
+        "crates/hf-driver-a11y/src/error.rs",
+        "crates/hf-driver-a11y/src/fake.rs",
+        "crates/hf-driver-a11y/src/lib.rs",
+        "crates/hf-driver-a11y/src/xa11y_backend.rs",
+        "crates/hf-driver-a11y/tests/limits.rs",
+        "crates/hf-driver-a11y/tests/read.rs",
+        "crates/hf-driver-a11y/tests/windows.rs",
+        "crates/hf-driver-a11y/tests/xa11y_real.rs"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "crates/hf-driver-a11y/src/shape.rs",
+        "crates/hf-driver-a11y/tests/node.rs"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP03"
+      ],
+      "write_scope": [
+        "crates/hf-driver-a11y/src/filter.rs",
+        "crates/hf-driver-a11y/src/query.rs",
+        "crates/hf-driver-a11y/src/search.rs",
+        "crates/hf-driver-a11y/src/selector.rs",
+        "crates/hf-driver-a11y/tests/search.rs",
+        "crates/hf-driver-a11y/tests/selector.rs"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [
+        "lane-b"
+      ],
+      "parallel_group": 2
+    },
+    {
+      "lane_id": "lane-d",
+      "wp_ids": [
+        "WP04"
+      ],
+      "write_scope": [
+        "crates/hf-driver-a11y/src/tree.rs",
+        "crates/hf-driver-a11y/tests/tree.rs"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [
+        "lane-c"
+      ],
+      "parallel_group": 3
+    },
+    {
+      "lane_id": "lane-e",
+      "wp_ids": [
+        "WP05"
+      ],
+      "write_scope": [
+        "crates/hf-driver-a11y/tests/desktop_read.rs",
+        "docs/drivers/a11y/README.md",
+        "docs/help/README.md"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [
+        "lane-d"
+      ],
+      "parallel_group": 4
+    }
+  ],
+  "computed_at": "2026-11-21T20:23:33.189487+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "0a6cc57e1f77ba636828009983835908e1ca6f71"
+}

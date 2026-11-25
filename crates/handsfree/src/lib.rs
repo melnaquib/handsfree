@@ -3,6 +3,7 @@
 pub mod about;
 pub mod app;
 pub mod approval;
+pub mod approval_bridge;
 pub mod config;
 pub mod egui_gui;
 pub mod error;
@@ -16,6 +17,9 @@ pub mod run_control;
 pub mod settings;
 pub mod settings_dialog;
 pub mod stdio;
+pub mod tray;
+#[cfg(hf_tray)]
+pub mod tray_backend;
 
 pub use config::parse_args;
 pub use config::RunConfig;

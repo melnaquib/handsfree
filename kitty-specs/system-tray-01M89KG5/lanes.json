@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "mission_slug": "system-tray-01M89KG5",
+  "mission_id": "01M89KG5W8XFK00VKHDCM4VH6R",
+  "mission_branch": "kitty/mission-system-tray-01M89KG5",
+  "target_branch": "feat/system-tray",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "crates/handsfree/src/lib.rs",
+        "crates/handsfree/src/tray.rs"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "tracker-integration"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "Cargo.toml",
+        "crates/handsfree/Cargo.toml",
+        "crates/handsfree/src/app.rs",
+        "crates/handsfree/src/egui_gui.rs",
+        "crates/handsfree/src/tray_backend.rs",
+        "docs/architecture.md",
+        "docs/help/README.md"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "tracker-integration",
+        "workspace"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-11-25T15:02:47.111410+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "651d65251c367dcce1e4458d5b9379f58110aaae"
+}

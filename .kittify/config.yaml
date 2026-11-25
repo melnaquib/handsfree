@@ -37,3 +37,14 @@ activated_directives:
 - 040-recurring-bug-structural-intervention
 - 050-credential-handling-discipline
 charter: .kittify/charter/charter.yaml
+tracker:
+  provider: beads
+  binding_ref:
+  project_slug:
+  display_label:
+  provider_context:
+  workspace: hf
+  egress: permitted
+  ownership:
+    mode: external_authoritative
+    field_owners: {}

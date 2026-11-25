@@ -30,4 +30,10 @@ When an operation needs your decision, an Approval needed dialog shows what is a
 
 ## Known limits
 
-- **System tray:** the tray icon (tray-icon) is not built yet. It needs GTK 3 and appindicator development libraries on the build machine, which are missing here. It stays on ticket hf-kkz.1. Until then closing the window quits handsfree.
+- **System tray:** the tray icon is optional and built only on request: `RUSTFLAGS="--cfg hf_tray" cargo build -p handsfree`. It shows the same menu as the window (Record, Pause, Stop, Settings, About, Help, Quit); items that do not fit the run state are greyed out. It uses the StatusNotifierItem D-Bus interface, so it needs no GTK libraries. GNOME shows it only with an AppIndicator/StatusNotifier extension (on Ubuntu: `ubuntu-appindicators`, enabled by default). If the tray cannot start, handsfree logs one warning and works with its window only. Closing the window quits handsfree.
+
+## Reading the desktop (accessibility driver)
+
+The accessibility driver library can list windows and read their elements by id or by selector, such as `button[name='OK']`. It only reads; it never clicks or types. Results are limited in size and say when they were cut. Password fields show `[redacted]`. Selectors are exactly the accessibility library's (xa11y) selectors; the driver adds no syntax of its own. These reads become available as MCP tools in a later release; see [accessibility driver](../drivers/a11y/README.md).
+
+The driver library can also act: focus, invoke, click through accessibility actions, set values, type text, launch apps and open files. Every action asks you first by default (the approval dialog), password fields always ask, and each result says what was sent and what was confirmed. Mouse, key and scroll, and the MCP tools for actions, come later.

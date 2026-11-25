@@ -22,7 +22,7 @@ LLM client ──MCP (stdio / HTTP)──▶ MCP server (pmcp)
                (xa11y)                          (VT100, browser, ...)
 ```
 
-A GUI and tray (egui) sit beside the server for approvals and the kill switch. They are a separate surface; the model cannot reach them.
+A GUI and tray (egui) sit beside the server for approvals and the kill switch. They are a separate surface; the model cannot reach them. The tray has two layers: `tray.rs` (entries from the toolkit-neutral menu model, id to action, a channel; unit-tested in the gate) and `tray_backend.rs` (the `tray-icon` StatusNotifierItem backend, built only with `--cfg hf_tray`, so the quality gate never needs it). A click goes over the channel to the window app, which applies it like a window click.
 
 ## Parts
 
@@ -45,7 +45,7 @@ A GUI and tray (egui) sit beside the server for approvals and the kill switch. T
 
 ## Crates
 
-`crates/` holds the workspace: the server binary, the shared server helpers and the core library (ops and paradigms). Paradigm and driver crates follow ADR 0006's naming as they are added.
+`crates/` holds the workspace: the server binary, the shared server helpers and the core library (ops and paradigms). `hf-driver` is the shared driver machinery (ops registered by name, caps, run context); each driver crate (`hf-driver-a11y`, ...) builds on it. Paradigm and driver crates follow ADR 0006's naming as they are added.
 
 Where no unified cross-platform library exists for a capability, a wrapper crate hides the per-platform APIs behind one trait. See [Platform APIs](tech-stack/README.md#platform-apis).
 

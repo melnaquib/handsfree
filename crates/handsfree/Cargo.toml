@@ -20,12 +20,17 @@ directories = { workspace = true }
 eframe = { workspace = true }
 serde = { workspace = true }
 opener = { workspace = true }
+hf-driver-a11y = { path = "../hf-driver-a11y" }
 hf-handeye-core = { path = "../hf-handeye-core" }
 pmcp = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+
+# The system tray is built only with `RUSTFLAGS="--cfg hf_tray"`; the quality gate never builds it.
+[target.'cfg(hf_tray)'.dependencies]
+tray-icon = { version = "0.26", default-features = false, features = ["ksni"] }
 
 [dev-dependencies]
 egui_kittest = { workspace = true }

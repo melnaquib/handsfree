@@ -8,7 +8,9 @@ use crate::menu::{is_enabled, menu_items, MenuAction};
 use crate::run_control::{transition, PlaceholderControl, RunControl, RunState};
 use crate::settings::Settings;
 use crate::settings_dialog::{DialogEvent, SettingsDialog};
+use crate::tray::TrayReceiver;
 use eframe::egui;
+use std::fmt::Debug;
 use std::path::PathBuf;
 
 /// What the app asks the shell to do after a menu choice.
@@ -18,6 +20,12 @@ pub enum Effect {
     None,
     /// Close the window and stop handsfree.
     Quit,
+}
+
+/// What the app tells the tray: the run state, so disabled items stay in step with the window.
+pub trait TrayView: Debug {
+    /// The run state changed.
+    fn set_state(&self, state: RunState);
 }
 
 /// The handsfree window.
@@ -32,6 +40,9 @@ pub struct HandsfreeApp {
     run_state: RunState,
     control: Box<dyn RunControl>,
     inbox: Option<ApprovalInbox>,
+    tray_inbox: Option<TrayReceiver>,
+    tray: Option<Box<dyn TrayView>>,
+    tray_state: Option<RunState>,
 }
 
 impl HandsfreeApp {
@@ -48,6 +59,9 @@ impl HandsfreeApp {
             run_state: RunState::Idle,
             control: Box::new(PlaceholderControl),
             inbox: None,
+            tray_inbox: None,
+            tray: None,
+            tray_state: None,
         }
     }
 
@@ -69,6 +83,38 @@ impl HandsfreeApp {
     pub fn with_inbox(mut self, inbox: ApprovalInbox) -> Self {
         self.inbox = Some(inbox);
         self
+    }
+
+    /// Take actions chosen in the system tray from `inbox`, and tell `view` the run state when it
+    /// changes. Without a tray (it could not start, or is not built) the app is unchanged.
+    #[must_use]
+    pub fn with_tray(mut self, inbox: TrayReceiver, view: Option<Box<dyn TrayView>>) -> Self {
+        self.tray_inbox = Some(inbox);
+        self.tray = view;
+        self
+    }
+
+    /// Apply what was chosen in the tray exactly as a click in the window would, then push a
+    /// changed run state to the tray. Returns `Quit` if one of the actions was Quit.
+    pub fn pump_tray(&mut self) -> Effect {
+        let chosen = self
+            .tray_inbox
+            .as_ref()
+            .map(TrayReceiver::drain)
+            .unwrap_or_default();
+        let mut effect = Effect::None;
+        for action in chosen {
+            if self.apply(action) == Effect::Quit {
+                effect = Effect::Quit;
+            }
+        }
+        if self.tray_state != Some(self.run_state) {
+            if let Some(view) = &self.tray {
+                view.set_state(self.run_state);
+            }
+            self.tray_state = Some(self.run_state);
+        }
+        effect
     }
 
     /// Use another run control (tests use a fake; the Run engine plugs in here).
@@ -231,7 +277,9 @@ impl HandsfreeApp {
 
 impl eframe::App for HandsfreeApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        if self.menu_bar(ui) == Effect::Quit {
+        let from_menu = self.menu_bar(ui);
+        let from_tray = self.pump_tray();
+        if from_menu == Effect::Quit || from_tray == Effect::Quit {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }
         ui.label("handsfree is running. MCP is served in the background.");
@@ -251,6 +299,49 @@ mod tests {
     fn app() -> HandsfreeApp {
         let path = std::env::temp_dir().join(format!("hf-app-test-{}.toml", std::process::id()));
         HandsfreeApp::new(Settings::default(), path)
+    }
+
+    #[derive(Debug, Clone, Default)]
+    struct SeenStates(std::sync::Arc<std::sync::Mutex<Vec<RunState>>>);
+    impl TrayView for SeenStates {
+        fn set_state(&self, state: RunState) {
+            if let Ok(mut v) = self.0.lock() {
+                v.push(state);
+            }
+        }
+    }
+
+    #[test]
+    fn tray_choices_are_applied_like_window_clicks_and_quit_is_reported() {
+        let (tx, rx) = crate::tray::tray_channel();
+        let mut a = app().with_tray(rx, None);
+        assert!(tx.send(MenuAction::Record));
+        assert_eq!(a.pump_tray(), Effect::None);
+        assert_eq!(a.run_state(), RunState::Recording);
+        assert!(tx.send(MenuAction::Pause));
+        assert!(tx.send(MenuAction::Quit));
+        assert_eq!(a.pump_tray(), Effect::Quit);
+        assert_eq!(a.run_state(), RunState::Paused);
+    }
+
+    #[test]
+    fn the_tray_is_told_the_state_once_per_change() {
+        let (tx, rx) = crate::tray::tray_channel();
+        let seen = SeenStates::default();
+        let mut a = app().with_tray(rx, Some(Box::new(seen.clone())));
+        let _ = a.pump_tray(); // first frame: initial state
+        let _ = a.pump_tray(); // nothing changed
+        assert!(tx.send(MenuAction::Record));
+        let _ = a.pump_tray();
+        let _ = a.pump_tray();
+        let states = seen.0.lock().map(|v| v.clone()).unwrap_or_default();
+        assert_eq!(states, [RunState::Idle, RunState::Recording]);
+    }
+
+    #[test]
+    fn an_app_without_a_tray_pumps_nothing() {
+        let mut a = app();
+        assert_eq!(a.pump_tray(), Effect::None);
     }
 
     #[test]

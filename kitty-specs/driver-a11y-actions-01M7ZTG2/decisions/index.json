@@ -1,0 +1,77 @@
+{
+  "entries": [
+    {
+      "created_at": "2026-11-21T19:49:46.305708Z",
+      "decision_id": "01M7ZTGQ614H3PN0PPK9XG8FEV",
+      "final_answer": "No standalone crate for launching processes; launch and open are driver ops; open uses the existing opener crate; launch uses std::process::Command.",
+      "input_key": "launch_mechanism",
+      "mission_id": "01M7ZTG2MYQVN9EXXM426PK3EK",
+      "mission_slug": "driver-a11y-actions-01M7ZTG2",
+      "opened_by": "cli",
+      "options": [
+        "std Command spawn of the program (no shell) plus opener for files/URLs",
+        "Unsupported until the owner approves a launcher crate",
+        "Other"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "How does Launch/open start programs without a shell and without a new crate?",
+      "rationale": null,
+      "resolved_at": "2026-11-25T14:48:42.006748Z",
+      "resolved_by": null,
+      "slot_key": "specify.scope.launch-mechanism",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-11-21T19:49:47.809194Z",
+      "decision_id": "01M7ZTGRN10Y16T906MQT7YNNK",
+      "final_answer": "Keep 120 s as the default; configurable in settings (Policy::with_approval_timeout).",
+      "input_key": "approval_timeout",
+      "mission_id": "01M7ZTG2MYQVN9EXXM426PK3EK",
+      "mission_slug": "driver-a11y-actions-01M7ZTG2",
+      "opened_by": "cli",
+      "options": [
+        "120 seconds then denied",
+        "No timeout",
+        "Other"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "How long does an approval request wait for the human before it counts as denied?",
+      "rationale": null,
+      "resolved_at": "2026-11-25T14:48:40.169363Z",
+      "resolved_by": null,
+      "slot_key": "specify.scope.approval-timeout",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-11-21T19:49:49.333894Z",
+      "decision_id": "01M7ZTGT4N8APR9GHD2DHGETV6",
+      "final_answer": "Mouse, key, scroll out of scope: not needed and not the recommended path to try first.",
+      "input_key": "mouse_key_scroll",
+      "mission_id": "01M7ZTG2MYQVN9EXXM426PK3EK",
+      "mission_slug": "driver-a11y-actions-01M7ZTG2",
+      "opened_by": "cli",
+      "options": [
+        "No, they need an input crate (owner approval)",
+        "Yes"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "Are mouse, key and scroll (hf-vfj.4) in this mission?",
+      "rationale": null,
+      "resolved_at": "2026-11-25T14:48:43.613218Z",
+      "resolved_by": null,
+      "slot_key": "specify.scope.mouse-key-scroll",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    }
+  ],
+  "mission_id": "01M7ZTG2MYQVN9EXXM426PK3EK",
+  "version": 1
+}

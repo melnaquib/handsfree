@@ -1,0 +1,83 @@
+{
+  "event_count": 14,
+  "last_event_id": "01M89MPE186CVYD3C6W6F6AMMW",
+  "materialized_at": "2026-11-25T15:20:26.408695+00:00",
+  "mission_number": "",
+  "mission_slug": "system-tray-01M89KG5",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 2,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M89MPC4XEKARA624AYBAFFWJ",
+      "last_transition_at": "2026-11-25T15:20:24.477122+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Glue done in lane-a; gate passes; 7 unit tests.",
+        "Review passed: entries come from menu_items(), id lookup and channel unit-tested (7 tests), no new dependency, gate passes (237 tests)."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/system-tray-01M89KG5/tasks/WP01-tray-glue/review-cycle-1.md",
+        "reference": "review-cycle://system-tray-01M89KG5/WP01-tray-glue/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 1701010,
+      "shell_pid_created_at": "1795619097.37",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done"
+      }
+    },
+    "WP02": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M89MPE186CVYD3C6W6F6AMMW",
+      "last_transition_at": "2026-11-25T15:20:26.408695+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Backend, wiring, docs done in lane-b; gate passes (240); clippy passes with --cfg hf_tray; D-Bus check: item registers, menu layout correct, a click on Record changed the run state and the tray's enabled flags.",
+        "Review passed: no unwrap/expect; tray-icon absent from a normal build (cargo tree 0); gate 240 tests; clippy clean with --cfg hf_tray; licences MIT/Apache/Unlicense; D-Bus check on GNOME."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/system-tray-01M89KG5/tasks/WP02-tray-backend/review-cycle-1.md",
+        "reference": "review-cycle://system-tray-01M89KG5/WP02-tray-backend/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 1743000,
+      "shell_pid_created_at": "1795619735.32",
+      "subtasks": {
+        "T005": "done",
+        "T006": "done",
+        "T007": "done",
+        "T008": "done"
+      }
+    }
+  }
+}

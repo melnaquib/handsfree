@@ -1,0 +1,13 @@
+{
+  "wp_id": "WP02",
+  "captured_at": "2026-11-25T15:07:44Z",
+  "base_branch": "feat/system-tray",
+  "base_commit": "74d94e78eada743c811adae32a7c785c884c9d01",
+  "test_runner": "pytest",
+  "total": 0,
+  "passed": 0,
+  "failed": 0,
+  "skipped": 0,
+  "failures": [],
+  "source_identity": "GateCoverageScopeSource/junit_xml"
+}

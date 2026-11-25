@@ -1,0 +1,26 @@
+[package]
+name = "hf-driver-a11y"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Accessibility driver: windows, nodes, selectors and actions over xa11y."
+
+[dependencies]
+hf-driver = { path = "../hf-driver" }
+opener = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+# Cross-platform accessibility library (exact pin, tech stack). Selectors, matching and tree capture
+# are xa11y's; this crate is a thin layer over its Provider.
+xa11y = { version = "=0.16.1", default-features = false }
+
+[dev-dependencies]
+# In-memory mock provider for tests that need no display.
+xa11y = { version = "=0.16.1", default-features = false, features = ["test-support"] }
+
+[lints]
+workspace = true
