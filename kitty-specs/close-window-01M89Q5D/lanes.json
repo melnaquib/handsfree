@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "mission_slug": "close-window-01M89Q5D",
+  "mission_id": "01M89Q5DBFERJ1QRVYYR2BQN2R",
+  "mission_branch": "kitty/mission-close-window-01M89Q5D",
+  "target_branch": "feat/close-window",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "crates/handsfree/src/approval_bridge.rs",
+        "crates/hf-driver-a11y/src/acting.rs",
+        "crates/hf-driver-a11y/src/action.rs",
+        "crates/hf-driver-a11y/src/approval_ops.rs",
+        "crates/hf-driver-a11y/src/ops.rs",
+        "crates/hf-driver-a11y/tests/actions.rs",
+        "crates/hf-driver-a11y/tests/common/mod.rs",
+        "crates/hf-driver-a11y/tests/ops.rs",
+        "docs/drivers/a11y/README.md"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-11-25T16:04:39.287088+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "aabc34d816f5370e25036e7ae48da9ebac2f492a"
+}
