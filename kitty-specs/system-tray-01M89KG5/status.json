@@ -28,7 +28,8 @@
       "last_transition_at": "2026-11-25T15:07:24.685995+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Glue done in lane-a; gate passes; 7 unit tests."
+        "Glue done in lane-a; gate passes; 7 unit tests.",
+        "Review passed: entries come from menu_items(), id lookup and channel unit-tested (7 tests), no new dependency, gate passes (237 tests)."
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
