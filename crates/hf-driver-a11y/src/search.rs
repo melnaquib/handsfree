@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use serde::Serialize;
 use xa11y::{Element, Locator};
 
 use crate::driver::A11yDriver;
@@ -12,7 +13,7 @@ use crate::model::{Field, Fields, NodeInfo};
 use crate::shape::{node_info, read_text, shape};
 
 /// Result of a listing. Nothing is cut silently: `truncated` says a limit stopped the result.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ListResult {
     pub nodes: Vec<NodeInfo>,
     pub truncated: bool,

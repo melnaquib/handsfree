@@ -20,6 +20,7 @@ directories = { workspace = true }
 eframe = { workspace = true }
 serde = { workspace = true }
 opener = { workspace = true }
+hf-driver-a11y = { path = "../hf-driver-a11y" }
 hf-handeye-core = { path = "../hf-handeye-core" }
 pmcp = { workspace = true }
 thiserror = { workspace = true }

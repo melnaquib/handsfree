@@ -45,7 +45,7 @@ A GUI and tray (egui) sit beside the server for approvals and the kill switch. T
 
 ## Crates
 
-`crates/` holds the workspace: the server binary, the shared server helpers and the core library (ops and paradigms). Paradigm and driver crates follow ADR 0006's naming as they are added.
+`crates/` holds the workspace: the server binary, the shared server helpers and the core library (ops and paradigms). `hf-driver` is the shared driver machinery (ops registered by name, caps, run context); each driver crate (`hf-driver-a11y`, ...) builds on it. Paradigm and driver crates follow ADR 0006's naming as they are added.
 
 Where no unified cross-platform library exists for a capability, a wrapper crate hides the per-platform APIs behind one trait. See [Platform APIs](tech-stack/README.md#platform-apis).
 

@@ -1,18 +1,21 @@
-//! The read driver: a thin layer over an xa11y [`Provider`].
+//! The accessibility driver: a thin layer over an xa11y [`Provider`].
 //!
 //! xa11y parses and matches selectors, walks and captures trees. This layer only issues typed ids
 //! (an id-to-[`Element`] table per snapshot generation), applies caps, shapes results and
-//! redacts. Reads never change the desktop.
+//! redacts. Read methods never change the desktop; everything that does goes through
+//! [`A11yDriver::execute`] (see `acting`).
 //!
 //! Snapshot generations: [`A11yDriver::list_windows`] and the listings in `search`/`tree` that
 //! start from the whole desktop begin a new generation and clear the table, so an id issued
 //! earlier is rejected as stale.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use xa11y::{App, Element, ElementData, Provider};
 
+use crate::acting::Acting;
 use crate::error::A11yError;
 use crate::id::WindowId;
 use crate::model::{Bounds, WindowInfo};
@@ -28,23 +31,93 @@ struct State {
     apps: HashMap<String, (String, Option<u32>)>,
 }
 
-/// Read access to the desktop through an xa11y provider.
-pub struct A11yDriver {
+/// What the driver shares between its handles: the provider, the id table and the acting setup.
+pub(crate) struct Inner {
     provider: Arc<dyn Provider>,
     state: Mutex<State>,
+    pub(crate) acting: Acting,
+    /// Runs started so far; numbers the run ids.
+    runs: AtomicU64,
+}
+
+/// The driver of the desktop through an xa11y provider. A cheap handle: clones share the provider
+/// and the id table, so a run (`start_run`) and the caller see the same snapshot generations.
+#[derive(Clone)]
+pub struct A11yDriver {
+    inner: Arc<Inner>,
+    run: Arc<RunState>,
+}
+
+/// What belongs to one run and is not shared with other runs: its id (written on every audit
+/// record) and what the plan of its running sequence covers.
+struct RunState {
+    id: String,
+    /// `PLAN_NONE`, `PLAN_APPROVED` (the human approved the plan) or `PLAN_UNATTENDED` (mode
+    /// `none`: nobody was asked).
+    plan: AtomicU8,
+    /// Whether the plan approval covers the step that runs now (false for a step that takes
+    /// values from earlier results: the human saw only a placeholder).
+    step_covered: AtomicBool,
+}
+
+pub(crate) const PLAN_NONE: u8 = 0;
+pub(crate) const PLAN_APPROVED: u8 = 1;
+pub(crate) const PLAN_UNATTENDED: u8 = 2;
+
+impl RunState {
+    fn new(id: String) -> Arc<Self> {
+        Arc::new(Self {
+            id,
+            plan: AtomicU8::new(PLAN_NONE),
+            step_covered: AtomicBool::new(true),
+        })
+    }
 }
 
 impl A11yDriver {
+    /// A driver that can look and cannot act: its policy asks and nobody answers, so every action
+    /// is refused. For acting, see [`A11yDriver::acting`].
     pub fn new(provider: Arc<dyn Provider>) -> Self {
+        Self::with_setup(provider, Acting::headless())
+    }
+
+    pub(crate) fn with_setup(provider: Arc<dyn Provider>, acting: Acting) -> Self {
         Self {
-            provider,
-            state: Mutex::new(State {
-                generation: 1,
-                next: 0,
-                elements: HashMap::new(),
-                apps: HashMap::new(),
+            run: RunState::new(acting.run_id.clone()),
+            inner: Arc::new(Inner {
+                provider,
+                state: Mutex::new(State {
+                    generation: 1,
+                    next: 0,
+                    elements: HashMap::new(),
+                    apps: HashMap::new(),
+                }),
+                acting,
+                runs: AtomicU64::new(0),
             }),
         }
+    }
+
+    /// A handle for a new run: it shares the provider and the id table but has its own run id
+    /// (`<id>#<n>`) and its own plan grant.
+    pub(crate) fn new_run(&self) -> Self {
+        let n = self.inner.runs.fetch_add(1, Ordering::SeqCst) + 1;
+        Self {
+            inner: Arc::clone(&self.inner),
+            run: RunState::new(format!("{}#{n}", self.inner.acting.run_id)),
+        }
+    }
+
+    pub(crate) fn run_id(&self) -> &str {
+        &self.run.id
+    }
+
+    pub(crate) fn plan_state(&self) -> &AtomicU8 {
+        &self.run.plan
+    }
+
+    pub(crate) fn step_covered(&self) -> &AtomicBool {
+        &self.run.step_covered
     }
 
     /// The real provider of this platform (AT-SPI2 on Linux).
@@ -52,8 +125,14 @@ impl A11yDriver {
         Ok(Self::new(xa11y::provider()?))
     }
 
-    pub fn provider(&self) -> &Arc<dyn Provider> {
-        &self.provider
+    /// The provider behind this driver. Crate-private on purpose: a provider has mutating
+    /// methods, and only the enforcement path in `acting` may use them.
+    pub(crate) fn provider(&self) -> &Arc<dyn Provider> {
+        &self.inner.provider
+    }
+
+    pub(crate) fn acting_setup(&self) -> &Acting {
+        &self.inner.acting
     }
 
     pub fn generation(&self) -> u64 {
@@ -61,7 +140,7 @@ impl A11yDriver {
     }
 
     fn lock(&self) -> MutexGuard<'_, State> {
-        self.state.lock().unwrap_or_else(|e| e.into_inner())
+        self.inner.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Starts a new snapshot generation; ids of older ones become stale.
@@ -109,7 +188,7 @@ impl A11yDriver {
     pub fn list_windows(&self) -> Result<Vec<WindowInfo>, A11yError> {
         let generation = self.begin_snapshot();
         let mut out = Vec::new();
-        for app in App::list_with(Arc::clone(&self.provider))? {
+        for app in App::list_with(Arc::clone(&self.inner.provider))? {
             let app_name = app.data.name.clone().unwrap_or_default();
             // An app that does not expose windows is skipped, not fatal.
             let Ok(windows) = app.windows() else { continue };

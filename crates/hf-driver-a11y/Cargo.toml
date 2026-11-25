@@ -6,9 +6,11 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "Accessibility driver: read side (windows, nodes, selectors) behind a platform-neutral trait."
+description = "Accessibility driver: windows, nodes, selectors and actions over xa11y."
 
 [dependencies]
+hf-driver = { path = "../hf-driver" }
+opener = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

@@ -1,5 +1,7 @@
 //! Read limits: requested values are clamped to hard caps and the clamping is reported.
 
+use serde::Deserialize;
+
 /// Default and hard caps.
 pub struct Caps;
 
@@ -13,7 +15,7 @@ impl Caps {
 }
 
 /// Requested limits; `None` means the default.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 pub struct Limits {
     pub depth: Option<usize>,
     pub nodes: Option<usize>,

@@ -28,6 +28,36 @@ pub enum A11yError {
     Backend(String),
 }
 
+/// Everything an action can fail with. Nothing was sent unless the variant says so.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum ActionError {
+    /// Policy says never.
+    #[error("denied by policy")]
+    Denied,
+    /// Policy needs approval and none was granted.
+    #[error("approval needed and not granted")]
+    NeedsApproval,
+    /// The human did not answer in time.
+    #[error("approval timed out")]
+    TimedOut,
+    /// The id belongs to an older snapshot generation.
+    #[error("stale id: {0}")]
+    Stale(String),
+    /// The node is owned by a window other than the expected one.
+    #[error("foreign id: {0}")]
+    Foreign(String),
+    /// The platform could not confirm a precondition (for example focus); nothing was sent.
+    #[error("unverified: {0}")]
+    Unverified(String),
+    /// The request is not allowed (over cap, no accessible action, empty program, ...).
+    #[error("refused: {0}")]
+    Refused(String),
+    #[error("unsupported: {0}")]
+    Unsupported(&'static str),
+    #[error(transparent)]
+    A11y(#[from] A11yError),
+}
+
 impl From<xa11y::Error> for A11yError {
     fn from(e: xa11y::Error) -> Self {
         match e {
@@ -38,6 +68,17 @@ impl From<xa11y::Error> for A11yError {
             xa11y::Error::ElementStale { element, .. } => A11yError::UnknownId(element),
             xa11y::Error::InvalidSelector { .. } => A11yError::Selector(e.to_string()),
             other => A11yError::Backend(other.to_string()),
+        }
+    }
+}
+
+impl From<xa11y::Error> for ActionError {
+    fn from(e: xa11y::Error) -> Self {
+        match e {
+            xa11y::Error::ActionNotSupported { .. } | xa11y::Error::Unsupported { .. } => {
+                ActionError::Unsupported("the element or platform does not support this action")
+            }
+            other => ActionError::A11y(A11yError::from(other)),
         }
     }
 }
