@@ -59,7 +59,8 @@
       "last_transition_at": "2026-11-25T15:16:18.180268+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Backend, wiring, docs done in lane-b; gate passes (240); clippy passes with --cfg hf_tray; D-Bus check: item registers, menu layout correct, a click on Record changed the run state and the tray's enabled flags."
+        "Backend, wiring, docs done in lane-b; gate passes (240); clippy passes with --cfg hf_tray; D-Bus check: item registers, menu layout correct, a click on Record changed the run state and the tray's enabled flags.",
+        "Review passed: no unwrap/expect; tray-icon absent from a normal build (cargo tree 0); gate 240 tests; clippy clean with --cfg hf_tray; licences MIT/Apache/Unlicense; D-Bus check on GNOME."
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
