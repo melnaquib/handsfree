@@ -2,8 +2,8 @@
 //! tray beside it. What the tray menu chooses is applied here. It only controls handsfree itself;
 //! it adds no way to act on the desktop.
 
-use crate::about::{self, AboutInfo};
-use crate::help::{default_search_dirs, open_help, SystemOpener};
+use crate::about;
+use crate::brand::brand;
 use crate::settings_dialog::{DialogEvent, SettingsDialog};
 use crate::systray::{self, Handler, Tray};
 use eframe::egui;
@@ -22,7 +22,6 @@ pub struct GuiError(pub String);
 struct Requests {
     about: AtomicBool,
     settings: AtomicBool,
-    help: AtomicBool,
 }
 
 /// Open the handsfree tray and block until Quit.
@@ -57,7 +56,14 @@ fn menu(requests: &Arc<Requests>, ctx: &egui::Context) -> Vec<(&'static str, Han
     vec![
         ("Settings…", raise(|r| &r.settings)),
         ("About handsfree", raise(|r| &r.about)),
-        ("Help", raise(|r| &r.help)),
+        (
+            "Help",
+            Box::new(|| {
+                if let Err(e) = opener::open_browser(&brand().help) {
+                    tracing::warn!("help could not be opened: {e}");
+                }
+            }),
+        ),
         (
             "Quit",
             Box::new(move || ctx.send_viewport_cmd(egui::ViewportCommand::Close)),
@@ -70,7 +76,6 @@ struct App {
     settings_path: PathBuf,
     settings_dialog: Option<SettingsDialog>,
     about_open: bool,
-    status: Option<String>,
     requests: Arc<Requests>,
     /// Kept so the tray icon stays until the app closes.
     _tray: Option<Tray>,
@@ -88,7 +93,6 @@ impl App {
             settings_path,
             settings_dialog: None,
             about_open: false,
-            status: None,
             requests,
             _tray: tray,
         }
@@ -105,32 +109,14 @@ impl App {
                 self.settings_path.clone(),
             ));
         }
-        if self.requests.help.swap(false, Ordering::SeqCst) {
-            self.status = open_help(
-                &SystemOpener,
-                &default_search_dirs(),
-                env!("CARGO_PKG_REPOSITORY"),
-            )
-            .err()
-            .map(|e| format!("Help could not be opened: {e}"));
-        }
     }
 
     fn windows(&mut self, ctx: &egui::Context) {
-        if let Some(status) = &self.status {
-            let mut open = true;
-            egui::Window::new("Help")
-                .open(&mut open)
-                .show(ctx, |ui| ui.colored_label(egui::Color32::RED, status));
-            if !open {
-                self.status = None;
-            }
-        }
         if self.about_open {
             let mut open = true;
             let mut close = false;
             egui::Window::new("About").open(&mut open).show(ctx, |ui| {
-                close = about::show(ui, &AboutInfo::current());
+                close = about::show(ui);
             });
             self.about_open = open && !close;
         }

@@ -13,7 +13,9 @@ eframe = { workspace = true }
 hf-config = { path = "../hf-config" }
 opener = { workspace = true }
 rfd = { workspace = true }
+serde = { workspace = true }
 thiserror = { workspace = true }
+toml = { workspace = true }
 tracing = { workspace = true }
 tray-icon = "0.26"
 

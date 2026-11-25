@@ -19,7 +19,7 @@ fn about_opens_once_and_shows_the_version() {
     a.take_requests();
     assert!(a.about_open);
     let harness = Harness::new_ui(|ui| a.windows(&ui.ctx().clone()));
-    let _ = harness.get_by_label(&format!("Version {}", AboutInfo::current().version));
+    let _ = harness.get_by_label(&format!("Version {}", env!("CARGO_PKG_VERSION")));
 }
 
 #[test]

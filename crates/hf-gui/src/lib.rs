@@ -5,8 +5,8 @@
 
 mod about;
 mod app;
+mod brand;
 mod dialog;
-mod help;
 mod settings_dialog;
 mod systray;
 
