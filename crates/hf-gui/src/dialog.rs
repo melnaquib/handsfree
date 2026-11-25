@@ -274,7 +274,8 @@ impl DialogHost {
         self.queue.len()
     }
 
-    /// Draw the oldest request, if any, and answer it when the human does.
+    /// Draw the oldest request, if any, in an egui [`Modal`](egui::Modal) and answer it when the human
+    /// does. Escape or a click outside closes it.
     pub fn show(&mut self, ctx: &egui::Context) {
         self.poll();
         // New requests can arrive at any time; egui only repaints on events.
@@ -282,37 +283,33 @@ impl DialogHost {
         let Some(p) = self.queue.front_mut() else {
             return;
         };
-        let mut open = true;
         let mut pressed = None;
-        egui::Window::new(p.title.clone())
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new(p.icon.glyph()).strong().size(24.0));
-                    ui.label(&p.message);
-                });
-                p.input.ui(ui);
-                ui.horizontal(|ui| {
-                    for button in &p.buttons {
-                        let response = ui.button(button);
-                        if !p.focused && *button == p.default {
-                            response.request_focus();
-                        }
-                        if response.clicked() {
-                            pressed = Some(button.clone());
-                        }
-                    }
-                });
+        let modal = egui::Modal::new(egui::Id::unique("hf-dialog")).show(ctx, |ui| {
+            ui.heading(&p.title);
+            ui.horizontal(|ui| {
+                ui.label(p.icon.glyph());
+                ui.label(&p.message);
             });
+            p.input.ui(ui);
+            ui.horizontal(|ui| {
+                for button in &p.buttons {
+                    let response = ui.button(button);
+                    if !p.focused && *button == p.default {
+                        response.request_focus();
+                    }
+                    if response.clicked() {
+                        pressed = Some(button.clone());
+                    }
+                }
+            });
+        });
         p.focused = true;
         if let Some(label) = pressed {
             if let Some(p) = self.queue.pop_front() {
                 let value = p.input.finish();
                 let _ = p.reply.send(Reply::Button { label, value });
             }
-        } else if !open {
+        } else if modal.should_close() {
             // Dropping the request drops its reply sender: the asker sees `Closed`.
             self.queue.pop_front();
         }
