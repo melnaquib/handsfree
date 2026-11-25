@@ -11,4 +11,4 @@ mod settings_dialog;
 mod systray;
 
 pub use app::{run, GuiError};
-pub use dialog::{channel, Answer, Button, DialogHost, Dialogs, Icon, Input, NoInput, Text};
+pub use dialog::{channel, Answer, DialogHost, Dialogs, Icon, Input, NoInput, Text};

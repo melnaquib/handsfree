@@ -39,41 +39,13 @@ impl Icon {
     }
 }
 
-/// A dialog button. `id` is what an [`Answer`] reports; `label` is what the user sees.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Button {
-    /// Stable identifier.
-    pub id: &'static str,
-    /// Text on the button.
-    pub label: &'static str,
-}
-
-impl Button {
-    /// "Yes".
-    pub const YES: Self = Self::new(YES_ID, "Yes");
-    /// "No".
-    pub const NO: Self = Self::new("no", "No");
-    /// "OK".
-    pub const OK: Self = Self::new("ok", "OK");
-    /// "Cancel".
-    pub const CANCEL: Self = Self::new("cancel", "Cancel");
-
-    /// A button with its own id and label.
-    #[must_use]
-    pub const fn new(id: &'static str, label: &'static str) -> Self {
-        Self { id, label }
-    }
-}
-
-const YES_ID: &str = "yes";
-
 /// What the human did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Answer<V> {
     /// A button was pressed; `value` is what the input held at that moment.
     Button {
-        /// Which button.
-        id: &'static str,
+        /// The label of the button.
+        label: String,
         /// The input's value.
         value: V,
     },
@@ -156,7 +128,7 @@ impl<I: Input> ErasedInput for I {
 
 enum Reply {
     Button {
-        id: &'static str,
+        label: String,
         value: Box<dyn Any + Send>,
     },
     TimedOut,
@@ -167,7 +139,7 @@ struct Pending {
     message: String,
     icon: Icon,
     input: Box<dyn ErasedInput>,
-    buttons: Vec<Button>,
+    buttons: Vec<String>,
     default: String,
     deadline: Option<Instant>,
     focused: bool,
@@ -218,7 +190,8 @@ pub fn channel() -> (Dialogs, DialogHost) {
 impl Dialogs {
     /// Show a dialog and block until it is answered, times out or closes.
     ///
-    /// `default` is the id of the button that has the focus (so Enter presses it).
+    /// `buttons` are the labels; `default` is the label of the one that has the focus (so Enter
+    /// presses it).
     #[allow(clippy::too_many_arguments)]
     #[must_use]
     pub fn ask<I: Input>(
@@ -227,7 +200,7 @@ impl Dialogs {
         message: &str,
         icon: Icon,
         input: I,
-        buttons: &[Button],
+        buttons: &[&str],
         default: &str,
         timeout: Option<Duration>,
     ) -> Answer<I::Value> {
@@ -237,7 +210,7 @@ impl Dialogs {
             message: message.into(),
             icon,
             input: Box::new(input),
-            buttons: buttons.to_vec(),
+            buttons: buttons.iter().map(|b| (*b).to_string()).collect(),
             default: default.into(),
             deadline: timeout.map(|t| Instant::now() + t),
             focused: false,
@@ -252,8 +225,11 @@ impl Dialogs {
             None => rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
         };
         match reply {
-            Ok(Reply::Button { id, value }) => match value.downcast::<I::Value>() {
-                Ok(value) => Answer::Button { id, value: *value },
+            Ok(Reply::Button { label, value }) => match value.downcast::<I::Value>() {
+                Ok(value) => Answer::Button {
+                    label,
+                    value: *value,
+                },
                 Err(_) => Answer::Closed,
             },
             Ok(Reply::TimedOut) | Err(RecvTimeoutError::Timeout) => Answer::TimedOut,
@@ -271,17 +247,8 @@ impl Dialogs {
         icon: Icon,
         timeout: Option<Duration>,
     ) -> bool {
-        let buttons = [Button::YES, Button::NO];
-        let answer = self.ask(
-            title,
-            message,
-            icon,
-            NoInput,
-            &buttons,
-            Button::NO.id,
-            timeout,
-        );
-        matches!(answer, Answer::Button { id: YES_ID, .. })
+        let answer = self.ask(title, message, icon, NoInput, &["Yes", "No"], "No", timeout);
+        matches!(answer, Answer::Button { label, .. } if label == "Yes")
     }
 }
 
@@ -329,21 +296,21 @@ impl DialogHost {
                 p.input.ui(ui);
                 ui.horizontal(|ui| {
                     for button in &p.buttons {
-                        let response = ui.button(button.label);
-                        if !p.focused && button.id == p.default {
+                        let response = ui.button(button);
+                        if !p.focused && *button == p.default {
                             response.request_focus();
                         }
                         if response.clicked() {
-                            pressed = Some(button.id);
+                            pressed = Some(button.clone());
                         }
                     }
                 });
             });
         p.focused = true;
-        if let Some(id) = pressed {
+        if let Some(label) = pressed {
             if let Some(p) = self.queue.pop_front() {
                 let value = p.input.finish();
-                let _ = p.reply.send(Reply::Button { id, value });
+                let _ = p.reply.send(Reply::Button { label, value });
             }
         } else if !open {
             // Dropping the request drops its reply sender: the asker sees `Closed`.

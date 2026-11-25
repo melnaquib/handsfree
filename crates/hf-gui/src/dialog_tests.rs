@@ -56,8 +56,8 @@ fn a_text_input_reports_its_value_with_the_button() {
             "Name the macro",
             Icon::Question,
             Text::new("Name", "hello"),
-            &[Button::OK, Button::CANCEL],
-            "ok",
+            &["OK", "Cancel"],
+            "OK",
             LONG,
         )
     });
@@ -66,7 +66,7 @@ fn a_text_input_reports_its_value_with_the_button() {
     assert_eq!(
         t.join().unwrap(),
         Answer::Button {
-            id: "ok",
+            label: "OK".to_string(),
             value: "hello".to_string()
         }
     );
@@ -81,8 +81,8 @@ fn nobody_answering_is_timed_out_and_not_a_yes() {
             "m",
             Icon::Info,
             NoInput,
-            &[Button::YES, Button::NO],
-            "no",
+            &["Yes", "No"],
+            "No",
             Some(Duration::from_millis(30)),
         )
     });
@@ -97,7 +97,7 @@ fn a_gone_host_is_closed_and_confirm_says_no() {
     let (dialogs, host) = channel();
     drop(host);
     assert!(!dialogs.confirm("t", "m", Icon::Info, None));
-    let answer = dialogs.ask("t", "m", Icon::Info, NoInput, &[Button::OK], "ok", None);
+    let answer = dialogs.ask("t", "m", Icon::Info, NoInput, &["OK"], "OK", None);
     assert_eq!(answer, Answer::Closed);
 }
 
