@@ -1,5 +1,6 @@
-//! The egui application: a window that shows the dialogs and acts on what is chosen in the tray.
-//! It only controls handsfree itself; it adds no way to act on the desktop.
+//! The egui application. It has no main window of its own: the viewport stays hidden and is shown
+//! only while a dialog is open. It acts on what is chosen in the tray and only controls handsfree
+//! itself; it adds no way to act on the desktop.
 
 use crate::about::{self, AboutInfo};
 use crate::dialog::DialogHost;
@@ -12,7 +13,7 @@ use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
 use tray_icon::TrayIcon;
 
-/// The handsfree window.
+/// The handsfree application.
 pub struct App {
     settings: Settings,
     settings_path: PathBuf,
@@ -21,6 +22,7 @@ pub struct App {
     status: Option<String>,
     actions: Receiver<Action>,
     dialogs: DialogHost,
+    visible: bool,
     /// Kept so the tray icon stays until the window closes.
     _tray: Option<TrayIcon>,
 }
@@ -43,6 +45,7 @@ impl App {
             status: None,
             actions,
             dialogs,
+            visible: false,
             _tray: tray,
         }
     }
@@ -73,8 +76,24 @@ impl App {
         false
     }
 
+    fn anything_open(&mut self) -> bool {
+        self.about_open
+            || self.settings_dialog.is_some()
+            || self.status.is_some()
+            || self.dialogs.pending() > 0
+    }
+
     fn windows(&mut self, ctx: &egui::Context) {
         self.dialogs.show(ctx);
+        if let Some(status) = &self.status {
+            let mut open = true;
+            egui::Window::new("Help")
+                .open(&mut open)
+                .show(ctx, |ui| ui.colored_label(egui::Color32::RED, status));
+            if !open {
+                self.status = None;
+            }
+        }
         if self.about_open {
             let mut open = true;
             let mut close = false;
@@ -112,80 +131,15 @@ impl eframe::App for App {
         if quit {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }
-        ui.label("handsfree is running. MCP is served in the background.");
-        if let Some(status) = &self.status {
-            ui.colored_label(egui::Color32::RED, status);
+        let ctx = ui.ctx().clone();
+        self.windows(&ctx);
+        let want = self.anything_open();
+        if want != self.visible {
+            self.visible = want;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(want));
         }
-        self.windows(&ui.ctx().clone());
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use egui_kittest::kittest::Queryable;
-    use egui_kittest::Harness;
-    use std::sync::mpsc::{channel, Sender};
-
-    fn app() -> (App, Sender<Action>, crate::dialog::Dialogs) {
-        let path = std::env::temp_dir().join(format!("hf-app-test-{}.toml", std::process::id()));
-        let (tx, rx) = channel();
-        let (dialogs, host) = crate::dialog::channel();
-        (
-            App::new(Settings::default(), path, rx, host, None),
-            tx,
-            dialogs,
-        )
-    }
-
-    #[test]
-    fn only_quit_asks_to_close() {
-        let (mut a, _tx, _d) = app();
-        for action in [Action::About, Action::Settings] {
-            assert!(!a.act(action));
-        }
-        assert!(a.act(Action::Quit));
-    }
-
-    #[test]
-    fn about_opens_once_and_shows_the_version() {
-        let (mut a, _tx, _d) = app();
-        a.act(Action::About);
-        a.act(Action::About);
-        let harness = Harness::new_ui(|ui| a.windows(&ui.ctx().clone()));
-        let _ = harness.get_by_label(&format!("Version {}", AboutInfo::current().version));
-    }
-
-    #[test]
-    fn settings_opens_headless() {
-        let (mut a, _tx, _d) = app();
-        a.act(Action::Settings);
-        let harness = Harness::new_ui(|ui| a.windows(&ui.ctx().clone()));
-        let _ = harness.get_by_label("Save");
-    }
-
-    #[test]
-    fn a_dialog_request_is_shown_and_only_the_window_can_answer() {
-        let (mut a, _tx, dialogs) = app();
-        let asker = std::thread::spawn(move || {
-            dialogs.confirm(
-                "Approval needed",
-                "Run the macro?",
-                crate::dialog::Icon::Question,
-                Some(std::time::Duration::from_secs(10)),
-            )
-        });
-        let mut harness = Harness::new_ui(|ui| a.windows(&ui.ctx().clone()));
-        for _ in 0..100 {
-            harness.run();
-            if harness.query_by_label("Run the macro?").is_some() {
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(10));
-        }
-        harness.get_by_label("Yes").click();
-        harness.run();
-        drop(harness);
-        assert!(asker.join().unwrap());
-    }
-}
+mod tests;

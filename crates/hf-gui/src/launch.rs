@@ -24,7 +24,10 @@ pub fn run(
 ) -> Result<(), GuiError> {
     eframe::run_native(
         "handsfree",
-        eframe::NativeOptions::default(),
+        eframe::NativeOptions {
+            viewport: egui::ViewportBuilder::default().with_visible(false),
+            ..Default::default()
+        },
         Box::new(move |cc| {
             let (tx, rx) = channel();
             let ctx = cc.egui_ctx.clone();
