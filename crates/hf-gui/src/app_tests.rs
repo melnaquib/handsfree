@@ -6,13 +6,7 @@ fn app() -> (App, Arc<Requests>) {
     let path = std::env::temp_dir().join(format!("hf-app-test-{}.toml", std::process::id()));
     let requests = Arc::new(Requests::default());
     (
-        App::new(
-            Settings::default(),
-            path,
-            requests.clone(),
-            crate::dialog::detached(),
-            None,
-        ),
+        App::new(Settings::default(), path, requests.clone(), None),
         requests,
     )
 }

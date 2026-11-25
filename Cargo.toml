@@ -52,6 +52,9 @@ thiserror = "2"
 eframe = "0.37"
 egui_kittest = "0.37"
 
+# Native message dialogs
+rfd = "0.18"
+
 # Open files and URLs
 opener = "0.9"
 

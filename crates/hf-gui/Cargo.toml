@@ -12,6 +12,7 @@ description = "handsfree window, dialogs and system tray."
 eframe = { workspace = true }
 hf-config = { path = "../hf-config" }
 opener = { workspace = true }
+rfd = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
 
