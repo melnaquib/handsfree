@@ -115,7 +115,7 @@ The caller launches an app or opens a file or URL with its default handler.
 | NFR-001 | Default deny | With no policy given, 100% of action calls are denied or ask for approval; none runs silently. | Security | High | Open |
 | NFR-002 | No self-approval | 0 code paths let a value supplied by the model grant an approval; only the approver trait's answer does. | Security | High | Open |
 | NFR-003 | Audit minimisation | 100% of executed or denied actions write one audit record (action kind, target id, outcome, approval outcome, run id); 0 records contain typed text for password fields, and typed text elsewhere is recorded only by length. | Observability | High | Open |
-| NFR-004 | Bounded input | Typed text is capped at 4096 characters; an approval request waits at most 120 seconds, then counts as denied [NEEDS CLARIFICATION: default applied; owner may change] <!-- decision_id: 01M7ZTGRN10Y16T906MQT7YNNK --> | Reliability | Medium | Open |
+| NFR-004 | Bounded input | Typed text is capped at 4096 characters; an approval request waits at most 120 seconds, then counts as denied; 120 seconds is the default and the host can set it in its settings (`Policy::with_approval_timeout`) | Reliability | Medium | Open |
 | NFR-005 | Gate | `make quality-gate` runs every test except `#[ignore]`d real-desktop ones. | Quality | High | Open |
 
 ### Constraints
@@ -123,9 +123,9 @@ The caller launches an app or opens a file or URL with its default handler.
 | ID | Title | Constraint | Category | Priority | Status |
 |----|-------|------------|----------|----------|--------|
 | C-001 | Same crate | Actions live in `hf-driver-a11y` (name approved by the owner); the crate must not depend on `handsfree` or egui. The approval dialog from hf-kkz.6 implements the driver's `Approver` trait inside `handsfree`. | Technical | High | Open |
-| C-002 | No new dependency | No crate is added beyond the workspace and `hf-driver` (new crate, name and location set by the owner); `opener` (already a workspace dependency) may be used for files and URLs; programs are started with `std::process::Command` (no shell) [NEEDS CLARIFICATION: default applied; owner may change] <!-- decision_id: 01M7ZTGQ614H3PN0PPK9XG8FEV --> | Business | High | Open |
+| C-002 | No new dependency | No crate is added beyond the workspace and `hf-driver` (new crate, name and location set by the owner); `opener` (already a workspace dependency) may be used for files and URLs; programs are started with `std::process::Command` (no shell). There is no standalone crate for starting processes: launch and open are ops of the driver, and opening a file or URL uses the existing `opener` crate | Business | High | Open |
 | C-003 | No shell | No function in the driver runs a shell or interprets a command line. | Security | High | Open |
-| C-004 | Out of scope | Mouse, key and scroll (hf-vfj.4) need an input crate and the owner's approval; they are not in this mission [NEEDS CLARIFICATION: default applied; owner may change] <!-- decision_id: 01M7ZTGT4N8APR9GHD2DHGETV6 --> | Business | Medium | Open |
+| C-004 | Out of scope | Mouse, key and scroll (hf-vfj.4) need an input crate and the owner's approval; they are not in this mission: not needed now, and not the recommended path to try first (accessibility actions come first) | Business | Medium | Open |
 | C-005 | Docs and safety | No unwrap/expect in non-test code; docs/drivers/a11y and docs/help updated. | Technical | High | Open |
 
 ### Key Entities

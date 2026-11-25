@@ -4,9 +4,9 @@
 - **Origin flow:** `specify`
 - **Slot key:** `specify.scope.approval-timeout`
 - **Input key:** `approval_timeout`
-- **Status:** `deferred`
+- **Status:** `resolved`
 - **Created:** `2026-11-21T19:49:47.809194+00:00`
-- **Resolved:** `2026-11-21T19:49:56.676662+00:00`
+- **Resolved:** `2026-11-25T14:48:40.169363+00:00`
 - **Opened by:** `cli`
 - **Other answer:** `false`
 
@@ -22,13 +22,13 @@ How long does an approval request wait for the human before it counts as denied?
 
 ## Final answer
 
-_(none)_
+Keep 120 s as the default; configurable in settings (Policy::with_approval_timeout).
 
 ## Rationale
 
-Default applied: 120 s then denied; owner may change.
+_(none)_
 
 ## Change log
 
 - `2026-11-21T19:49:47.809194+00:00` — opened
-- `2026-11-21T19:49:56.676662+00:00` — deferred
+- `2026-11-25T14:48:40.169363+00:00` — resolved (final_answer="Keep 120 s as the default; configurable in settings (Policy::with_approval_timeout).")

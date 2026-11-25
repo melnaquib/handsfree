@@ -4,9 +4,9 @@
 - **Origin flow:** `specify`
 - **Slot key:** `specify.scope.mouse-key-scroll`
 - **Input key:** `mouse_key_scroll`
-- **Status:** `deferred`
+- **Status:** `resolved`
 - **Created:** `2026-11-21T19:49:49.333894+00:00`
-- **Resolved:** `2026-11-21T19:49:58.212286+00:00`
+- **Resolved:** `2026-11-25T14:48:43.613218+00:00`
 - **Opened by:** `cli`
 - **Other answer:** `false`
 
@@ -21,13 +21,13 @@ Are mouse, key and scroll (hf-vfj.4) in this mission?
 
 ## Final answer
 
-_(none)_
+Mouse, key, scroll out of scope: not needed and not the recommended path to try first.
 
 ## Rationale
 
-Default applied: out of scope (needs an input crate, owner approval).
+_(none)_
 
 ## Change log
 
 - `2026-11-21T19:49:49.333894+00:00` — opened
-- `2026-11-21T19:49:58.212286+00:00` — deferred
+- `2026-11-25T14:48:43.613218+00:00` — resolved (final_answer="Mouse, key, scroll out of scope: not needed and not the recommended path to try first.")
