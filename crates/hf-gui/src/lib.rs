@@ -11,4 +11,7 @@ mod settings_dialog;
 mod systray;
 
 pub use app::{run, GuiError};
-pub use dialog::{ask, confirm, Answer, Icon, Input, NoInput, Text};
+pub use dialog::{
+    ask, confirm, Answer, Icon, Input, NoInput, Text, BUTTON_CANCEL, BUTTON_NO, BUTTON_OK,
+    BUTTON_YES,
+};

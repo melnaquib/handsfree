@@ -64,8 +64,8 @@ fn a_text_input_reports_its_value_with_the_button() {
             "Name the macro",
             Icon::Question,
             Text::new("Name", "hello"),
-            &["OK", "Cancel"],
-            "OK",
+            &[BUTTON_OK, BUTTON_CANCEL],
+            BUTTON_OK,
             LONG,
         )
     });
@@ -90,8 +90,8 @@ fn nobody_answering_is_timed_out_and_not_a_yes() {
             "m",
             Icon::Info,
             NoInput,
-            &["Yes", "No"],
-            "No",
+            &[BUTTON_YES, BUTTON_NO],
+            BUTTON_NO,
             Some(Duration::from_millis(30)),
         )
     });
@@ -107,7 +107,7 @@ fn a_gone_host_is_closed_and_confirm_says_no() {
     let host = install();
     drop(host);
     assert!(!confirm("t", "m", Icon::Info, None));
-    let answer = ask("t", "m", Icon::Info, NoInput, &["OK"], "OK", None);
+    let answer = ask("t", "m", Icon::Info, NoInput, &[BUTTON_OK], BUTTON_OK, None);
     assert_eq!(answer, Answer::Closed);
 }
 

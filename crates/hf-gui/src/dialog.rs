@@ -39,6 +39,15 @@ impl Icon {
     }
 }
 
+/// Ready-made button labels for [`ask`].
+pub const BUTTON_YES: &str = "Yes";
+/// "No".
+pub const BUTTON_NO: &str = "No";
+/// "OK".
+pub const BUTTON_OK: &str = "OK";
+/// "Cancel".
+pub const BUTTON_CANCEL: &str = "Cancel";
+
 /// What the human did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Answer<V> {
@@ -240,8 +249,16 @@ pub fn ask<I: Input>(
 /// all `false`: only a press of Yes is `true`.
 #[must_use]
 pub fn confirm(title: &str, message: &str, icon: Icon, timeout: Option<Duration>) -> bool {
-    let answer = ask(title, message, icon, NoInput, &["Yes", "No"], "No", timeout);
-    matches!(answer, Answer::Button { label, .. } if label == "Yes")
+    let answer = ask(
+        title,
+        message,
+        icon,
+        NoInput,
+        &[BUTTON_YES, BUTTON_NO],
+        BUTTON_NO,
+        timeout,
+    );
+    matches!(answer, Answer::Button { label, .. } if label == BUTTON_YES)
 }
 
 impl DialogHost {
