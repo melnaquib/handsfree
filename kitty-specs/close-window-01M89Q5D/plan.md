@@ -7,7 +7,7 @@ Branch contract: current branch `feat/close-window`; planning base `feat/close-w
 
 ## Summary
 
-Add `ActionKind::CloseWindow` and `Action::CloseWindow { window: WindowId }` to `hf-driver-a11y`, performed in `acting.rs` (validate the window id, policy, approval text naming the window, audit, as for every action) and exposed as the act op `close_window` in `ops.rs`. `perform` looks for the window's Close button (shallowest descendant with role button and name `Close`, depth-capped) and presses it through its accessibility action; if there is none it calls `Element::close()`; an `Unsupported` from that becomes a clear refusal. The result is dispatched with `Verified::Unverifiable` and a reason naming the method and that the window may stay open.
+Add `ActionKind::CloseWindow` and `Action::CloseWindow { window: WindowId }` to `hf-driver-a11y`, performed in `acting.rs` (validate the window id, policy, approval text naming the window, audit, as for every action) and exposed as the act op `close_window` in `ops.rs`. `perform` looks for the window's Close button (first descendant in tree order with role button and name `Close`, found by a selector search rooted at the window) and presses it through its accessibility action; if there is none it calls `Element::close()`; an `Unsupported` from that becomes a clear refusal. The result is dispatched with `Verified::Unverifiable` and a reason naming the method and that the window may stay open.
 
 ## Technical Context
 

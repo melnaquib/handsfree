@@ -28,7 +28,7 @@ A caller (the model, through a plan) asks the accessibility driver to close one 
 ### Edge Cases
 
 - A stale or unknown window id, or a node id that is not a window, is refused before policy (as every action).
-- More than one button named Close inside the window: the one closest to the window (shallowest) is used; none deeper than the window's own chrome is searched beyond a depth cap.
+- More than one button named Close inside the window: the first in tree order is used (window chrome comes before content). Parent links are not used: on a real provider they did not lead back to the window (found by testing on GNOME).
 - The window may stay open (save prompt): the result is `Unverifiable` with that reason; the caller lists windows again to see.
 
 ## Requirements *(mandatory)*
@@ -38,7 +38,7 @@ A caller (the model, through a plan) asks the accessibility driver to close one 
 | ID | Title | Requirement | Priority | Status |
 |----|----|----|----|----|
 | FR-001 | Op | As a caller, I want an act op `close_window` taking a window id, registered with `op_act!`, so that it is in `driver_caps` and callable in a sequence. | High | Open |
-| FR-002 | Close button first | As a caller, I want the window's Close button (role button, name "Close", shallowest match inside the window) pressed through its accessibility action. | High | Open |
+| FR-002 | Close button first | As a caller, I want the window's Close button (role button, name "Close", the first match in the window's subtree in tree order) pressed through its accessibility action. | High | Open |
 | FR-003 | xa11y fallback | As a caller, I want `Element::close()` tried when there is no Close button, and a clear unsupported error when that fails as unsupported. | High | Open |
 | FR-004 | One enforcement path | As a user, I want the action to be an `ActionKind` with validation of the window id, policy (default ask), an approval text that names the window, and an audit record. | High | Open |
 | FR-005 | Honest result | As a caller, I want `dispatched` and `verified: Unverifiable` with a reason that names the method used and says the window may stay open. | High | Open |
@@ -50,7 +50,7 @@ A caller (the model, through a plan) asks the accessibility driver to close one 
 |----|----|----|----|----|----|
 | NFR-001 | Default deny | With the default policy, 100% of close calls ask the human; none runs silently. | Security | High | Open |
 | NFR-002 | Tests | Behaviour is tested on the mock provider in the gate (0 display tests); the op is covered by the per-op enforcement matrix test. | Quality | High | Open |
-| NFR-003 | Bounded search | The Close button search is limited to a depth cap and the window's subtree. | Reliability | Medium | Open |
+| NFR-003 | Bounded search | The Close button search is rooted at the window, so it never leaves its subtree. | Reliability | Medium | Open |
 
 ### Constraints
 
