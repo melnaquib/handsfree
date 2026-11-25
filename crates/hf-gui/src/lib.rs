@@ -1,22 +1,14 @@
-//! `hf-gui`: the handsfree window, its dialogs and the system tray.
+//! `hf-gui`: the handsfree tray, its windows and message dialogs.
 //!
-//! The window controls handsfree itself; it adds no way to act on the desktop. Other code asks
-//! the human through [`Dialogs`], and only the window can answer.
+//! The GUI controls handsfree itself; it adds no way to act on the desktop. Other code asks the
+//! human through [`ask`] and [`confirm`].
 
-pub mod about;
-pub mod app;
-pub mod dialog;
-pub mod help;
-pub mod launch;
-pub mod menu;
-pub mod run_control;
-pub mod settings_dialog;
-pub mod tray;
-#[cfg(hf_tray)]
-pub mod tray_backend;
+mod about;
+mod app;
+mod dialog;
+mod help;
+mod settings_dialog;
+mod systray;
 
-pub use dialog::{
-    channel, Answer, Button, DialogApprover, DialogHost, Dialogs, Icon, Input, NoInput, Password,
-    Text,
-};
-pub use launch::{run, GuiError};
+pub use app::{run, GuiError};
+pub use dialog::{ask, confirm, MessageButtons, MessageDialogResult, MessageLevel};

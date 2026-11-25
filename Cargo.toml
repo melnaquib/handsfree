@@ -52,6 +52,9 @@ thiserror = "2"
 eframe = "0.37"
 egui_kittest = "0.37"
 
+# Native message dialogs
+rfd = "0.18"
+
 # Open files and URLs
 opener = "0.9"
 
@@ -68,8 +71,6 @@ lto = true          # Enable link-time optimization
 codegen-units = 1   # Better optimization
 strip = true        # Strip symbols for smaller binaries
 
-[workspace.lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(hf_tray)'] }
 
 [workspace.lints.clippy]
 unwrap_used = "deny"
