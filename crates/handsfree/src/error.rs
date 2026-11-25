@@ -21,7 +21,7 @@ pub enum StartError {
     },
     /// The settings file is unreadable or invalid.
     #[error("{0}")]
-    Settings(#[from] crate::settings::SettingsError),
+    Settings(#[from] hf_config::SettingsError),
     /// The MCP server failed to build or run.
     #[error("MCP server error: {0}")]
     Server(String),

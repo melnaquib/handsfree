@@ -21,7 +21,8 @@ impl AboutInfo {
     #[must_use]
     pub fn current() -> Self {
         Self {
-            name: env!("CARGO_PKG_NAME"),
+            // The product, not this crate: `hf-gui` shares the workspace version and licence.
+            name: "handsfree",
             version: env!("CARGO_PKG_VERSION"),
             license: env!("CARGO_PKG_LICENSE"),
             repository: env!("CARGO_PKG_REPOSITORY"),

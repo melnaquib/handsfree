@@ -23,17 +23,6 @@ pub trait GuiLauncher {
     fn start(&self) -> Result<GuiOutcome, GuiError>;
 }
 
-/// Logs that there is no GUI yet and returns.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct PlaceholderGui;
-
-impl GuiLauncher for PlaceholderGui {
-    fn start(&self) -> Result<GuiOutcome, GuiError> {
-        tracing::info!("GUI not implemented yet (placeholder)");
-        Ok(GuiOutcome::Detached)
-    }
-}
-
 /// Call the GUI hook once. A failure is a warning, not a stop (FR-005): it
 /// reports [`GuiOutcome::Detached`] so MCP keeps running.
 ///
@@ -46,6 +35,42 @@ pub fn start_gui(launcher: &dyn GuiLauncher) -> GuiOutcome {
             tracing::warn!(error = %err, "GUI did not start; MCP keeps running");
             GuiOutcome::Detached
         }
+    }
+}
+
+/// Opens the egui window from `hf-gui`.
+#[cfg(feature = "gui")]
+#[derive(Debug)]
+pub struct EguiGui {
+    settings: hf_config::Settings,
+    settings_path: std::path::PathBuf,
+    dialogs: std::sync::Mutex<Option<hf_gui::DialogHost>>,
+}
+
+#[cfg(feature = "gui")]
+impl EguiGui {
+    /// A window showing `settings`, saved to `settings_path`; it shows the dialogs of `dialogs`.
+    #[must_use]
+    pub fn new(
+        settings: hf_config::Settings,
+        settings_path: std::path::PathBuf,
+        dialogs: hf_gui::DialogHost,
+    ) -> Self {
+        Self {
+            settings,
+            settings_path,
+            dialogs: std::sync::Mutex::new(Some(dialogs)),
+        }
+    }
+}
+
+#[cfg(feature = "gui")]
+impl GuiLauncher for EguiGui {
+    fn start(&self) -> Result<GuiOutcome, GuiError> {
+        let dialogs = self.dialogs.lock().ok().and_then(|mut g| g.take());
+        hf_gui::run(self.settings.clone(), self.settings_path.clone(), dialogs)
+            .map_err(|e| GuiError(e.to_string()))?;
+        Ok(GuiOutcome::Closed)
     }
 }
 
@@ -84,11 +109,6 @@ mod tests {
         fn flush(&mut self) -> std::io::Result<()> {
             Ok(())
         }
-    }
-
-    #[test]
-    fn placeholder_starts_ok() {
-        assert_eq!(PlaceholderGui.start().unwrap(), GuiOutcome::Detached);
     }
 
     #[test]

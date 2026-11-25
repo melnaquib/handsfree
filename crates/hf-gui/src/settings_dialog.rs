@@ -1,8 +1,8 @@
 //! The Settings dialog: edits the [`Settings`] of hf-coy.2 and saves them.
 //! It only edits the settings file; it adds no way to act on the desktop.
 
-use crate::settings::{PermissionExpiry, Settings, SettingsError};
 use eframe::egui;
+use hf_config::{PermissionExpiry, Settings, SettingsError};
 use std::path::PathBuf;
 
 /// What the dialog wants the app to do after a frame.
