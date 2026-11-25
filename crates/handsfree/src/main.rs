@@ -4,7 +4,7 @@
 use handsfree::approval;
 use handsfree::egui_gui::EguiGui;
 use handsfree::logging::{self, RunId};
-use handsfree::settings::{settings_path, Settings};
+use hf_config::{settings_path, Settings};
 use handsfree::{parse_args, run, RunConfig, EXIT_FAILURE, EXIT_USAGE};
 use std::process::ExitCode;
 

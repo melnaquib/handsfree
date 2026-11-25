@@ -1,7 +1,7 @@
 //! The run configuration, built from [`Settings`].
 
 use crate::error::StartError;
-use crate::settings::Settings;
+use hf_config::Settings;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
 /// What a run does. Fed only by [`Settings`] (and tests).

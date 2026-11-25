@@ -3,7 +3,7 @@
 use crate::app::{HandsfreeApp, TrayView};
 use crate::approval::ApprovalInbox;
 use crate::gui::{GuiError, GuiLauncher, GuiOutcome};
-use crate::settings::Settings;
+use hf_config::Settings;
 use crate::tray::{tray_channel, TraySender};
 use std::path::PathBuf;
 use std::sync::Mutex;

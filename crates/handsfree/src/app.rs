@@ -6,7 +6,7 @@ use crate::approval::{self, ApprovalInbox};
 use crate::help::{default_search_dirs, open_help, Opener, SystemOpener};
 use crate::menu::{is_enabled, menu_items, MenuAction};
 use crate::run_control::{transition, PlaceholderControl, RunControl, RunState};
-use crate::settings::Settings;
+use hf_config::Settings;
 use crate::settings_dialog::{DialogEvent, SettingsDialog};
 use crate::tray::TrayReceiver;
 use eframe::egui;

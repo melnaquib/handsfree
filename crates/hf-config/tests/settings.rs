@@ -1,7 +1,7 @@
 //! Load and save with confy, on temp files only (never the user's real file).
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use handsfree::settings::{PermissionExpiry, Settings};
+use hf_config::{PermissionExpiry, Settings};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 
