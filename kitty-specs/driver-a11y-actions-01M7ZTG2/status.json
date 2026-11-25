@@ -1,16 +1,16 @@
 {
-  "event_count": 33,
-  "last_event_id": "01M89K21V7NR5QA5T7HCP069W7",
-  "materialized_at": "2026-11-25T14:51:49.991825+00:00",
+  "event_count": 34,
+  "last_event_id": "01M89K237JKEAGSF2J97BPB3EC",
+  "materialized_at": "2026-11-25T14:51:51.410651+00:00",
   "mission_number": "",
   "mission_slug": "driver-a11y-actions-01M7ZTG2",
   "mission_type": "software-dev",
   "summary": {
-    "approved": 2,
+    "approved": 1,
     "blocked": 0,
     "canceled": 0,
     "claimed": 0,
-    "done": 3,
+    "done": 4,
     "for_review": 0,
     "in_progress": 0,
     "in_review": 0,
@@ -111,14 +111,14 @@
       }
     },
     "WP04": {
-      "actor": "claude",
+      "actor": "merge",
       "agent": "claude",
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 0,
-      "lane": "approved",
-      "last_event_id": "01M7ZVTC0HTBF9K1SY0GAV3NWR",
-      "last_transition_at": "2026-11-21T20:12:31.121114+00:00",
+      "lane": "done",
+      "last_event_id": "01M89K237JKEAGSF2J97BPB3EC",
+      "last_transition_at": "2026-11-25T14:51:51.410651+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
         "Review passed: no shell (Command::new + args, leading dash and NUL refused), default policy asks, launcher absent by default, audit names program only, opener is an existing workspace dependency (workspace Cargo.toml unchanged); gate green. Out-of-map edits: acting.rs, lib.rs."
