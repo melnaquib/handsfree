@@ -101,3 +101,12 @@ Not yet: mouse, key and scroll (hf-vfj.4), MCP tools for actions (MCP Server epi
 - Each run (`start_run`) has its own run id (`<id>#<n>`) and its own plan grant. The provider and the id table are shared between runs, so a new listing makes the ids of every run stale.
 - An approval waits for the human at most `Policy::approval_timeout()` (default 120 seconds, `APPROVAL_TIMEOUT`), then counts as denied. The host sets it from its settings with `Policy::with_approval_timeout`.
 - `launch` and `open` are ordinary ops. With the default policy they ask; the request shows the program and each argument quoted and whole, and one too long to show (4096 characters) is refused. Allowing them in the policy runs whatever the program or its handler runs, with no shell and no PATH restriction.
+
+## Closing a window
+
+The act op `close_window` takes a window id and goes through the same path as every action (policy, approval naming the window, audit). It tries two methods:
+
+1. The window's own Close button: the first button named exactly `Close` in the window's subtree (tree order, so window chrome before content) is pressed through its accessibility action. This worked on GNOME Wayland for a text editor; Chrome exposes such a button too.
+2. If the window has no Close button, xa11y `Element::close()`. It works for X11 and Xwayland windows. On a native Wayland window it reports `Unsupported`, and the op fails with "this window has no Close button and the platform cannot close it with accessibility alone"; nothing else is tried.
+
+The result is always `dispatched` with `verified: unverifiable`: the app may ask to save, so the window can stay open. List the windows again to see. The button name is matched in English only. Window-manager protocols, key chords and killing a process are separate tickets.

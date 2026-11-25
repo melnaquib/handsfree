@@ -181,10 +181,11 @@ fn an_allowed_act_op_acts_and_reports_what_it_could_verify() {
 /// A target and arguments that pass validation for each act op, so the op reaches the approval
 /// step. A new act op without a case here fails the test below: it must be added, and so be
 /// proven to go through enforcement.
-fn act_case(op: &str, button: &str, field: &str) -> (Option<String>, Value) {
+fn act_case(op: &str, window: &str, button: &str, field: &str) -> (Option<String>, Value) {
     let msg = json!({ "message": "m" });
     match op {
         "focus" | "click" => (Some(button.into()), Value::Null),
+        "close_window" => (Some(window.into()), Value::Null),
         "invoke" => (Some(button.into()), json!({ "name": "press" })),
         "set_value" => (Some(field.into()), json!({ "value": "v" })),
         "type_text" => (Some(field.into()), json!({ "text": "t" })),
@@ -207,7 +208,7 @@ fn every_act_op_is_refused_when_nobody_grants_even_if_policy_allows() {
     let ops = d.drv.driver_caps().act_ops;
     assert!(!ops.is_empty());
     for op in &ops {
-        let (target, args) = act_case(op, &button, &field);
+        let (target, args) = act_case(op, &win, &button, &field);
         let e = call(&d, op, target.as_deref(), args).unwrap_err();
         assert_eq!(failed_with(e), ActionError::NeedsApproval, "{op}");
     }
@@ -220,7 +221,7 @@ fn every_act_op_is_refused_when_nobody_grants_even_if_policy_allows() {
     let button = node_id(&d, &win, r#"button[name="Back"]"#);
     let field = node_id(&d, &win, r#"text_field[name="Search"]"#);
     for op in ["approve", "handoff", "checkpoint"] {
-        let (target, args) = act_case(op, &button, &field);
+        let (target, args) = act_case(op, &win, &button, &field);
         let e = call(&d, op, target.as_deref(), args).unwrap_err();
         assert_eq!(failed_with(e), ActionError::NeedsApproval, "{op}");
     }

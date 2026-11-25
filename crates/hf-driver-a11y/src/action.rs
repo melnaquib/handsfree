@@ -8,6 +8,8 @@ use crate::id::{NodeId, WindowId};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum ActionKind {
     Focus,
+    /// Close a window.
+    CloseWindow,
     Invoke,
     SetValue,
     Click,
@@ -21,8 +23,9 @@ pub enum ActionKind {
 
 impl ActionKind {
     /// Every kind, in a fixed order.
-    pub const ALL: [ActionKind; 10] = [
+    pub const ALL: [ActionKind; 11] = [
         ActionKind::Focus,
+        ActionKind::CloseWindow,
         ActionKind::Invoke,
         ActionKind::SetValue,
         ActionKind::Click,
@@ -38,6 +41,7 @@ impl ActionKind {
     pub fn name(self) -> &'static str {
         match self {
             ActionKind::Focus => "focus",
+            ActionKind::CloseWindow => "close_window",
             ActionKind::Invoke => "invoke",
             ActionKind::SetValue => "set_value",
             ActionKind::Click => "click",
@@ -65,6 +69,10 @@ pub enum Action {
     Focus {
         target: FocusTarget,
         expect_window: Option<WindowId>,
+    },
+    /// Close one window: press its Close button, else ask the platform to close it.
+    CloseWindow {
+        window: WindowId,
     },
     Invoke {
         node: NodeId,
@@ -108,6 +116,7 @@ impl Action {
     pub fn kind(&self) -> ActionKind {
         match self {
             Action::Focus { .. } => ActionKind::Focus,
+            Action::CloseWindow { .. } => ActionKind::CloseWindow,
             Action::Invoke { .. } => ActionKind::Invoke,
             Action::SetValue { .. } => ActionKind::SetValue,
             Action::Click { .. } => ActionKind::Click,

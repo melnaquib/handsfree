@@ -33,6 +33,7 @@ fn build_ops() -> Result<OpSet<A11yDriver>, BuildError> {
     op_act!(
         set,
         focus,
+        close_window,
         invoke,
         click,
         set_value,
@@ -261,6 +262,14 @@ pub fn focus(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
     )
 }
 
+/// Target: a window id. Closes the window: presses its Close button, else asks the platform.
+/// The app may ask to save, so the result never says the window is gone.
+pub fn close_window(target: Option<&str>, _args: Value, ctx: Option<&Ctx>) -> OpResult {
+    let ctx = need(ctx)?;
+    let window: WindowId = require_target(target)?;
+    run(ctx, Action::CloseWindow { window })
+}
+
 /// Target: a node id. Args: `name` (the accessibility action), `expect_window`.
 pub fn invoke(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
     let ctx = need(ctx)?;
@@ -379,6 +388,7 @@ mod tests {
                 "approve",
                 "checkpoint",
                 "click",
+                "close_window",
                 "focus",
                 "handoff",
                 "invoke",

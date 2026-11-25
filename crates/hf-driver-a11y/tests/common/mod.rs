@@ -21,7 +21,15 @@ struct State {
     password_names: HashSet<String>,
     vanish_after_write: bool,
     gone: HashSet<u64>,
+    /// Name of the window that gets a synthetic Close button.
+    close_button_in: Option<String>,
+    close_presses: usize,
+    close_unsupported: bool,
+    close_parent: Option<ElementData>,
 }
+
+/// Handle of the synthetic Close button; far above any handle the mock hands out.
+const CLOSE_BUTTON: u64 = 9000;
 
 pub struct Overlay {
     inner: Arc<MockProvider>,
@@ -52,6 +60,17 @@ impl Overlay {
         self.lock().vanish_after_write = on;
     }
 
+    /// The window with this name gets a child button named `Close` with a `press` action. The
+    /// mock tree has none; this lets the close-window path be tested. Presses show in `calls()`.
+    pub fn add_close_button(&self, window_name: &str) {
+        self.lock().close_button_in = Some(window_name.to_string());
+    }
+
+    /// Closing a window fails as unsupported, as on a native Wayland window.
+    pub fn close_unsupported(&self, on: bool) {
+        self.lock().close_unsupported = on;
+    }
+
     /// Reads report the node with this name as a password field.
     pub fn mark_password(&self, name: &str) {
         self.lock().password_names.insert(name.to_string());
@@ -59,10 +78,13 @@ impl Overlay {
 
     /// Every call the mock recorded, as `action` or `action:argument`, with the node handle.
     pub fn calls(&self) -> Vec<(u64, String)> {
+        let presses = self.lock().close_presses;
+        let own = (0..presses).map(|_| (CLOSE_BUTTON, "press".to_string()));
         self.inner
             .actions()
             .into_iter()
             .map(|(h, a, arg)| (h, arg.map_or(a.clone(), |x| format!("{a}:{x}"))))
+            .chain(own)
             .collect()
     }
 
@@ -111,12 +133,27 @@ macro_rules! forward {
 
 impl Provider for Overlay {
     fn get_children(&self, element: Option<&ElementData>) -> Result<Vec<ElementData>> {
-        self.inner.get_children(element).map(|v| self.patch_all(v))
+        let mut found = self
+            .inner
+            .get_children(element)
+            .map(|v| self.patch_all(v))?;
+        let owner = self.lock().close_button_in.clone();
+        if let (Some(el), Some(name)) = (element, owner) {
+            if el.name.as_deref() == Some(name.as_str()) && el.role == xa11y::Role::Window {
+                self.lock().close_parent = Some(el.clone());
+                found.push(close_button_data());
+            }
+        }
+        Ok(found)
     }
     fn app_windows(&self, app: &ElementData) -> Result<Vec<ElementData>> {
         self.inner.app_windows(app).map(|v| self.patch_all(v))
     }
     fn get_parent(&self, element: &ElementData) -> Result<Option<ElementData>> {
+        if element.handle == CLOSE_BUTTON {
+            let parent = self.lock().close_parent.clone();
+            return Ok(parent.map(|p| self.patch(p)));
+        }
         self.inner
             .get_parent(element)
             .map(|p| p.map(|d| self.patch(d)))
@@ -143,6 +180,9 @@ impl Provider for Overlay {
         self.inner.identity(el)
     }
     fn revalidate(&self, el: &ElementData) -> Result<()> {
+        if el.handle == CLOSE_BUTTON {
+            return Ok(());
+        }
         self.inner.revalidate(el)
     }
     fn subscribe(&self, el: &ElementData) -> Result<Subscription> {
@@ -194,8 +234,24 @@ impl Provider for Overlay {
         Ok(())
     }
 
+    fn close(&self, el: &ElementData) -> Result<()> {
+        if self.lock().close_unsupported {
+            return Err(xa11y::Error::Unsupported {
+                feature: "native window management".into(),
+            });
+        }
+        self.inner.close(el)
+    }
+
+    fn press(&self, el: &ElementData) -> Result<()> {
+        if el.handle == CLOSE_BUTTON {
+            self.lock().close_presses += 1;
+            return Ok(());
+        }
+        self.inner.press(el)
+    }
+
     forward! {
-        press() -> Result<()>;
         blur() -> Result<()>;
         toggle() -> Result<()>;
         select() -> Result<()>;
@@ -212,8 +268,17 @@ impl Provider for Overlay {
         maximize() -> Result<()>;
         enter_fullscreen() -> Result<()>;
         restore() -> Result<()>;
-        close() -> Result<()>;
         move_to(x: i32, y: i32) -> Result<()>;
         resize_to(w: u32, h: u32) -> Result<()>;
     }
+}
+
+fn close_button_data() -> ElementData {
+    let mut d = ElementData::for_role(xa11y::Role::Button);
+    d.handle = CLOSE_BUTTON;
+    d.name = Some("Close".into());
+    d.actions = vec!["press".into()];
+    d.states.enabled = true;
+    d.states.visible = true;
+    d
 }

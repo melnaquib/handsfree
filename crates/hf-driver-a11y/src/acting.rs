@@ -261,6 +261,13 @@ impl A11yDriver {
                     FocusTarget::Node(n) => self.node_el(n, expect_window)?,
                 });
             }
+            Action::CloseWindow { window } => {
+                let el = self.window_el(window)?;
+                if el.data().role != xa11y::Role::Window {
+                    return Err(ActionError::Refused(format!("{window} is not a window")));
+                }
+                plan.element = Some(el);
+            }
             Action::Invoke {
                 node,
                 expect_window,
@@ -383,6 +390,7 @@ impl A11yDriver {
             Action::Focus { target: t, .. } => {
                 focus(target()?, matches!(t, FocusTarget::Window(_)))
             }
+            Action::CloseWindow { .. } => close_window(self.provider(), target()?),
             Action::Invoke { name, .. } => {
                 do_action(target()?, name)?;
                 Ok(ActionResult::dispatched(Verified::Unverifiable)
@@ -476,6 +484,53 @@ fn focus(el: &Element, window: bool) -> Result<ActionResult, ActionError> {
     }))
 }
 
+/// Closes a window: presses its Close button if the tree has one, else asks xa11y to close it
+/// (which only works for X11 windows). The window may stay open (a save prompt), so the result
+/// is never "verified".
+fn close_window(
+    provider: &Arc<dyn Provider>,
+    window: &Element,
+) -> Result<ActionResult, ActionError> {
+    if let Some(button) = close_button(provider, window)? {
+        let name = CLICK_ACTIONS
+            .iter()
+            .find(|a| button.data().actions.iter().any(|x| x == *a))
+            .ok_or(ActionError::Unsupported(
+                "the Close button has no accessible action",
+            ))?;
+        do_action(&button, name)?;
+        return Ok(ActionResult::dispatched(Verified::Unverifiable).with_reason(
+            "pressed the window's Close button; the app may ask to save and the window may stay open",
+        ));
+    }
+    match window.close() {
+        Ok(()) => Ok(ActionResult::dispatched(Verified::Unverifiable).with_reason(
+            "asked the platform to close the window; the app may ask to save and the window may stay open",
+        )),
+        Err(xa11y::Error::Unsupported { .. }) => Err(ActionError::Unsupported(
+            "this window has no Close button and the platform cannot close it with accessibility alone",
+        )),
+        Err(e) => Err(ActionError::from(e)),
+    }
+}
+
+/// The window's Close button: the first button named `Close` in the window's subtree, in tree
+/// order (window chrome comes before content). The search is rooted at the window, so a match is
+/// always inside it; parent links are not used because real providers do not always return a
+/// chain that ends at the window.
+fn close_button(
+    provider: &Arc<dyn Provider>,
+    window: &Element,
+) -> Result<Option<Element>, ActionError> {
+    let found = Locator::new(
+        Arc::clone(provider),
+        Some(window.data().clone()),
+        r#"button[name="Close"]"#,
+    )
+    .elements()?;
+    Ok(found.into_iter().next())
+}
+
 /// One accessibility action by name; the common ones have their own xa11y call.
 fn do_action(el: &Element, name: &str) -> Result<(), ActionError> {
     match name {
@@ -528,6 +583,7 @@ fn target_of(action: &Action) -> Option<String> {
             FocusTarget::Window(w) => w.to_string(),
             FocusTarget::Node(n) => n.to_string(),
         }),
+        Action::CloseWindow { window } => Some(window.to_string()),
         Action::Invoke { node, .. }
         | Action::SetValue { node, .. }
         | Action::Click { node, .. } => Some(node.to_string()),
@@ -554,6 +610,7 @@ fn describe(action: &Action, plan: &Plan) -> String {
         .map_or_else(String::new, |el| format!(" on {}", label(el)));
     match action {
         Action::Focus { .. } => format!("Focus{on}"),
+        Action::CloseWindow { .. } => format!("Close window{}", on.trim_start_matches(" on")),
         Action::Invoke { name, .. } => format!("Invoke the {name:?} action{on}"),
         Action::SetValue { .. } => format!("Set a value{on}{pw}"),
         Action::Click { .. } => format!("Click{on}"),

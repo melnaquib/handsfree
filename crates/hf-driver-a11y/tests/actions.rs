@@ -525,3 +525,65 @@ fn the_approval_names_the_element_it_acts_on() {
     let asked = approver.asked();
     assert!(asked[0].message.contains("Back"), "{:?}", asked[0]);
 }
+
+fn close(window: &WindowId) -> Action {
+    Action::CloseWindow {
+        window: window.clone(),
+    }
+}
+
+#[test]
+fn close_window_presses_the_windows_close_button() {
+    let d = desk(allow_all(), Box::new(NoApprover));
+    d.prov.add_close_button("Second Window");
+    let r = d.drv.execute(close(&d.win2)).unwrap();
+    assert!(r.dispatched);
+    assert_eq!(r.verified, Verified::Unverifiable);
+    assert!(r.reason.unwrap().contains("Close button"));
+    assert_eq!(d.prov.calls(), [(9000, "press".to_string())]);
+}
+
+#[test]
+fn close_window_without_a_close_button_asks_the_platform() {
+    let d = desk(allow_all(), Box::new(NoApprover));
+    let r = d.drv.execute(close(&d.win)).unwrap();
+    assert!(r.dispatched);
+    assert_eq!(r.verified, Verified::Unverifiable);
+    assert!(r.reason.unwrap().contains("asked the platform"));
+    assert!(d.prov.calls().iter().any(|(_, a)| a == "close"));
+}
+
+#[test]
+fn close_window_that_the_platform_cannot_close_says_so() {
+    let d = desk(allow_all(), Box::new(NoApprover));
+    d.prov.close_unsupported(true);
+    let e = d.drv.execute(close(&d.win2)).unwrap_err();
+    assert!(matches!(e, ActionError::Unsupported(_)), "{e:?}");
+}
+
+#[test]
+fn close_window_asks_by_default_and_names_the_window() {
+    let approver = Arc::new(ScriptedApprover::new([Answer::Deny]));
+    let d = desk(
+        Policy::default(),
+        Box::new(SharedApprover(Arc::clone(&approver))),
+    );
+    let e = d.drv.execute(close(&d.win)).unwrap_err();
+    assert_eq!(e, ActionError::NeedsApproval);
+    assert!(d.prov.calls().is_empty());
+    let asked = approver.asked();
+    assert!(asked[0].message.contains("Main Window"), "{:?}", asked[0]);
+    let recs = d.audit.records();
+    assert_eq!(recs.len(), 1);
+    assert_eq!(recs[0].kind, ActionKind::CloseWindow);
+    assert_eq!(recs[0].target.as_deref(), Some(d.win.to_string().as_str()));
+}
+
+#[test]
+fn close_window_refuses_an_id_that_is_not_a_window() {
+    let d = desk(allow_all(), Box::new(NoApprover));
+    let not_a_window = WindowId::new(d.button.generation, d.button.handle.clone());
+    let e = d.drv.execute(close(&not_a_window)).unwrap_err();
+    assert!(matches!(e, ActionError::Refused(_)), "{e:?}");
+    assert!(d.prov.calls().is_empty());
+}
