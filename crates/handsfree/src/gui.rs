@@ -67,7 +67,12 @@ impl EguiGui {
 #[cfg(feature = "gui")]
 impl GuiLauncher for EguiGui {
     fn start(&self) -> Result<GuiOutcome, GuiError> {
-        let dialogs = self.dialogs.lock().ok().and_then(|mut g| g.take());
+        let dialogs = self
+            .dialogs
+            .lock()
+            .ok()
+            .and_then(|mut g| g.take())
+            .ok_or_else(|| GuiError("the GUI was already started".into()))?;
         hf_gui::run(self.settings.clone(), self.settings_path.clone(), dialogs)
             .map_err(|e| GuiError(e.to_string()))?;
         Ok(GuiOutcome::Closed)

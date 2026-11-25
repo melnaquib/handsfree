@@ -8,12 +8,8 @@ pub mod app;
 pub mod dialog;
 pub mod help;
 pub mod launch;
-pub mod menu;
-pub mod run_control;
 pub mod settings_dialog;
-pub mod tray;
-#[cfg(hf_tray)]
-pub mod tray_backend;
+pub mod systray;
 
 pub use dialog::{
     channel, Answer, Button, DialogApprover, DialogHost, Dialogs, Icon, Input, NoInput, Password,

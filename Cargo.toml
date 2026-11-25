@@ -68,8 +68,6 @@ lto = true          # Enable link-time optimization
 codegen-units = 1   # Better optimization
 strip = true        # Strip symbols for smaller binaries
 
-[workspace.lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(hf_tray)'] }
 
 [workspace.lints.clippy]
 unwrap_used = "deny"
