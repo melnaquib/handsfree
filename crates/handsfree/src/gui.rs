@@ -44,16 +44,22 @@ pub fn start_gui(launcher: &dyn GuiLauncher) -> GuiOutcome {
 pub struct EguiGui {
     settings: hf_config::Settings,
     settings_path: std::path::PathBuf,
+    dialogs: std::sync::Mutex<Option<hf_gui::DialogHost>>,
 }
 
 #[cfg(feature = "gui")]
 impl EguiGui {
-    /// An app showing `settings`, saved to `settings_path`.
+    /// A window showing `settings`, saved to `settings_path`; it shows the dialogs of `dialogs`.
     #[must_use]
-    pub fn new(settings: hf_config::Settings, settings_path: std::path::PathBuf) -> Self {
+    pub fn new(
+        settings: hf_config::Settings,
+        settings_path: std::path::PathBuf,
+        dialogs: hf_gui::DialogHost,
+    ) -> Self {
         Self {
             settings,
             settings_path,
+            dialogs: std::sync::Mutex::new(Some(dialogs)),
         }
     }
 }
@@ -61,7 +67,13 @@ impl EguiGui {
 #[cfg(feature = "gui")]
 impl GuiLauncher for EguiGui {
     fn start(&self) -> Result<GuiOutcome, GuiError> {
-        hf_gui::run(self.settings.clone(), self.settings_path.clone())
+        let dialogs = self
+            .dialogs
+            .lock()
+            .ok()
+            .and_then(|mut g| g.take())
+            .ok_or_else(|| GuiError("the GUI was already started".into()))?;
+        hf_gui::run(self.settings.clone(), self.settings_path.clone(), dialogs)
             .map_err(|e| GuiError(e.to_string()))?;
         Ok(GuiOutcome::Closed)
     }

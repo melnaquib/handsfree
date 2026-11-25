@@ -41,7 +41,10 @@ fn launcher(
     settings: Settings,
     path: std::path::PathBuf,
 ) -> Option<Box<dyn handsfree::GuiLauncher>> {
-    Some(Box::new(handsfree::EguiGui::new(settings, path)))
+    // The `Dialogs` handle goes to the run engine once it exists; only the window holds the
+    // host, so only the human can answer.
+    let (_dialogs, host) = hf_gui::channel();
+    Some(Box::new(handsfree::EguiGui::new(settings, path, host)))
 }
 
 #[cfg(not(feature = "gui"))]

@@ -1,8 +1,9 @@
 //! The egui application. It has no main window of its own: the viewport stays hidden and is shown
-//! only while one of its windows is open. What the tray menu chooses is applied here. It only controls
+//! only while a dialog is open. What the tray menu chooses is applied here. It only controls
 //! handsfree itself; it adds no way to act on the desktop.
 
 use crate::about::{self, AboutInfo};
+use crate::dialog::DialogHost;
 use crate::help::{default_search_dirs, open_help, SystemOpener};
 use crate::settings_dialog::{DialogEvent, SettingsDialog};
 use crate::systray::{self, Handler};
@@ -26,11 +27,15 @@ struct Requests {
     help: AtomicBool,
 }
 
-/// Open the handsfree tray and block until Quit.
+/// Open the handsfree tray and block until Quit. `dialogs` are shown when asked for.
 ///
 /// # Errors
 /// The window could not be created, for example there is no display.
-pub fn run(settings: Settings, settings_path: PathBuf) -> Result<(), GuiError> {
+pub fn run(
+    settings: Settings,
+    settings_path: PathBuf,
+    dialogs: DialogHost,
+) -> Result<(), GuiError> {
     eframe::run_native(
         "handsfree",
         eframe::NativeOptions {
@@ -42,7 +47,13 @@ pub fn run(settings: Settings, settings_path: PathBuf) -> Result<(), GuiError> {
             let tray = systray::start(menu(&requests, &cc.egui_ctx))
                 .map_err(|err| tracing::warn!("{err}; there is no menu"))
                 .ok();
-            Ok(Box::new(App::new(settings, settings_path, requests, tray)))
+            Ok(Box::new(App::new(
+                settings,
+                settings_path,
+                requests,
+                dialogs,
+                tray,
+            )))
         }),
     )
     .map_err(|e| GuiError(e.to_string()))
@@ -76,6 +87,7 @@ struct App {
     about_open: bool,
     status: Option<String>,
     requests: Arc<Requests>,
+    dialogs: DialogHost,
     visible: bool,
     /// Kept so the tray icon stays until the app closes.
     _tray: Option<TrayIcon>,
@@ -86,6 +98,7 @@ impl App {
         settings: Settings,
         settings_path: PathBuf,
         requests: Arc<Requests>,
+        dialogs: DialogHost,
         tray: Option<TrayIcon>,
     ) -> Self {
         Self {
@@ -95,6 +108,7 @@ impl App {
             about_open: false,
             status: None,
             requests,
+            dialogs,
             visible: false,
             _tray: tray,
         }
@@ -122,11 +136,15 @@ impl App {
         }
     }
 
-    fn anything_open(&self) -> bool {
-        self.about_open || self.settings_dialog.is_some() || self.status.is_some()
+    fn anything_open(&mut self) -> bool {
+        self.about_open
+            || self.settings_dialog.is_some()
+            || self.status.is_some()
+            || self.dialogs.pending() > 0
     }
 
     fn windows(&mut self, ctx: &egui::Context) {
+        self.dialogs.show(ctx);
         if let Some(status) = &self.status {
             let mut open = true;
             egui::Window::new("Help")
