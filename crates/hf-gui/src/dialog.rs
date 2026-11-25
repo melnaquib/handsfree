@@ -104,32 +104,62 @@ impl Input for NoInput {
     fn value(&self) {}
 }
 
-/// A single-line text field.
+/// A labelled single-line text field.
 #[derive(Debug, Clone, Default)]
-pub struct Text(pub String);
+pub struct Text {
+    label: String,
+    value: String,
+}
+
+impl Text {
+    /// A field called `label` that starts out holding `initial`.
+    #[must_use]
+    pub fn new(label: &str, initial: &str) -> Self {
+        Self {
+            label: label.into(),
+            value: initial.into(),
+        }
+    }
+}
 
 impl Input for Text {
     type Value = String;
     fn ui(&mut self, ui: &mut egui::Ui) {
-        ui.text_edit_singleline(&mut self.0);
+        labelled_edit(ui, &self.label, &mut self.value, false);
     }
     fn value(&self) -> String {
-        self.0.clone()
+        self.value.clone()
     }
 }
 
-/// A single-line text field that hides what is typed.
+/// A labelled single-line text field that hides what is typed.
 #[derive(Debug, Clone, Default)]
-pub struct Password(pub String);
+pub struct Password(Text);
+
+impl Password {
+    /// A field called `label`; it starts empty.
+    #[must_use]
+    pub fn new(label: &str) -> Self {
+        Self(Text::new(label, ""))
+    }
+}
 
 impl Input for Password {
     type Value = String;
     fn ui(&mut self, ui: &mut egui::Ui) {
-        ui.add(egui::TextEdit::singleline(&mut self.0).password(true));
+        labelled_edit(ui, &self.0.label, &mut self.0.value, true);
     }
     fn value(&self) -> String {
-        self.0.clone()
+        self.0.value.clone()
     }
+}
+
+fn labelled_edit(ui: &mut egui::Ui, label: &str, value: &mut String, password: bool) {
+    ui.horizontal(|ui| {
+        let label = ui.label(label);
+        ui.add(egui::TextEdit::singleline(value).password(password))
+            .labelled_by(label.id);
+    });
 }
 
 /// An [`Input`] with its value type erased, so requests of any type share one queue.
@@ -443,7 +473,7 @@ mod tests {
                 "Name",
                 "Name the macro",
                 Icon::Question,
-                Text("hello".into()),
+                Text::new("Name", "hello"),
                 &[Button::OK, Button::CANCEL],
                 "ok",
                 LONG,
