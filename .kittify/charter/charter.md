@@ -29,6 +29,11 @@ and this file disagree, the doc wins and this file gets fixed.
 - `make quality-gate` (fmt, clippy `-D warnings`, full tests) passes before
   review and merge. UI-automation tests are excluded from it: they drive the
   real desktop and run only on the remote test machine.
+- Done means run: a GUI or tray change is finished only after it was started
+  on a real desktop and the result was seen. Nothing the user needs sits behind
+  a `cfg` the quality gate does not build.
+- Library first: start from the library's own example, do not wrap its types;
+  see `docs/tech-stack/gui.md`.
 - No `unwrap`/`expect` in non-test code, enforced by clippy.
 - The stack is whatever `docs/tech-stack/README.md` says. A new crate or
   dependency needs the owner: tell them, give a 2–4 option comparison

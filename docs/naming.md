@@ -11,3 +11,7 @@ Status: draft.
 ## Rules
 - The internal crate name `handeye` appears only in coding contexts (code, `Cargo.toml`, commands). Docs and user-facing text say "handsfree".
 - New crates and dependencies need the owner's approval ([CONTRIBUTING](../CONTRIBUTING.md) rule 8).
+
+## Brand
+- `brand/brand.toml` and the images in `brand/` are the only source of the app name, tagline, links and icon. Code reads them through the `hf-brand` crate (`BRAND`, `ICON_PNG`); it never copies a name, link or icon.
+- The app name and licence come from Cargo (`CARGO_PKG_*`), not from the brand file.

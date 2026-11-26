@@ -6,10 +6,10 @@ User Help.
 
 Start it with `cargo run -p handsfree` (or the `handsfree` executable). There are no command-line options; behaviour comes from the settings file.
 
-- **What starts:** MCP over stdio (on the terminal that launched it), MCP over HTTP at `http://127.0.0.1:54321/`, and the handsfree window (menu `handsfree`, item Quit). With no display, or `gui.enabled = false`, there is no window and MCP runs alone.
+- **What starts:** MCP over stdio (on the terminal that launched it), MCP over HTTP at `http://127.0.0.1:54321/`, and the handsfree tray icon. With no display, or `gui.enabled = false`, there is no tray and MCP runs alone.
 - **Local only:** HTTP accepts connections from this computer only.
 - **Logs:** on standard error, each line with a run id. Standard output carries MCP messages only.
-- **Stopping:** choose Quit or close the window, close stdin, or press Ctrl+C / send SIGTERM. Everything stops and the process exits with code 0. Keep stdin open until a reply arrives; closing it right after a request can drop the reply.
+- **Stopping:** choose Quit in the tray menu, close stdin, or press Ctrl+C / send SIGTERM. Everything stops and the process exits with code 0. Keep stdin open until a reply arrives; closing it right after a request can drop the reply.
 - **Failures:** a busy port exits with code 1 and names the address; any command-line argument exits with code 2 and names it.
 
 ## Settings
@@ -23,14 +23,14 @@ handsfree reads a TOML settings file (saved and loaded with confy). Location: `h
 | `screenshots` | `enabled` (true); `folder` (config dir `recordings`); `interval_secs` (5) |
 | `permissions` | `expire` (`never`, `each_session`, `instantly`, `after_time`; default `never`); `expire_after` (seconds, needed for `after_time`) |
 | `run` | `remember_permissions_across_sessions` (false); `pause_on_user_activity` (true); `default_op_delay_ms` (100) |
-| `gui` | `enabled` (true): open the handsfree window. Set it to false on a server without a display. |
+| `gui` | `enabled` (true): show the tray icon. Set it to false on a server without a display. |
 | `llm`, `jev` | `enabled`, `endpoint`, `model`, `api_key_env` (the NAME of an environment variable holding the key, never the key) |
 
-When an operation needs your decision, an Approval needed dialog shows what is asked with Approve and Deny. Only you can approve, nothing else can answer it, and anything unanswered is denied (closing handsfree denies pending requests). The menu has Record, Pause and Stop (they drive the upcoming run engine; Pause and Stop are disabled until recording), Help (opens this documentation) and About handsfree (name, version, licence, project link). You can also edit every setting from the window: menu `handsfree` > Settings…, then Save. Changes apply the next time handsfree starts. Only the `mcp` and `gui` groups change behaviour today; the others are stored for upcoming features.
+The tray menu has Settings…, About handsfree (name, version, licence, project link), Help (opens this documentation in your browser) and Quit. Settings edits every setting; choose Save. Changes apply the next time handsfree starts. Only the `mcp` and `gui` groups change behaviour today; the others are stored for upcoming features. Record, Pause, Stop and the approval dialog are not available yet.
 
 ## Known limits
 
-- **System tray:** the tray icon is optional and built only on request: `RUSTFLAGS="--cfg hf_tray" cargo build -p handsfree`. It shows the same menu as the window (Record, Pause, Stop, Settings, About, Help, Quit); items that do not fit the run state are greyed out. It uses the StatusNotifierItem D-Bus interface, so it needs no GTK libraries. GNOME shows it only with an AppIndicator/StatusNotifier extension (on Ubuntu: `ubuntu-appindicators`, enabled by default). If the tray cannot start, handsfree logs one warning and works with its window only. Closing the window quits handsfree.
+- **System tray:** the tray shows the handsfree icon and the menu above. On GNOME it needs an AppIndicator extension (on Ubuntu: `ubuntu-appindicators`, enabled by default). If the tray cannot start, handsfree logs one warning and keeps running without it.
 
 ## Reading the desktop (accessibility driver)
 
