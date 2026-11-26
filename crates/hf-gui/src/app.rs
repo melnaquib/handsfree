@@ -104,9 +104,16 @@ impl App {
 
 /// Show `content` in a window of its own; returns whether the user closed it.
 fn window(ctx: &egui::Context, title: &str, mut content: impl FnMut(&mut egui::Ui)) -> bool {
-    let builder = egui::ViewportBuilder::default()
+    let mut builder = egui::ViewportBuilder::default()
         .with_title(title)
         .with_inner_size([380.0, 320.0]);
+    if let Ok((rgba, width, height)) = systray::icon_rgba() {
+        builder = builder.with_icon(egui::IconData {
+            rgba,
+            width,
+            height,
+        });
+    }
     ctx.show_viewport_immediate(egui::ViewportId::from_hash_of(title), builder, |ui, _| {
         content(ui);
         ui.ctx().input(|i| i.viewport().close_requested())

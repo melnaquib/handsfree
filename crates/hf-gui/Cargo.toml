@@ -13,6 +13,7 @@ eframe = { workspace = true }
 hf-brand = { path = "../hf-brand" }
 hf-config = { path = "../hf-config" }
 opener = { workspace = true }
+png = "0.18"
 rfd = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }

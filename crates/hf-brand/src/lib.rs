@@ -23,13 +23,20 @@ pub static BRAND: LazyLock<Brand> = LazyLock::new(|| {
     .unwrap_or_default()
 });
 
+/// The app icon: a 64x64 RGBA PNG.
+pub const ICON_PNG: &[u8] = include_bytes!(concat!(
+    env!("WORKSPACE_ROOT"),
+    "/brand/png/handsfree_square_64.png"
+));
+
 #[cfg(test)]
 mod tests {
-    use super::BRAND;
+    use super::{BRAND, ICON_PNG};
 
     #[test]
     fn the_embedded_brand_file_parses() {
         assert!(!BRAND.app_name.is_empty() && !BRAND.tagline.is_empty());
+        assert!(ICON_PNG.starts_with(b"\x89PNG"));
         assert!(BRAND.repository.starts_with("https://") && BRAND.help.starts_with("https://"));
     }
 }

@@ -1,12 +1,12 @@
 //! The system tray: sets up the menu and connects each entry to a plain function. It has no
-//! tests: it needs a desktop with a tray host.
+//! tests of the tray itself: it needs a desktop with a tray host.
 //!
 //! As in the `tray-icon` egui example: on Linux eframe (winit) does not use GTK but the tray needs
 //! it, so the tray lives on its own thread that runs the GTK main loop; elsewhere it is created
 //! on the thread that runs eframe.
 
 use eframe::egui;
-use hf_brand::BRAND;
+use hf_brand::{BRAND, ICON_PNG};
 use std::sync::mpsc::Sender;
 use thiserror::Error;
 use tray_icon::menu::{Menu, MenuEvent, MenuItem};
@@ -60,21 +60,21 @@ fn menu(actions: &Sender<Action>, ctx: &egui::Context) -> Vec<(&'static str, Han
 #[error("system tray: {0}")]
 pub struct TrayError(String);
 
-/// A 16x16 filled circle, generated so no image file or decoder is needed.
+/// The brand icon as RGBA pixels with its width and height.
+pub fn icon_rgba() -> Result<(Vec<u8>, u32, u32), TrayError> {
+    let fail = |e: png::DecodingError| TrayError(format!("icon: {e}"));
+    let mut reader = png::Decoder::new(std::io::Cursor::new(ICON_PNG))
+        .read_info()
+        .map_err(fail)?;
+    let mut pixels = vec![0; reader.output_buffer_size().unwrap_or_default()];
+    let info = reader.next_frame(&mut pixels).map_err(fail)?;
+    pixels.truncate(info.buffer_size());
+    Ok((pixels, info.width, info.height))
+}
+
 fn icon() -> Result<Icon, TrayError> {
-    const SIZE: u32 = 16;
-    let mut rgba = Vec::with_capacity((SIZE * SIZE * 4) as usize);
-    for y in 0..SIZE {
-        for x in 0..SIZE {
-            let (dx, dy) = (x as f32 - 7.5, y as f32 - 7.5);
-            rgba.extend_from_slice(if dx * dx + dy * dy <= 49.0 {
-                &[0x2d, 0x7d, 0xd2, 0xff]
-            } else {
-                &[0, 0, 0, 0]
-            });
-        }
-    }
-    Icon::from_rgba(rgba, SIZE, SIZE).map_err(|e| TrayError(e.to_string()))
+    let (rgba, width, height) = icon_rgba()?;
+    Icon::from_rgba(rgba, width, height).map_err(|e| TrayError(e.to_string()))
 }
 
 /// Build the tray with one entry per `(label, handler)` and route clicks to the handlers. The
@@ -139,4 +139,14 @@ pub fn start(actions: &Sender<Action>, ctx: &egui::Context) -> Result<Tray, Tray
     Ok(Tray {
         _icon: build(menu(actions, ctx))?,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_brand_icon_decodes_to_rgba() {
+        let (rgba, width, height) = super::icon_rgba().unwrap();
+        assert_eq!((width, height), (64, 64));
+        assert_eq!(rgba.len(), 64 * 64 * 4);
+    }
 }
