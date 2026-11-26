@@ -6,12 +6,12 @@ use hf_config::{PermissionExpiry, Settings, SettingsError};
 use std::path::PathBuf;
 
 /// What the dialog wants the app to do after a frame.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DialogEvent {
     /// Keep the dialog open.
     None,
     /// Settings were validated and written; close the dialog.
-    Saved(Box<Settings>),
+    Saved,
     /// Close without saving.
     Cancelled,
 }
@@ -19,6 +19,8 @@ pub enum DialogEvent {
 /// Edit state for the dialog.
 #[derive(Debug)]
 pub struct SettingsDialog {
+    /// What is on disk: Reset goes back to it.
+    saved: Settings,
     draft: Settings,
     logs_folder: String,
     shots_folder: String,
@@ -40,6 +42,7 @@ impl SettingsDialog {
     #[must_use]
     pub fn new(current: &Settings, path: PathBuf) -> Self {
         Self {
+            saved: current.clone(),
             logs_folder: current.logs.folder.to_string_lossy().into_owned(),
             shots_folder: current.screenshots.folder.to_string_lossy().into_owned(),
             draft: current.clone(),
@@ -55,19 +58,25 @@ impl SettingsDialog {
         self.error.as_deref()
     }
 
+    /// Throw away the edits and show what is saved.
+    pub fn reset(&mut self) {
+        *self = Self::new(&self.saved.clone(), self.path.clone());
+    }
+
     /// Validate and write the draft. On failure nothing is written and the
     /// error is kept for display (it never echoes a rejected key).
     ///
     /// # Errors
     /// The [`SettingsError`] from validation or writing.
-    pub fn try_save(&mut self) -> Result<Settings, SettingsError> {
+    pub fn try_save(&mut self) -> Result<(), SettingsError> {
         let mut s = self.draft.clone();
         s.logs.folder = PathBuf::from(&self.logs_folder);
         s.screenshots.folder = PathBuf::from(&self.shots_folder);
         match s.save_to(&self.path) {
             Ok(()) => {
                 self.error = None;
-                Ok(s)
+                self.saved = s;
+                Ok(())
             }
             Err(e) => {
                 self.error = Some(e.to_string());
@@ -158,10 +167,14 @@ impl SettingsDialog {
             ui.colored_label(egui::Color32::RED, err);
         }
         ui.horizontal(|ui| {
-            if ui.button("Save").clicked() {
-                if let Ok(saved) = self.try_save() {
-                    event = DialogEvent::Saved(Box::new(saved));
-                }
+            if ui.button("Save").clicked() && self.try_save().is_ok() {
+                event = DialogEvent::Saved;
+            }
+            if ui.button("Apply").clicked() {
+                let _ = self.try_save();
+            }
+            if ui.button("Reset").clicked() {
+                self.reset();
             }
             if ui.button("Cancel").clicked() {
                 event = DialogEvent::Cancelled;

@@ -9,7 +9,7 @@ use eframe::egui;
 use hf_brand::{BRAND, ICON_PNG};
 use std::sync::mpsc::Sender;
 use thiserror::Error;
-use tray_icon::menu::{Menu, MenuEvent, MenuItem};
+use tray_icon::menu::{IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
 /// Keeps the tray alive; drop it and (off Linux) the icon goes.
@@ -25,10 +25,19 @@ type Handler = Box<dyn Fn() + Send + Sync>;
 pub enum Action {
     About,
     Settings,
+    Quit,
 }
 
-/// The menu: About and Settings send an action and wake the app; Help and Quit act directly.
-fn menu(actions: &Sender<Action>, ctx: &egui::Context) -> Vec<(&'static str, Handler)> {
+/// One line of the menu.
+enum Item {
+    /// A text entry.
+    Text(&'static str, Handler),
+    Separator,
+}
+
+/// The menu: the run controls (icons only; there is no run engine yet, so they do nothing), then
+/// Settings, About and Quit, which send an action and wake the app, then Help, which acts directly.
+fn menu(actions: &Sender<Action>, ctx: &egui::Context) -> Vec<Item> {
     let send = |action: fn() -> Action| -> Handler {
         let (actions, ctx) = (actions.clone(), ctx.clone());
         Box::new(move || {
@@ -36,11 +45,16 @@ fn menu(actions: &Sender<Action>, ctx: &egui::Context) -> Vec<(&'static str, Han
             ctx.request_repaint();
         })
     };
-    let ctx = ctx.clone();
+    let nothing = || -> Handler { Box::new(|| {}) };
     vec![
-        ("Settings…", send(|| Action::Settings)),
-        ("About handsfree", send(|| Action::About)),
-        (
+        Item::Text("⏺  Record", nothing()),
+        Item::Text("⏸  Pause", nothing()),
+        Item::Text("⏹  Stop", nothing()),
+        Item::Text("↻  Reset", nothing()),
+        Item::Separator,
+        Item::Text("Settings…", send(|| Action::Settings)),
+        Item::Text("About handsfree", send(|| Action::About)),
+        Item::Text(
             "Help",
             Box::new(|| {
                 if let Err(e) = opener::open_browser(&BRAND.help) {
@@ -48,10 +62,7 @@ fn menu(actions: &Sender<Action>, ctx: &egui::Context) -> Vec<(&'static str, Han
                 }
             }),
         ),
-        (
-            "Quit",
-            Box::new(move || ctx.send_viewport_cmd(egui::ViewportCommand::Close)),
-        ),
+        Item::Text("Quit", send(|| Action::Quit)),
     ]
 }
 
@@ -60,10 +71,10 @@ fn menu(actions: &Sender<Action>, ctx: &egui::Context) -> Vec<(&'static str, Han
 #[error("system tray: {0}")]
 pub struct TrayError(String);
 
-/// The brand icon as RGBA pixels with its width and height.
-pub fn icon_rgba() -> Result<(Vec<u8>, u32, u32), TrayError> {
+/// A PNG as RGBA pixels with its width and height.
+fn decode(png_bytes: &[u8]) -> Result<(Vec<u8>, u32, u32), TrayError> {
     let fail = |e: png::DecodingError| TrayError(format!("icon: {e}"));
-    let mut reader = png::Decoder::new(std::io::Cursor::new(ICON_PNG))
+    let mut reader = png::Decoder::new(std::io::Cursor::new(png_bytes))
         .read_info()
         .map_err(fail)?;
     let mut pixels = vec![0; reader.output_buffer_size().unwrap_or_default()];
@@ -72,34 +83,44 @@ pub fn icon_rgba() -> Result<(Vec<u8>, u32, u32), TrayError> {
     Ok((pixels, info.width, info.height))
 }
 
-fn icon() -> Result<Icon, TrayError> {
-    let (rgba, width, height) = icon_rgba()?;
+/// The brand icon as RGBA pixels with its width and height.
+pub fn icon_rgba() -> Result<(Vec<u8>, u32, u32), TrayError> {
+    decode(ICON_PNG)
+}
+
+fn icon(png_bytes: &[u8]) -> Result<Icon, TrayError> {
+    let (rgba, width, height) = decode(png_bytes)?;
     Icon::from_rgba(rgba, width, height).map_err(|e| TrayError(e.to_string()))
 }
 
-/// Build the tray with one entry per `(label, handler)` and route clicks to the handlers. The
-/// click handler is process-global: call this once.
-fn build(entries: Vec<(&'static str, Handler)>) -> Result<TrayIcon, TrayError> {
+/// Build the tray with the menu `items` and route clicks to their handlers. The click handler is
+/// process-global: call this once.
+fn build(items: Vec<Item>) -> Result<TrayIcon, TrayError> {
     let menu = Menu::new();
-    for (index, (label, _)) in entries.iter().enumerate() {
-        let item = MenuItem::with_id(index.to_string(), *label, true, None);
-        menu.append(&item).map_err(|e| TrayError(e.to_string()))?;
+    for (index, item) in items.iter().enumerate() {
+        let id = index.to_string();
+        let item: Box<dyn IsMenuItem> = match item {
+            Item::Text(label, _) => Box::new(MenuItem::with_id(id, *label, true, None)),
+            Item::Separator => Box::new(PredefinedMenuItem::separator()),
+        };
+        menu.append(item.as_ref())
+            .map_err(|e| TrayError(e.to_string()))?;
     }
     let tray = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
         .with_tooltip("handsfree")
-        .with_icon(icon()?)
+        .with_icon(icon(ICON_PNG)?)
         .build()
         .map_err(|e| TrayError(e.to_string()))?;
     // Only a tray that exists gets a click handler.
     MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
-        let handler = event
+        let item = event
             .id
             .as_ref()
             .parse::<usize>()
             .ok()
-            .and_then(|i| entries.get(i));
-        if let Some((_, handler)) = handler {
+            .and_then(|i| items.get(i));
+        if let Some(Item::Text(_, handler)) = item {
             handler();
         }
     }));
@@ -112,12 +133,12 @@ fn build(entries: Vec<(&'static str, Handler)>) -> Result<TrayIcon, TrayError> {
 /// The tray could not be created (no display, no tray host, ...). The caller logs it.
 #[cfg(target_os = "linux")]
 pub fn start(actions: &Sender<Action>, ctx: &egui::Context) -> Result<Tray, TrayError> {
-    let entries = menu(actions, ctx);
+    let items = menu(actions, ctx);
     let (sender, receiver) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let tray = gtk::init()
             .map_err(|e| TrayError(e.to_string()))
-            .and_then(|()| build(entries));
+            .and_then(|()| build(items));
         let _ = sender.send(tray.as_ref().map(|_| ()).map_err(ToString::to_string));
         if let Ok(_tray) = tray {
             gtk::main();

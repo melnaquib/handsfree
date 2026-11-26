@@ -21,8 +21,8 @@ fn valid_change_is_saved_and_reloaded() {
     let mut dlg = SettingsDialog::new(&Settings::default(), path.clone());
     dlg.draft.mcp.http.port = 54400;
     dlg.shots_folder = "/tmp/hf-shots".into();
-    let saved = dlg.try_save().unwrap();
-    assert_eq!(Settings::load_from(&path).unwrap(), saved);
+    dlg.try_save().unwrap();
+    let saved = Settings::load_from(&path).unwrap();
     assert_eq!(saved.mcp.http.port, 54400);
     assert_eq!(saved.screenshots.folder, PathBuf::from("/tmp/hf-shots"));
 }
@@ -84,6 +84,8 @@ fn every_group_and_setting_is_shown() {
         "jev API key variable name",
         "Start the GUI",
         "Save",
+        "Apply",
+        "Reset",
         "Cancel",
     ] {
         let _ = harness.get_by_label(label);
@@ -106,4 +108,21 @@ fn cancel_closes_without_writing() {
     drop(harness);
     assert_eq!(last, DialogEvent::Cancelled);
     assert!(!path.exists());
+}
+
+#[test]
+fn apply_saves_and_stays_open_and_reset_goes_back_to_what_is_saved() {
+    let path = temp_path();
+    let mut dlg = SettingsDialog::new(&Settings::default(), path.clone());
+    dlg.draft.mcp.http.port = 54401;
+    let mut harness = Harness::new_ui(|ui| {
+        assert_eq!(dlg.ui(ui), DialogEvent::None);
+    });
+    harness.get_by_label("Apply").click();
+    harness.run();
+    drop(harness);
+    assert_eq!(Settings::load_from(&path).unwrap().mcp.http.port, 54401);
+    dlg.draft.mcp.http.port = 54402;
+    dlg.reset();
+    assert_eq!(dlg.draft.mcp.http.port, 54401);
 }

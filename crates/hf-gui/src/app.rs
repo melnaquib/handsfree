@@ -1,6 +1,6 @@
-//! The egui application: a hidden root window that only runs the event loop, the tray beside it, and
-//! About and Settings as windows of their own. What the tray menu chooses is applied here. It only
-//! controls handsfree itself; it adds no way to act on the desktop.
+//! The egui application. Its one real window is the Settings dialog: it is minimized at start, the tray
+//! brings it back, and closing it minimizes it again. About is a window of its own. The tray beside
+//! it is in `systray.rs`. It only controls handsfree itself; it adds no way to act on the desktop.
 
 use crate::about;
 use crate::settings_dialog::{DialogEvent, SettingsDialog};
@@ -23,108 +23,114 @@ pub fn run(settings: Settings, settings_path: PathBuf) -> Result<(), GuiError> {
     eframe::run_native(
         "handsfree",
         eframe::NativeOptions {
-            viewport: egui::ViewportBuilder::default().with_visible(false),
+            viewport: viewport("handsfree settings", [420.0, 560.0]),
             ..Default::default()
         },
         Box::new(move |cc| {
+            App::hide(&cc.egui_ctx);
             let (sender, actions) = mpsc::channel();
             let tray = systray::start(&sender, &cc.egui_ctx)
                 .map_err(|err| tracing::warn!("{err}; there is no menu"))
                 .ok();
-            Ok(Box::new(App::new(settings, settings_path, actions, tray)))
+            let dialog = SettingsDialog::new(&settings, settings_path);
+            Ok(Box::new(App::new(dialog, actions, tray)))
         }),
     )
     .map_err(|e| GuiError(e.to_string()))
 }
 
+/// A window with the handsfree icon.
+fn viewport(title: &str, size: [f32; 2]) -> egui::ViewportBuilder {
+    let builder = egui::ViewportBuilder::default()
+        .with_title(title)
+        .with_inner_size(size);
+    match systray::icon_rgba() {
+        Ok((rgba, width, height)) => builder.with_icon(egui::IconData {
+            rgba,
+            width,
+            height,
+        }),
+        Err(_) => builder,
+    }
+}
+
 struct App {
-    settings: Settings,
-    settings_path: PathBuf,
-    settings_dialog: Option<SettingsDialog>,
+    dialog: SettingsDialog,
     about_open: bool,
+    /// Set by Quit, so closing the window is not mistaken for "hide it".
+    quitting: bool,
     actions: Receiver<Action>,
     /// Kept so the tray icon stays until the app closes.
     _tray: Option<Tray>,
 }
 
 impl App {
-    fn new(
-        settings: Settings,
-        settings_path: PathBuf,
-        actions: Receiver<Action>,
-        tray: Option<Tray>,
-    ) -> Self {
+    fn new(dialog: SettingsDialog, actions: Receiver<Action>, tray: Option<Tray>) -> Self {
         Self {
-            settings,
-            settings_path,
-            settings_dialog: None,
+            dialog,
             about_open: false,
+            quitting: false,
             actions,
             _tray: tray,
         }
     }
 
     /// Act on what the tray asked for.
-    fn take_actions(&mut self) {
+    fn take_actions(&mut self, ctx: &egui::Context) {
         while let Ok(action) = self.actions.try_recv() {
             match action {
                 Action::About => self.about_open = true,
-                Action::Settings if self.settings_dialog.is_none() => {
-                    self.settings_dialog = Some(SettingsDialog::new(
-                        &self.settings,
-                        self.settings_path.clone(),
-                    ));
+                Action::Settings => {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
                 }
-                Action::Settings => {}
+                Action::Quit => {
+                    self.quitting = true;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                }
             }
         }
     }
 
-    fn windows(&mut self, ctx: &egui::Context) {
-        if self.about_open {
-            let mut done = false;
-            let closed = window(ctx, "About", |ui| done = about::show(ui));
-            self.about_open = !(closed || done);
-        }
-        if let Some(dialog) = self.settings_dialog.as_mut() {
-            let mut event = DialogEvent::None;
-            let closed = window(ctx, "Settings", |ui| event = dialog.ui(ui));
-            match event {
-                DialogEvent::Saved(saved) => {
-                    self.settings = *saved;
-                    self.settings_dialog = None;
-                }
-                DialogEvent::Cancelled => self.settings_dialog = None,
-                DialogEvent::None if closed => self.settings_dialog = None,
-                DialogEvent::None => {}
-            }
-        }
+    /// Put the Settings window away; it comes back from the tray.
+    fn hide(ctx: &egui::Context) {
+        ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
     }
-}
 
-/// Show `content` in a window of its own; returns whether the user closed it.
-fn window(ctx: &egui::Context, title: &str, mut content: impl FnMut(&mut egui::Ui)) -> bool {
-    let mut builder = egui::ViewportBuilder::default()
-        .with_title(title)
-        .with_inner_size([380.0, 320.0]);
-    if let Ok((rgba, width, height)) = systray::icon_rgba() {
-        builder = builder.with_icon(egui::IconData {
-            rgba,
-            width,
-            height,
-        });
+    fn about_window(&mut self, ctx: &egui::Context) {
+        if !self.about_open {
+            return;
+        }
+        let mut done = false;
+        let closed = ctx.show_viewport_immediate(
+            egui::ViewportId::from_hash_of("about"),
+            viewport("About", [340.0, 220.0]),
+            |ui, _| {
+                done = about::show(ui);
+                ui.ctx().input(|i| i.viewport().close_requested())
+            },
+        );
+        self.about_open = !(closed || done);
     }
-    ctx.show_viewport_immediate(egui::ViewportId::from_hash_of(title), builder, |ui, _| {
-        content(ui);
-        ui.ctx().input(|i| i.viewport().close_requested())
-    })
 }
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        self.take_actions();
         let ctx = ui.ctx().clone();
-        self.windows(&ctx);
+        self.take_actions(&ctx);
+        if ctx.input(|i| i.viewport().close_requested()) && !self.quitting {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            Self::hide(&ctx);
+        }
+        match self.dialog.ui(ui) {
+            DialogEvent::None => {}
+            DialogEvent::Saved => Self::hide(&ctx),
+            DialogEvent::Cancelled => {
+                self.dialog.reset();
+                Self::hide(&ctx);
+            }
+        }
+        self.about_window(&ctx);
     }
 }
 
