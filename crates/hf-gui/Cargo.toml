@@ -10,6 +10,7 @@ description = "handsfree window, dialogs and system tray."
 
 [dependencies]
 eframe = { workspace = true }
+egui-elegance = "0.21"
 hf-brand = { path = "../hf-brand" }
 hf-config = { path = "../hf-config" }
 opener = { workspace = true }

@@ -4,6 +4,7 @@
 use crate::about;
 use crate::settings_dialog::{DialogEvent, SettingsDialog};
 use eframe::egui;
+use elegance::Theme;
 use hf_brand::ICON_PNG;
 use hf_config::{settings_path, Settings};
 
@@ -21,6 +22,15 @@ pub(crate) fn icon_rgba() -> Option<(Vec<u8>, u32, u32)> {
     let info = reader.next_frame(&mut pixels).ok()?;
     pixels.truncate(info.buffer_size());
     Some((pixels, info.width, info.height))
+}
+
+/// The handsfree look: the light or dark theme that matches the system.
+fn theme(ctx: &egui::Context) {
+    match ctx.theme() {
+        egui::Theme::Dark => Theme::slate(),
+        egui::Theme::Light => Theme::frost(),
+    }
+    .install(ctx);
 }
 
 /// Run `app` in a window until it closes.
@@ -52,7 +62,7 @@ pub fn settings_window() -> Result<(), GuiError> {
     let current = Settings::load_from(&path).map_err(|e| GuiError(e.to_string()))?;
     show(
         "handsfree settings",
-        [420.0, 560.0],
+        [520.0, 620.0],
         SettingsApp(SettingsDialog::new(&current, path)),
     )
 }
@@ -62,7 +72,7 @@ pub fn settings_window() -> Result<(), GuiError> {
 /// # Errors
 /// The window could not be created.
 pub fn about_window() -> Result<(), GuiError> {
-    show("About handsfree", [340.0, 220.0], AboutApp)
+    show("About handsfree", [360.0, 330.0], AboutApp)
 }
 
 struct SettingsApp(SettingsDialog);
@@ -79,6 +89,7 @@ impl SettingsApp {
 
 impl eframe::App for SettingsApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        theme(ui.ctx());
         if self.draw(ui) {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }
@@ -89,6 +100,7 @@ struct AboutApp;
 
 impl eframe::App for AboutApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        theme(ui.ctx());
         if about::show(ui) {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }

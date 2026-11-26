@@ -2,6 +2,7 @@
 //! It only edits the settings file; it adds no way to act on the desktop.
 
 use eframe::egui;
+use elegance::{Accent, Button, Callout, CalloutTone, Card, Select, Switch, TabBar, TextInput};
 use hf_config::{PermissionExpiry, Settings, SettingsError};
 use std::path::PathBuf;
 
@@ -22,11 +23,22 @@ pub struct SettingsDialog {
     /// What is on disk: Reset goes back to it.
     saved: Settings,
     draft: Settings,
+    /// The selected tab.
+    tab: usize,
     logs_folder: String,
     shots_folder: String,
     path: PathBuf,
     error: Option<String>,
 }
+
+const TABS: [&str; 4] = ["General", "Files", "Safety", "Integrations"];
+
+const EXPIRY: [PermissionExpiry; 4] = [
+    PermissionExpiry::Never,
+    PermissionExpiry::EachSession,
+    PermissionExpiry::Instantly,
+    PermissionExpiry::AfterTime,
+];
 
 fn expiry_text(e: PermissionExpiry) -> &'static str {
     match e {
@@ -43,6 +55,7 @@ impl SettingsDialog {
     pub fn new(current: &Settings, path: PathBuf) -> Self {
         Self {
             saved: current.clone(),
+            tab: 0,
             logs_folder: current.logs.folder.to_string_lossy().into_owned(),
             shots_folder: current.screenshots.folder.to_string_lossy().into_owned(),
             draft: current.clone(),
@@ -85,110 +98,151 @@ impl SettingsDialog {
         }
     }
 
-    /// Draw the dialog; returns what the app should do.
+    /// Draw the dialog: tabs of cards in the middle, the buttons in a bar at the bottom.
     pub fn ui(&mut self, ui: &mut egui::Ui) -> DialogEvent {
         let mut event = DialogEvent::None;
-        egui::ScrollArea::vertical()
-            .max_height(480.0)
-            .show(ui, |ui| {
-                let d = &mut self.draft;
-                ui.heading("MCP");
-                ui.checkbox(&mut d.mcp.stdio, "Serve MCP over stdio");
-                ui.checkbox(&mut d.mcp.http.enabled, "Serve MCP over HTTP");
-                ui.horizontal(|ui| {
-                    let l = ui.label("HTTP port (loopback only)");
-                    ui.add(egui::DragValue::new(&mut d.mcp.http.port).range(0..=65535))
-                        .labelled_by(l.id);
+        egui::Panel::bottom("buttons").show(ui, |ui| {
+            ui.add_space(8.0);
+            if let Some(err) = &self.error {
+                Callout::new(CalloutTone::Danger)
+                    .body(err.as_str())
+                    .tinted()
+                    .show(ui, |_| {});
+            }
+            ui.weak("Changes apply the next time handsfree starts.");
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.add(Button::new("Save").accent(Accent::Blue)).clicked()
+                        && self.try_save().is_ok()
+                    {
+                        event = DialogEvent::Saved;
+                    }
+                    if ui.add(Button::new("Apply").outline()).clicked() {
+                        let _ = self.try_save();
+                    }
+                    if ui.add(Button::new("Reset").outline()).clicked() {
+                        self.reset();
+                    }
+                    if ui.add(Button::new("Cancel").outline()).clicked() {
+                        event = DialogEvent::Cancelled;
+                    }
                 });
-                ui.heading("Logs");
-                ui.horizontal(|ui| {
-                    let l = ui.label("Log folder");
-                    ui.text_edit_singleline(&mut self.logs_folder)
-                        .labelled_by(l.id);
-                });
-                ui.heading("Screenshots");
-                ui.checkbox(&mut d.screenshots.enabled, "Screenshots enabled");
-                ui.horizontal(|ui| {
-                    let l = ui.label("Screenshot folder");
-                    ui.text_edit_singleline(&mut self.shots_folder)
-                        .labelled_by(l.id);
-                });
-                ui.horizontal(|ui| {
-                    let l = ui.label("Screenshot interval (s)");
-                    ui.add(egui::DragValue::new(&mut d.screenshots.interval_secs))
-                        .labelled_by(l.id);
-                });
-                ui.heading("Permissions");
-                egui::ComboBox::from_label("Permissions expire")
-                    .selected_text(expiry_text(d.permissions.expire))
-                    .show_ui(ui, |ui| {
-                        for e in [
-                            PermissionExpiry::Never,
-                            PermissionExpiry::EachSession,
-                            PermissionExpiry::Instantly,
-                            PermissionExpiry::AfterTime,
-                        ] {
-                            ui.selectable_value(&mut d.permissions.expire, e, expiry_text(e));
-                        }
-                    });
-                ui.horizontal(|ui| {
-                    let l = ui.label("Expire after (s)");
-                    ui.add(egui::DragValue::new(&mut d.permissions.expire_after))
-                        .labelled_by(l.id);
-                });
-                ui.heading("Run");
-                ui.checkbox(
-                    &mut d.run.remember_permissions_across_sessions,
-                    "Remember permissions across sessions",
-                );
-                ui.checkbox(&mut d.run.pause_on_user_activity, "Pause on user activity");
-                ui.horizontal(|ui| {
-                    let l = ui.label("Default op delay (ms)");
-                    ui.add(egui::DragValue::new(&mut d.run.default_op_delay_ms))
-                        .labelled_by(l.id);
-                });
-                ui.heading("LLM");
-                ui.checkbox(&mut d.llm.enabled, "LLM enabled");
-                text_row(ui, "LLM endpoint", &mut d.llm.endpoint);
-                text_row(ui, "LLM model", &mut d.llm.model);
-                text_row(ui, "LLM API key variable name", &mut d.llm.api_key_env);
-                ui.heading("jev");
-                ui.checkbox(&mut d.jev.enabled, "jev enabled");
-                text_row(ui, "jev endpoint", &mut d.jev.endpoint);
-                text_row(ui, "jev model", &mut d.jev.model);
-                text_row(ui, "jev API key variable name", &mut d.jev.api_key_env);
-                ui.weak("API key fields take the NAME of an environment variable, never the key.");
-                ui.heading("GUI");
-                ui.checkbox(&mut d.gui.enabled, "Start the GUI");
             });
-        ui.separator();
-        ui.weak("Changes apply the next time handsfree starts.");
-        if let Some(err) = &self.error {
-            ui.colored_label(egui::Color32::RED, err);
-        }
-        ui.horizontal(|ui| {
-            if ui.button("Save").clicked() && self.try_save().is_ok() {
-                event = DialogEvent::Saved;
-            }
-            if ui.button("Apply").clicked() {
-                let _ = self.try_save();
-            }
-            if ui.button("Reset").clicked() {
-                self.reset();
-            }
-            if ui.button("Cancel").clicked() {
-                event = DialogEvent::Cancelled;
-            }
+            ui.add_space(8.0);
+        });
+        egui::CentralPanel::default().show(ui, |ui| {
+            ui.add(TabBar::new(&mut self.tab, TABS));
+            ui.add_space(8.0);
+            egui::ScrollArea::vertical().show(ui, |ui| self.tab_page(ui));
         });
         event
     }
+
+    /// The cards of the selected tab.
+    fn tab_page(&mut self, ui: &mut egui::Ui) {
+        let d = &mut self.draft;
+        match self.tab {
+            0 => {
+                card(ui, "MCP", |ui| {
+                    row(ui, "Serve MCP over stdio", |ui| {
+                        toggle(ui, &mut d.mcp.stdio)
+                    });
+                    row(ui, "Serve MCP over HTTP", |ui| {
+                        toggle(ui, &mut d.mcp.http.enabled)
+                    });
+                    row(ui, "HTTP port (loopback only)", |ui| {
+                        ui.add(egui::DragValue::new(&mut d.mcp.http.port).range(0..=65535))
+                    });
+                });
+                card(ui, "GUI", |ui| {
+                    row(ui, "Start the GUI", |ui| toggle(ui, &mut d.gui.enabled));
+                });
+            }
+            1 => {
+                card(ui, "Logs", |ui| {
+                    text(ui, "Log folder", &mut self.logs_folder);
+                });
+                card(ui, "Screenshots", |ui| {
+                    row(ui, "Screenshots enabled", |ui| {
+                        toggle(ui, &mut d.screenshots.enabled)
+                    });
+                    text(ui, "Screenshot folder", &mut self.shots_folder);
+                    row(ui, "Screenshot interval (s)", |ui| {
+                        ui.add(egui::DragValue::new(&mut d.screenshots.interval_secs))
+                    });
+                });
+            }
+            2 => {
+                card(ui, "Permissions", |ui| {
+                    ui.add(
+                        Select::new("expire", &mut d.permissions.expire)
+                            .label("Permissions expire")
+                            .width(200.0)
+                            .options(EXPIRY.map(|e| (e, expiry_text(e)))),
+                    );
+                    row(ui, "Expire after (s)", |ui| {
+                        ui.add(egui::DragValue::new(&mut d.permissions.expire_after))
+                    });
+                });
+                card(ui, "Run", |ui| {
+                    row(ui, "Remember permissions across sessions", |ui| {
+                        toggle(ui, &mut d.run.remember_permissions_across_sessions)
+                    });
+                    row(ui, "Pause on user activity", |ui| {
+                        toggle(ui, &mut d.run.pause_on_user_activity)
+                    });
+                    row(ui, "Default op delay (ms)", |ui| {
+                        ui.add(egui::DragValue::new(&mut d.run.default_op_delay_ms))
+                    });
+                });
+            }
+            _ => {
+                card(ui, "LLM", |ui| {
+                    row(ui, "LLM enabled", |ui| toggle(ui, &mut d.llm.enabled));
+                    text(ui, "LLM endpoint", &mut d.llm.endpoint);
+                    text(ui, "LLM model", &mut d.llm.model);
+                    text(ui, "LLM API key variable name", &mut d.llm.api_key_env);
+                });
+                card(ui, "jev", |ui| {
+                    row(ui, "jev enabled", |ui| toggle(ui, &mut d.jev.enabled));
+                    text(ui, "jev endpoint", &mut d.jev.endpoint);
+                    text(ui, "jev model", &mut d.jev.model);
+                    text(ui, "jev API key variable name", &mut d.jev.api_key_env);
+                });
+                ui.weak("API key fields take the NAME of an environment variable, never the key.");
+            }
+        }
+    }
 }
 
-fn text_row(ui: &mut egui::Ui, label: &str, value: &mut String) {
+/// A titled group of rows.
+fn card(ui: &mut egui::Ui, title: &str, rows: impl FnOnce(&mut egui::Ui)) {
+    Card::new().heading(title).show(ui, rows);
+    ui.add_space(8.0);
+}
+
+/// A label on the left and its control on the right; the label also names the control.
+fn row(ui: &mut egui::Ui, label: &str, control: impl FnOnce(&mut egui::Ui) -> egui::Response) {
     ui.horizontal(|ui| {
-        let l = ui.label(label);
-        ui.text_edit_singleline(value).labelled_by(l.id);
+        let name = ui.label(label);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            control(ui).labelled_by(name.id);
+        });
     });
+}
+
+fn toggle(ui: &mut egui::Ui, value: &mut bool) -> egui::Response {
+    ui.add(Switch::new(value, "").hide_label())
+}
+
+/// A text field with its label above it, as wide as the card.
+fn text(ui: &mut egui::Ui, label: &str, value: &mut String) {
+    ui.add(
+        TextInput::new(value)
+            .label(label)
+            .desired_width(f32::INFINITY),
+    );
 }
 
 #[cfg(test)]

@@ -42,7 +42,7 @@ Library first: a row's example link is where the code starts and whose shape it 
 | Expressions    | starlak; deferred                          | [0002](adr/0002-cel.md)                |
 | Driver RPC     | JSON-RPC 2.0, NDJSON                       | [0003](adr/0003-driver-rpc.md)         |
 | GUI            | egui, eframe ([examples](https://github.com/emilk/egui/tree/main/examples)) | [GUI principles](gui.md) |
-| GUI widgets    | [egui-elegance](https://github.com/matrix-research-inc/egui-elegance) | [gui-theming](gui-theming.md) |
+| GUI widgets    | [egui-elegance](https://github.com/matrix-research-inc/egui-elegance) 0.21 (its `examples/widgets.rs`) | [gui-theming](gui-theming.md) |
 | System tray    | tray-icon ([egui example](https://github.com/tauri-apps/tray-icon/blob/dev/examples/egui.rs)) | GTK thread on Linux, as in the example |
 | Message dialogs | [rfd](https://github.com/PolyMeilex/rfd) (native Yes/No, OK/Cancel boxes; xdg-portal) | `hf_gui::ask`, `confirm`; no text input |
 | GUI testing    | egui_kittest (kittest, AccessKit)          |                                        |
