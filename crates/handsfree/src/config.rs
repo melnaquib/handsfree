@@ -52,18 +52,31 @@ impl RunConfig {
     }
 }
 
-/// Parse the command line (without the program name). No options exist yet:
-/// any argument is refused.
+/// What the command line asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Command {
+    /// Run handsfree (no argument).
+    Serve,
+    /// Show the Settings window and exit (`handsfree settings`; the tray starts it).
+    Settings,
+    /// Show the About window and exit (`handsfree about`; the tray starts it).
+    About,
+}
+
+/// Parse the command line (without the program name). There are no options; the only arguments
+/// are the window names `settings` and `about`.
 ///
 /// # Errors
 /// [`StartError::UnknownArgument`] naming the first argument.
-pub fn parse_args<I>(args: I) -> Result<(), StartError>
+pub fn parse_args<I>(args: I) -> Result<Command, StartError>
 where
     I: IntoIterator<Item = String>,
 {
-    match args.into_iter().next() {
-        Some(arg) => Err(StartError::UnknownArgument(arg)),
-        None => Ok(()),
+    match args.into_iter().next().as_deref() {
+        None => Ok(Command::Serve),
+        Some("settings") => Ok(Command::Settings),
+        Some("about") => Ok(Command::About),
+        Some(arg) => Err(StartError::UnknownArgument(arg.to_string())),
     }
 }
 
@@ -72,8 +85,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn no_arguments_is_accepted() {
-        assert!(parse_args(Vec::new()).is_ok());
+    fn no_arguments_serves_and_the_window_names_are_accepted() {
+        assert_eq!(parse_args(Vec::new()).unwrap(), Command::Serve);
+        assert_eq!(
+            parse_args(vec!["settings".into()]).unwrap(),
+            Command::Settings
+        );
+        assert_eq!(parse_args(vec!["about".into()]).unwrap(), Command::About);
     }
 
     #[test]
