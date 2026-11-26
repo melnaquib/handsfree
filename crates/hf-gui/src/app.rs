@@ -1,6 +1,6 @@
-//! The egui application, set up as in the `tray-icon` egui example: a normal eframe window with the
-//! tray beside it. What the tray menu chooses is applied here. It only controls handsfree itself;
-//! it adds no way to act on the desktop.
+//! The egui application: a hidden root window that only runs the event loop, the tray beside it, and
+//! About and Settings as windows of their own. What the tray menu chooses is applied here. It only
+//! controls handsfree itself; it adds no way to act on the desktop.
 
 use crate::about;
 use crate::settings_dialog::{DialogEvent, SettingsDialog};
@@ -8,7 +8,7 @@ use crate::systray::{self, Action, Tray};
 use eframe::egui;
 use hf_config::Settings;
 use std::path::PathBuf;
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::{self, Receiver};
 
 /// The window could not be opened or failed while running.
 #[derive(Debug, thiserror::Error)]
@@ -22,7 +22,10 @@ pub struct GuiError(pub String);
 pub fn run(settings: Settings, settings_path: PathBuf) -> Result<(), GuiError> {
     eframe::run_native(
         "handsfree",
-        eframe::NativeOptions::default(),
+        eframe::NativeOptions {
+            viewport: egui::ViewportBuilder::default().with_visible(false),
+            ..Default::default()
+        },
         Box::new(move |cc| {
             let (sender, actions) = mpsc::channel();
             let tray = systray::start(&sender, &cc.egui_ctx)
@@ -79,30 +82,35 @@ impl App {
 
     fn windows(&mut self, ctx: &egui::Context) {
         if self.about_open {
-            let mut open = true;
-            let mut close = false;
-            egui::Window::new("About")
-                .open(&mut open)
-                .show(ctx, |ui| close = about::show(ui));
-            self.about_open = open && !close;
+            let mut done = false;
+            let closed = window(ctx, "About", |ui| done = about::show(ui));
+            self.about_open = !(closed || done);
         }
         if let Some(dialog) = self.settings_dialog.as_mut() {
-            let mut open = true;
             let mut event = DialogEvent::None;
-            egui::Window::new("Settings")
-                .open(&mut open)
-                .show(ctx, |ui| event = dialog.ui(ui));
+            let closed = window(ctx, "Settings", |ui| event = dialog.ui(ui));
             match event {
                 DialogEvent::Saved(saved) => {
                     self.settings = *saved;
                     self.settings_dialog = None;
                 }
                 DialogEvent::Cancelled => self.settings_dialog = None,
-                DialogEvent::None if !open => self.settings_dialog = None,
+                DialogEvent::None if closed => self.settings_dialog = None,
                 DialogEvent::None => {}
             }
         }
     }
+}
+
+/// Show `content` in a window of its own; returns whether the user closed it.
+fn window(ctx: &egui::Context, title: &str, mut content: impl FnMut(&mut egui::Ui)) -> bool {
+    let builder = egui::ViewportBuilder::default()
+        .with_title(title)
+        .with_inner_size([380.0, 320.0]);
+    ctx.show_viewport_immediate(egui::ViewportId::from_hash_of(title), builder, |ui, _| {
+        content(ui);
+        ui.ctx().input(|i| i.viewport().close_requested())
+    })
 }
 
 impl eframe::App for App {

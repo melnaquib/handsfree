@@ -1,6 +1,7 @@
 use super::*;
 use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
+use std::sync::mpsc::Sender;
 
 fn app() -> (App, Sender<Action>) {
     let path = std::env::temp_dir().join(format!("hf-app-test-{}.toml", std::process::id()));
