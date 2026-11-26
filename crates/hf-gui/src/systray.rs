@@ -92,8 +92,9 @@ fn icon() -> Result<Icon, TrayError> {
 pub fn run() -> Result<(), TrayError> {
     gtk::init().map_err(|e| TrayError(e.to_string()))?;
     let (settings, about) = (Slot::default(), Slot::default());
-    // The Settings window is there from the start, minimized, so it is in the dock.
+    // Settings and About are there from the start, minimized, so they are in the dock.
     open(&settings, &["settings", "minimized"]);
+    open(&about, &["about", "minimized"]);
     let items = menu(&settings, &about);
     let tray_menu = Menu::new();
     for (index, item) in items.iter().enumerate() {

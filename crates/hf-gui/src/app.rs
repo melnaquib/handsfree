@@ -84,12 +84,12 @@ pub fn settings_window(minimized: bool) -> Result<(), GuiError> {
     )
 }
 
-/// The About window.
+/// The About window. It starts minimized when `minimized` is set.
 ///
 /// # Errors
 /// The window could not be created.
-pub fn about_window() -> Result<(), GuiError> {
-    show("About handsfree", [360.0, 330.0], false, AboutApp)
+pub fn about_window(minimized: bool) -> Result<(), GuiError> {
+    show("About handsfree", [360.0, 330.0], minimized, AboutApp)
 }
 
 struct SettingsApp(SettingsDialog);

@@ -63,8 +63,12 @@ pub enum Command {
         /// Start minimized.
         minimized: bool,
     },
-    /// Show the About window and exit (`handsfree about`; the tray starts it).
-    About,
+    /// Show the About window and exit (`handsfree about`; the tray starts it). `minimized`
+    /// (`handsfree about minimized`) starts it minimized.
+    About {
+        /// Start minimized.
+        minimized: bool,
+    },
 }
 
 /// Parse the command line (without the program name). There are no options; the only arguments
@@ -82,7 +86,9 @@ where
         Some("settings") => Ok(Command::Settings {
             minimized: args.next().as_deref() == Some("minimized"),
         }),
-        Some("about") => Ok(Command::About),
+        Some("about") => Ok(Command::About {
+            minimized: args.next().as_deref() == Some("minimized"),
+        }),
         Some(arg) => Err(StartError::UnknownArgument(arg.to_string())),
     }
 }
@@ -102,7 +108,10 @@ mod tests {
             parse_args(vec!["settings".into(), "minimized".into()]).unwrap(),
             Command::Settings { minimized: true }
         );
-        assert_eq!(parse_args(vec!["about".into()]).unwrap(), Command::About);
+        assert_eq!(
+            parse_args(vec!["about".into(), "minimized".into()]).unwrap(),
+            Command::About { minimized: true }
+        );
     }
 
     #[test]
