@@ -29,37 +29,14 @@ pub const ICON_PNG: &[u8] = include_bytes!(concat!(
     "/brand/png/handsfree_square_64.png"
 ));
 
-/// Run-control icons (32x32 RGBA PNGs), made by `brand/make_control_icons.py`.
-pub const RECORD_PNG: &[u8] = include_bytes!(concat!(
-    env!("WORKSPACE_ROOT"),
-    "/brand/png/handsfree_ctl_record_32.png"
-));
-/// See [`RECORD_PNG`].
-pub const PAUSE_PNG: &[u8] = include_bytes!(concat!(
-    env!("WORKSPACE_ROOT"),
-    "/brand/png/handsfree_ctl_pause_32.png"
-));
-/// See [`RECORD_PNG`].
-pub const STOP_PNG: &[u8] = include_bytes!(concat!(
-    env!("WORKSPACE_ROOT"),
-    "/brand/png/handsfree_ctl_stop_32.png"
-));
-/// See [`RECORD_PNG`].
-pub const RESET_PNG: &[u8] = include_bytes!(concat!(
-    env!("WORKSPACE_ROOT"),
-    "/brand/png/handsfree_ctl_reset_32.png"
-));
-
 #[cfg(test)]
 mod tests {
-    use super::{BRAND, ICON_PNG, PAUSE_PNG, RECORD_PNG, RESET_PNG, STOP_PNG};
+    use super::{BRAND, ICON_PNG};
 
     #[test]
     fn the_embedded_brand_file_parses() {
         assert!(!BRAND.app_name.is_empty() && !BRAND.tagline.is_empty());
-        for png in [ICON_PNG, RECORD_PNG, PAUSE_PNG, STOP_PNG, RESET_PNG] {
-            assert!(png.starts_with(b"\x89PNG"));
-        }
+        assert!(ICON_PNG.starts_with(b"\x89PNG"));
         assert!(BRAND.repository.starts_with("https://") && BRAND.help.starts_with("https://"));
     }
 }
