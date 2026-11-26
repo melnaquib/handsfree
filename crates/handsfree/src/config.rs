@@ -57,8 +57,12 @@ impl RunConfig {
 pub enum Command {
     /// Run handsfree (no argument).
     Serve,
-    /// Show the Settings window and exit (`handsfree settings`; the tray starts it).
-    Settings,
+    /// Show the Settings window and exit (`handsfree settings`; the tray starts it). `minimized`
+    /// (`handsfree settings minimized`) starts it minimized.
+    Settings {
+        /// Start minimized.
+        minimized: bool,
+    },
     /// Show the About window and exit (`handsfree about`; the tray starts it).
     About,
 }
@@ -72,9 +76,12 @@ pub fn parse_args<I>(args: I) -> Result<Command, StartError>
 where
     I: IntoIterator<Item = String>,
 {
-    match args.into_iter().next().as_deref() {
+    let mut args = args.into_iter();
+    match args.next().as_deref() {
         None => Ok(Command::Serve),
-        Some("settings") => Ok(Command::Settings),
+        Some("settings") => Ok(Command::Settings {
+            minimized: args.next().as_deref() == Some("minimized"),
+        }),
         Some("about") => Ok(Command::About),
         Some(arg) => Err(StartError::UnknownArgument(arg.to_string())),
     }
@@ -89,7 +96,11 @@ mod tests {
         assert_eq!(parse_args(Vec::new()).unwrap(), Command::Serve);
         assert_eq!(
             parse_args(vec!["settings".into()]).unwrap(),
-            Command::Settings
+            Command::Settings { minimized: false }
+        );
+        assert_eq!(
+            parse_args(vec!["settings".into(), "minimized".into()]).unwrap(),
+            Command::Settings { minimized: true }
         );
         assert_eq!(parse_args(vec!["about".into()]).unwrap(), Command::About);
     }

@@ -55,7 +55,8 @@ fn launcher() -> Option<Box<dyn handsfree::GuiLauncher>> {
 fn show_window(window: Command) -> ExitCode {
     let shown = match window {
         Command::About => hf_gui::about_window(),
-        _ => hf_gui::settings_window(),
+        Command::Settings { minimized } => hf_gui::settings_window(minimized),
+        Command::Serve => return ExitCode::SUCCESS,
     };
     match shown {
         Ok(()) => ExitCode::SUCCESS,

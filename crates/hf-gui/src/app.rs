@@ -34,7 +34,12 @@ fn theme(ctx: &egui::Context) {
 }
 
 /// Run `app` in a window until it closes.
-fn show(title: &str, size: [f32; 2], app: impl eframe::App + 'static) -> Result<(), GuiError> {
+fn show(
+    title: &str,
+    size: [f32; 2],
+    minimized: bool,
+    app: impl eframe::App + 'static,
+) -> Result<(), GuiError> {
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(title)
         .with_inner_size(size);
@@ -49,20 +54,32 @@ fn show(title: &str, size: [f32; 2], app: impl eframe::App + 'static) -> Result<
         viewport,
         ..Default::default()
     };
-    eframe::run_native(title, options, Box::new(|_| Ok(Box::new(app))))
-        .map_err(|e| GuiError(e.to_string()))
+    eframe::run_native(
+        title,
+        options,
+        Box::new(move |cc| {
+            if minimized {
+                cc.egui_ctx
+                    .send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+            }
+            Ok(Box::new(app))
+        }),
+    )
+    .map_err(|e| GuiError(e.to_string()))
 }
 
-/// The Settings window: edits the settings file; closes on Save or Cancel.
+/// The Settings window: edits the settings file; closes on Save or Cancel. It starts minimized when
+/// asked, so it waits in the dock.
 ///
 /// # Errors
 /// The settings file could not be read, or the window could not be created.
-pub fn settings_window() -> Result<(), GuiError> {
+pub fn settings_window(minimized: bool) -> Result<(), GuiError> {
     let path = settings_path().map_err(|e| GuiError(e.to_string()))?;
     let current = Settings::load_from(&path).map_err(|e| GuiError(e.to_string()))?;
     show(
         "handsfree settings",
         [520.0, 620.0],
+        minimized,
         SettingsApp(SettingsDialog::new(&current, path)),
     )
 }
@@ -72,7 +89,7 @@ pub fn settings_window() -> Result<(), GuiError> {
 /// # Errors
 /// The window could not be created.
 pub fn about_window() -> Result<(), GuiError> {
-    show("About handsfree", [360.0, 330.0], AboutApp)
+    show("About handsfree", [360.0, 330.0], false, AboutApp)
 }
 
 struct SettingsApp(SettingsDialog);
