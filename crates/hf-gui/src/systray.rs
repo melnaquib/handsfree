@@ -8,7 +8,7 @@
 use crate::app::icon_rgba;
 use hf_brand::BRAND;
 use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use thiserror::Error;
 use tray_icon::menu::{IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, TrayIconBuilder};
@@ -27,18 +27,25 @@ enum Item {
 #[error("system tray: {0}")]
 pub struct TrayError(String);
 
+/// A window process that may be running: the last one started.
+type Slot = Arc<Mutex<Option<Child>>>;
+
 /// The menu: the run controls (there is no run engine yet, so they do nothing), then Settings,
 /// About, Help and Quit.
-fn menu() -> Vec<Item> {
+fn menu(settings: &Slot, about: &Slot) -> Vec<Item> {
     let nothing = || -> Handler { Box::new(|| {}) };
+    let opener = |slot: &Slot, args: &'static [&'static str]| -> Handler {
+        let slot = slot.clone();
+        Box::new(move || open(&slot, args))
+    };
     vec![
         Item::Text("⏺  Record", nothing()),
         Item::Text("⏸  Pause", nothing()),
         Item::Text("⏹  Stop", nothing()),
         Item::Text("↻  Reset", nothing()),
         Item::Separator,
-        Item::Text("Settings…", window("settings")),
-        Item::Text("About handsfree", window("about")),
+        Item::Text("Settings…", opener(settings, &["settings"])),
+        Item::Text("About handsfree", opener(about, &["about"])),
         Item::Text(
             "Help",
             Box::new(|| {
@@ -51,29 +58,26 @@ fn menu() -> Vec<Item> {
     ]
 }
 
-/// Start `handsfree <name>` (a window), unless the last one is still open.
-fn window(name: &'static str) -> Handler {
-    let open: Mutex<Option<Child>> = Mutex::new(None);
-    Box::new(move || {
-        let Ok(mut open) = open.lock() else { return };
-        if open
-            .as_mut()
-            .is_some_and(|c| matches!(c.try_wait(), Ok(None)))
-        {
-            return;
-        }
-        let started = std::env::current_exe().and_then(|exe| {
-            Command::new(exe)
-                .arg(name)
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .spawn()
-        });
-        match started {
-            Ok(child) => *open = Some(child),
-            Err(e) => tracing::warn!("the {name} window could not start: {e}"),
-        }
-    })
+/// Start `handsfree <args>` (a window), unless the last one started is still open.
+fn open(slot: &Mutex<Option<Child>>, args: &[&str]) {
+    let Ok(mut open) = slot.lock() else { return };
+    if open
+        .as_mut()
+        .is_some_and(|c| matches!(c.try_wait(), Ok(None)))
+    {
+        return;
+    }
+    let started = std::env::current_exe().and_then(|exe| {
+        Command::new(exe)
+            .args(args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .spawn()
+    });
+    match started {
+        Ok(child) => *open = Some(child),
+        Err(e) => tracing::warn!("the {} window could not start: {e}", args[0]),
+    }
 }
 
 fn icon() -> Result<Icon, TrayError> {
@@ -87,7 +91,10 @@ fn icon() -> Result<Icon, TrayError> {
 /// GTK or the tray could not start (no display, no tray host).
 pub fn run() -> Result<(), TrayError> {
     gtk::init().map_err(|e| TrayError(e.to_string()))?;
-    let items = menu();
+    let (settings, about) = (Slot::default(), Slot::default());
+    // The About window is there from the start, minimized, so it is in the dock.
+    open(&about, &["about", "minimized"]);
+    let items = menu(&settings, &about);
     let tray_menu = Menu::new();
     for (index, item) in items.iter().enumerate() {
         let item: Box<dyn IsMenuItem> = match item {

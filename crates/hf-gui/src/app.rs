@@ -4,6 +4,7 @@
 use crate::about;
 use crate::settings_dialog::{DialogEvent, SettingsDialog};
 use eframe::egui;
+use elegance::Theme;
 use hf_brand::ICON_PNG;
 use hf_config::{settings_path, Settings};
 
@@ -23,8 +24,22 @@ pub(crate) fn icon_rgba() -> Option<(Vec<u8>, u32, u32)> {
     Some((pixels, info.width, info.height))
 }
 
+/// The handsfree look: the light or dark theme that matches the system.
+fn theme(ctx: &egui::Context) {
+    match ctx.theme() {
+        egui::Theme::Dark => Theme::slate(),
+        egui::Theme::Light => Theme::frost(),
+    }
+    .install(ctx);
+}
+
 /// Run `app` in a window until it closes.
-fn show(title: &str, size: [f32; 2], app: impl eframe::App + 'static) -> Result<(), GuiError> {
+fn show(
+    title: &str,
+    size: [f32; 2],
+    minimized: bool,
+    app: impl eframe::App + 'static,
+) -> Result<(), GuiError> {
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(title)
         .with_inner_size(size);
@@ -39,30 +54,42 @@ fn show(title: &str, size: [f32; 2], app: impl eframe::App + 'static) -> Result<
         viewport,
         ..Default::default()
     };
-    eframe::run_native(title, options, Box::new(|_| Ok(Box::new(app))))
-        .map_err(|e| GuiError(e.to_string()))
+    eframe::run_native(
+        title,
+        options,
+        Box::new(move |cc| {
+            if minimized {
+                cc.egui_ctx
+                    .send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+            }
+            Ok(Box::new(app))
+        }),
+    )
+    .map_err(|e| GuiError(e.to_string()))
 }
 
-/// The Settings window: edits the settings file; closes on Save or Cancel.
+/// The Settings window: edits the settings file; closes on Save or Cancel. It starts minimized when
+/// asked, so it waits in the dock.
 ///
 /// # Errors
 /// The settings file could not be read, or the window could not be created.
-pub fn settings_window() -> Result<(), GuiError> {
+pub fn settings_window(minimized: bool) -> Result<(), GuiError> {
     let path = settings_path().map_err(|e| GuiError(e.to_string()))?;
     let current = Settings::load_from(&path).map_err(|e| GuiError(e.to_string()))?;
     show(
         "handsfree settings",
-        [420.0, 560.0],
+        [520.0, 620.0],
+        minimized,
         SettingsApp(SettingsDialog::new(&current, path)),
     )
 }
 
-/// The About window.
+/// The About window. It starts minimized when `minimized` is set.
 ///
 /// # Errors
 /// The window could not be created.
-pub fn about_window() -> Result<(), GuiError> {
-    show("About handsfree", [340.0, 220.0], AboutApp)
+pub fn about_window(minimized: bool) -> Result<(), GuiError> {
+    show("About handsfree", [360.0, 330.0], minimized, AboutApp)
 }
 
 struct SettingsApp(SettingsDialog);
@@ -79,6 +106,7 @@ impl SettingsApp {
 
 impl eframe::App for SettingsApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        theme(ui.ctx());
         if self.draw(ui) {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }
@@ -89,6 +117,7 @@ struct AboutApp;
 
 impl eframe::App for AboutApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        theme(ui.ctx());
         if about::show(ui) {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }

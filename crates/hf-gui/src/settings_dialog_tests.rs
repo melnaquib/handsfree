@@ -48,47 +48,58 @@ fn invalid_values_are_refused_and_nothing_is_written() {
 }
 
 #[test]
-fn every_group_and_setting_is_shown() {
-    let mut dlg = SettingsDialog::new(&Settings::default(), temp_path());
-    let harness = Harness::new_ui(|ui| {
-        dlg.ui(ui);
-    });
-    for label in [
-        "MCP",
-        "Logs",
-        "Screenshots",
-        "Permissions",
-        "Run",
-        "LLM",
-        "jev",
-        "GUI",
-        "Serve MCP over stdio",
-        "Serve MCP over HTTP",
-        "HTTP port (loopback only)",
-        "Log folder",
-        "Screenshots enabled",
-        "Screenshot folder",
-        "Screenshot interval (s)",
-        "Permissions expire",
-        "Expire after (s)",
-        "Remember permissions across sessions",
-        "Pause on user activity",
-        "Default op delay (ms)",
-        "LLM enabled",
-        "LLM endpoint",
-        "LLM model",
-        "LLM API key variable name",
-        "jev enabled",
-        "jev endpoint",
-        "jev model",
-        "jev API key variable name",
-        "Start the GUI",
-        "Save",
-        "Apply",
-        "Reset",
-        "Cancel",
-    ] {
-        let _ = harness.get_by_label(label);
+fn every_group_and_setting_is_shown_on_its_tab() {
+    let tabs: [&[&str]; 4] = [
+        &[
+            "MCP",
+            "GUI",
+            "Serve MCP over stdio",
+            "Serve MCP over HTTP",
+            "HTTP port (loopback only)",
+            "Start the GUI",
+        ],
+        &[
+            "Logs",
+            "Screenshots",
+            "Log folder",
+            "Screenshots enabled",
+            "Screenshot folder",
+            "Screenshot interval (s)",
+        ],
+        &[
+            "Permissions",
+            "Run",
+            "Permissions expire",
+            "Expire after (s)",
+            "Remember permissions across sessions",
+            "Pause on user activity",
+            "Default op delay (ms)",
+        ],
+        &[
+            "LLM",
+            "jev",
+            "LLM enabled",
+            "LLM endpoint",
+            "LLM model",
+            "LLM API key variable name",
+            "jev enabled",
+            "jev endpoint",
+            "jev model",
+            "jev API key variable name",
+        ],
+    ];
+    for (index, labels) in tabs.iter().enumerate() {
+        let mut dlg = SettingsDialog::new(&Settings::default(), temp_path());
+        dlg.tab = index;
+        let harness = Harness::new_ui(|ui| {
+            dlg.ui(ui);
+        });
+        for label in labels.iter().chain(&["Save", "Apply", "Reset", "Cancel"]) {
+            assert!(
+                harness.query_all_by_label(label).next().is_some(),
+                "{label}"
+            );
+        }
     }
 }
 
