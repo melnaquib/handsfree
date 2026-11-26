@@ -18,4 +18,7 @@ For humans and coding agents. Start with [docs/README.md](docs/README.md).
 - `cargo fmt` and `cargo clippy` are clean.
 - Tests are written and compile (`cargo test --no-run`).
 - Docs and the ADR index are updated if needed.
+- A GUI or tray change was run on a real desktop and the result was seen. A build behind a `cfg` the gate does not compile is not done.
+- The GUI follows [GUI principles](docs/tech-stack/gui.md): library first, plain functions, brand from `hf-brand`.
+- Tests over about 40 lines are in a flat `<name>_tests.rs` beside the code; smaller ones stay inline.
 - The change does one thing.

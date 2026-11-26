@@ -17,6 +17,7 @@ Single entry point for all project documentation. Keep this file an index only: 
 | [architecture.md](architecture.md) | System map: parts, flow, invariants | all |
 | [adr/](adr/) | Architecture decision records | all |
 | [tech-stack/](tech-stack/README.md) | Tech stack (single source of truth), plus guides and external references (pmcp, GUI theming) | all |
+| [tech-stack/gui.md](tech-stack/gui.md) | GUI principles: library first, plain functions, brand, done means run | all |
 | [drivers/](drivers/README.md) | Driver guides: the shared driver crate (ops, caps) and the accessibility driver (scope, selectors, actions) | all |
 | [security/](security/) | Permissions | all |
 | [naming.md](naming.md) | Naming conventions | all |

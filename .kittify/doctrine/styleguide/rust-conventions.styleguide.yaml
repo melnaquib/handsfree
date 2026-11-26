@@ -23,7 +23,7 @@ principles:
   - "Public items are documented: every public item has a /// comment; fallible functions have an # Errors section and panicking ones a # Panics section."
   - "Formatted and clippy-clean: code passes cargo fmt and clippy -D warnings. Keep lints in [workspace.lints] with [lints] workspace = true per crate. Prefer #[expect(lint, reason)] over #[allow] so stale suppressions warn."
   - "Trace every run: use tracing with a run id on every span, no println! in library code, and never log secrets or screen content beyond what is needed (CONTRIBUTING rules 4 and 5)."
-  - "Tests live beside the code: unit tests in #[cfg(test)] mod tests, integration tests in tests/, public examples as doc-tests. UI-automation tests are marked #[ignore] and run only on the remote test machine (make test-ui)."
+  - "Tests live beside the code: a unit test of up to about 40 lines sits in #[cfg(test)] mod tests; a larger one goes in a flat file next to the code, `<name>_tests.rs`, included with #[cfg(test)] #[path = \"<name>_tests.rs\"] mod tests; (no per-module test folders). Integration tests go in tests/, public examples are doc-tests. UI-automation tests are marked #[ignore] and run only on the remote test machine (make test-ui)."
 
 patterns:
   - name: Validated Newtype
