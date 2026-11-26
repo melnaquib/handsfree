@@ -6,5 +6,5 @@ app_id      = "io.github.melnaquib.handsfree"
 tagline    = "Help AI help you"
 repository = "https://github.com/melnaquib/handsfree"
 website    = "https://github.com/melnaquib/handsfree"   # the repo until a site exists
-help       = "https://github.com/melnaquib/handsfree/help"   # the repo until a site exists
+help       = "https://github.com/melnaquib/handsfree/blob/main/help/README.md"   # the repo until a site exists
 issues      = "https://github.com/melnaquib/handsfree/issues"

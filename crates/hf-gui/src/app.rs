@@ -4,9 +4,8 @@
 
 use crate::about;
 use crate::settings_dialog::{DialogEvent, SettingsDialog};
-use crate::systray::{self, Handler, Tray};
+use crate::systray::{self, Action, Tray};
 use eframe::egui;
-use hf_brand::BRAND;
 use hf_config::Settings;
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -15,12 +14,6 @@ use std::sync::mpsc::{self, Receiver, Sender};
 #[derive(Debug, thiserror::Error)]
 #[error("{0}")]
 pub struct GuiError(pub String);
-
-/// What the tray menu asks the app to do.
-enum Action {
-    About,
-    Settings,
-}
 
 /// Open the handsfree tray and block until Quit.
 ///
@@ -32,41 +25,13 @@ pub fn run(settings: Settings, settings_path: PathBuf) -> Result<(), GuiError> {
         eframe::NativeOptions::default(),
         Box::new(move |cc| {
             let (sender, actions) = mpsc::channel();
-            let tray = systray::start(menu(&sender, &cc.egui_ctx))
+            let tray = systray::start(&sender, &cc.egui_ctx)
                 .map_err(|err| tracing::warn!("{err}; there is no menu"))
                 .ok();
             Ok(Box::new(App::new(settings, settings_path, actions, tray)))
         }),
     )
     .map_err(|e| GuiError(e.to_string()))
-}
-
-/// The tray menu: About and Settings send an action and wake the app; Help and Quit act directly.
-fn menu(sender: &Sender<Action>, ctx: &egui::Context) -> Vec<(&'static str, Handler)> {
-    let send = |action: fn() -> Action| -> Handler {
-        let (sender, ctx) = (sender.clone(), ctx.clone());
-        Box::new(move || {
-            let _ = sender.send(action());
-            ctx.request_repaint();
-        })
-    };
-    let ctx = ctx.clone();
-    vec![
-        ("Settings…", send(|| Action::Settings)),
-        ("About handsfree", send(|| Action::About)),
-        (
-            "Help",
-            Box::new(|| {
-                if let Err(e) = opener::open_browser(&BRAND.help) {
-                    tracing::warn!("help could not be opened: {e}");
-                }
-            }),
-        ),
-        (
-            "Quit",
-            Box::new(move || ctx.send_viewport_cmd(egui::ViewportCommand::Close)),
-        ),
-    ]
 }
 
 struct App {

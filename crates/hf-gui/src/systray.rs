@@ -5,6 +5,9 @@
 //! it, so the tray lives on its own thread that runs the GTK main loop; elsewhere it is created
 //! on the thread that runs eframe.
 
+use eframe::egui;
+use hf_brand::BRAND;
+use std::sync::mpsc::Sender;
 use thiserror::Error;
 use tray_icon::menu::{Menu, MenuEvent, MenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
@@ -16,7 +19,41 @@ pub struct Tray {
 }
 
 /// What an entry does when clicked.
-pub type Handler = Box<dyn Fn() + Send + Sync>;
+type Handler = Box<dyn Fn() + Send + Sync>;
+
+/// What the tray menu asks the app window to do.
+pub enum Action {
+    About,
+    Settings,
+}
+
+/// The menu: About and Settings send an action and wake the app; Help and Quit act directly.
+fn menu(actions: &Sender<Action>, ctx: &egui::Context) -> Vec<(&'static str, Handler)> {
+    let send = |action: fn() -> Action| -> Handler {
+        let (actions, ctx) = (actions.clone(), ctx.clone());
+        Box::new(move || {
+            let _ = actions.send(action());
+            ctx.request_repaint();
+        })
+    };
+    let ctx = ctx.clone();
+    vec![
+        ("Settings…", send(|| Action::Settings)),
+        ("About handsfree", send(|| Action::About)),
+        (
+            "Help",
+            Box::new(|| {
+                if let Err(e) = opener::open_browser(&BRAND.help) {
+                    tracing::warn!("help could not be opened: {e}");
+                }
+            }),
+        ),
+        (
+            "Quit",
+            Box::new(move || ctx.send_viewport_cmd(egui::ViewportCommand::Close)),
+        ),
+    ]
+}
 
 /// Why the tray could not start.
 #[derive(Debug, Error)]
@@ -74,7 +111,8 @@ fn build(entries: Vec<(&'static str, Handler)>) -> Result<TrayIcon, TrayError> {
 /// # Errors
 /// The tray could not be created (no display, no tray host, ...). The caller logs it.
 #[cfg(target_os = "linux")]
-pub fn start(entries: Vec<(&'static str, Handler)>) -> Result<Tray, TrayError> {
+pub fn start(actions: &Sender<Action>, ctx: &egui::Context) -> Result<Tray, TrayError> {
+    let entries = menu(actions, ctx);
     let (sender, receiver) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let tray = gtk::init()
@@ -97,8 +135,8 @@ pub fn start(entries: Vec<(&'static str, Handler)>) -> Result<Tray, TrayError> {
 /// # Errors
 /// The tray could not be created. The caller logs it.
 #[cfg(not(target_os = "linux"))]
-pub fn start(entries: Vec<(&'static str, Handler)>) -> Result<Tray, TrayError> {
+pub fn start(actions: &Sender<Action>, ctx: &egui::Context) -> Result<Tray, TrayError> {
     Ok(Tray {
-        _icon: build(entries)?,
+        _icon: build(menu(actions, ctx))?,
     })
 }
