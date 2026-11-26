@@ -12,7 +12,7 @@ Single entry point for all project documentation. Keep this file an index only: 
 ## Map
 | Path | Purpose | Version |
 |---|---|---|
-| [help/](help/) | User-facing documentation | all |
+| [help/](../help/) | User-facing documentation (repo root) | all |
 | [backlog/](backlog/) | Product backlog per version | v0, v1, v2 |
 | [architecture.md](architecture.md) | System map: parts, flow, invariants | all |
 | [adr/](adr/) | Architecture decision records | all |

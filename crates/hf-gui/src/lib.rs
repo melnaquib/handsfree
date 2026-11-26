@@ -6,7 +6,6 @@
 mod about;
 mod app;
 mod dialog;
-mod help;
 mod settings_dialog;
 mod systray;
 

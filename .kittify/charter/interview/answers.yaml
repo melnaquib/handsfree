@@ -37,7 +37,7 @@ answers:
     Makefile deploy target and the pmcp Lambda/Cloudflare reference docs are 
     template boilerplate and non-binding.
   documentation_policy: "Per CONTRIBUTING.md rule 6 and docs/README.md 'Rules': update
-    user docs (docs/help/) and the docs index whenever a doc is added, moved or removed.
+    user docs (help/) and the docs index whenever a doc is added, moved or removed.
     Use relative links. The index stays an index only. ADRs use docs/adr/0000-template.md
     and its status legend."
   risk_boundaries: 'Safe by default: allowlisted, default deny for input and screen

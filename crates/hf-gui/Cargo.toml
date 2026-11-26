@@ -10,13 +10,17 @@ description = "handsfree window, dialogs and system tray."
 
 [dependencies]
 eframe = { workspace = true }
+hf-brand = { path = "../hf-brand" }
 hf-config = { path = "../hf-config" }
 opener = { workspace = true }
 rfd = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
+tray-icon = "0.26"
 
-tray-icon = { version = "0.26", default-features = false, features = ["ksni"] }
+# The tray needs GTK on Linux (eframe does not use it): see systray.rs.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
 
 [dev-dependencies]
 egui_kittest = { workspace = true }
