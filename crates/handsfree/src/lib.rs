@@ -8,8 +8,8 @@ pub mod logging;
 pub mod run;
 pub mod stdio;
 
-pub use config::parse_args;
 pub use config::RunConfig;
+pub use config::{parse_args, Command};
 pub use error::StartError;
 #[cfg(feature = "gui")]
 pub use gui::EguiGui;

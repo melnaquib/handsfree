@@ -10,7 +10,7 @@ Start it with `cargo run -p handsfree` (or the `handsfree` executable). There ar
 - **Local only:** HTTP accepts connections from this computer only.
 - **Logs:** on standard error, each line with a run id. Standard output carries MCP messages only.
 - **Stopping:** choose Quit in the tray menu, close stdin, or press Ctrl+C / send SIGTERM. Everything stops and the process exits with code 0. Keep stdin open until a reply arrives; closing it right after a request can drop the reply.
-- **Failures:** a busy port exits with code 1 and names the address; any command-line argument exits with code 2 and names it.
+- **Failures:** a busy port exits with code 1 and names the address; any command-line argument other than `settings` and `about` exits with code 2 and names it.
 
 ## Settings
 
@@ -26,7 +26,7 @@ handsfree reads a TOML settings file (saved and loaded with confy). Location: `h
 | `gui` | `enabled` (true): show the tray icon. Set it to false on a server without a display. |
 | `llm`, `jev` | `enabled`, `endpoint`, `model`, `api_key_env` (the NAME of an environment variable holding the key, never the key) |
 
-The tray menu has Settings…, About handsfree (name, version, licence, project link), Help (opens this documentation in your browser) and Quit. Settings edits every setting; choose Save. Changes apply the next time handsfree starts. Only the `mcp` and `gui` groups change behaviour today; the others are stored for upcoming features. Record, Pause, Stop and the approval dialog are not available yet.
+The tray menu has Settings…, About handsfree (name, version, licence, project link), Help (opens this documentation in your browser) and Quit. Settings and About open as their own windows (you can also run `handsfree settings` or `handsfree about`). Settings edits every setting: Save writes and closes, Apply writes and stays open, Reset goes back to what is saved, Cancel closes. Changes apply the next time handsfree starts. Only the `mcp` and `gui` groups change behaviour today; the others are stored for upcoming features. Record, Pause, Stop and the approval dialog are not available yet.
 
 ## Known limits
 

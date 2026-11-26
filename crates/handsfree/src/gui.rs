@@ -38,31 +38,15 @@ pub fn start_gui(launcher: &dyn GuiLauncher) -> GuiOutcome {
     }
 }
 
-/// Opens the egui window from `hf-gui`.
+/// Shows the tray from `hf-gui`.
 #[cfg(feature = "gui")]
-#[derive(Debug)]
-pub struct EguiGui {
-    settings: hf_config::Settings,
-    settings_path: std::path::PathBuf,
-}
-
-#[cfg(feature = "gui")]
-impl EguiGui {
-    /// An app showing `settings`, saved to `settings_path`.
-    #[must_use]
-    pub fn new(settings: hf_config::Settings, settings_path: std::path::PathBuf) -> Self {
-        Self {
-            settings,
-            settings_path,
-        }
-    }
-}
+#[derive(Debug, Default)]
+pub struct EguiGui;
 
 #[cfg(feature = "gui")]
 impl GuiLauncher for EguiGui {
     fn start(&self) -> Result<GuiOutcome, GuiError> {
-        hf_gui::run(self.settings.clone(), self.settings_path.clone())
-            .map_err(|e| GuiError(e.to_string()))?;
+        hf_gui::run().map_err(|e| GuiError(e.to_string()))?;
         Ok(GuiOutcome::Closed)
     }
 }

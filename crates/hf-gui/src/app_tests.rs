@@ -1,30 +1,27 @@
 use super::*;
 use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
-use std::sync::mpsc::Sender;
 
-fn app() -> (App, Sender<Action>) {
+fn dialog() -> SettingsDialog {
     let path = std::env::temp_dir().join(format!("hf-app-test-{}.toml", std::process::id()));
-    let (sender, actions) = mpsc::channel();
-    let dialog = SettingsDialog::new(&Settings::default(), path);
-    (App::new(dialog, actions, None), sender)
+    SettingsDialog::new(&Settings::default(), path)
 }
 
 #[test]
-fn about_opens_and_shows_the_version() {
-    let (mut a, sender) = app();
-    sender.send(Action::About).unwrap();
-    a.take_actions(&egui::Context::default());
-    assert!(a.about_open);
-    let harness = Harness::new_ui(|ui| a.about_window(&ui.ctx().clone()));
-    let _ = harness.get_by_label(concat!("Version ", env!("CARGO_PKG_VERSION")));
+fn the_brand_icon_decodes_to_rgba() {
+    let (rgba, width, height) = icon_rgba().unwrap();
+    assert_eq!((width, height), (64, 64));
+    assert_eq!(rgba.len(), 64 * 64 * 4);
 }
 
 #[test]
-fn quit_is_remembered_so_closing_is_not_hiding() {
-    let (mut a, sender) = app();
-    assert!(!a.quitting);
-    sender.send(Action::Quit).unwrap();
-    a.take_actions(&egui::Context::default());
-    assert!(a.quitting);
+fn the_settings_window_stays_until_cancel() {
+    let mut app = SettingsApp(dialog());
+    let mut closed = false;
+    let mut harness = Harness::new_ui(|ui| closed |= app.draw(ui));
+    harness.run();
+    harness.get_by_label("Cancel").click();
+    harness.run();
+    drop(harness);
+    assert!(closed);
 }
