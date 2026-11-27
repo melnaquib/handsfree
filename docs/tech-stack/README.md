@@ -52,6 +52,7 @@ Library first: a row's example link is where the code starts and whose shape it 
 | Open files/URLs | [opener](https://crates.io/crates/opener) (system default program) | launch via desktop services |
 | Standard dirs  | [directories](https://crates.io/crates/directories) (config, cache, data paths) | per-platform locations |
 | Config         | [confy](https://crates.io/crates/confy) only (figment parked) |        |
+| Proc-macros    | [rsmack](https://rsmack.vercel.app/) (parked; [GitHub](https://github.com/elcoosp/rsmack)) | factory for attribute macros, a candidate for `hf-driver-macros`: [op macros](../drivers/op-macros.md). License and version unchecked; needs Rust 1.94+ |
 | CLI            | clap                                       |                                        |
 | Errors         | thiserror 2 (libraries), anyhow (binaries) | charter                                |
 | MCP testing    | mcp-tester, cargo-pmcp scenarios           | [pmcp ref](pmcp-ref/README.md) |
