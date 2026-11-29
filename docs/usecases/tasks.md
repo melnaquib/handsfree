@@ -55,4 +55,4 @@ Fill in numbers now, not after seeing results.
 1. Stop or pivot if handsfree is not at least \_\_\_ % cheaper than baseline on stable tasks.
 2. Stop or pivot if success rate drops below \_\_\_ %.
 3. Stop or pivot if zero-replan completion is below \_\_\_ % on stable tasks.
-4. Stop or pivot if the guarded layer adds more than \_\_\_ s latency per op.
+4. Stop or pivot if the guarded layer adds more than \_\_\_ s latency per step.

@@ -26,7 +26,7 @@ See [naming.md](../naming.md).
 
 ## Platform APIs
 
-Prefer one maintained cross-platform crate. If none covers a needed capability on every target, write our own crate that wraps the per-platform APIs behind one platform-neutral trait, with one backend per platform (Linux, Mac, Windows) selected by `cfg`. Drivers and the op engine depend only on that trait, never on a platform API directly. Platform-specific code and `unsafe` stay inside the backend. A backend a platform lacks reports "unsupported" instead of failing silently. A new wrapper crate needs the owner's approval ([CONTRIBUTING](../../CONTRIBUTING.md) rule 8), and the choice between existing crates and a wrapper gets an ADR.
+Prefer one maintained cross-platform crate. If none covers a needed capability on every target, write our own crate that wraps the per-platform APIs behind one platform-neutral trait, with one backend per platform (Linux, Mac, Windows) selected by `cfg`. Drivers and the step engine depend only on that trait, never on a platform API directly. Platform-specific code and `unsafe` stay inside the backend. A backend a platform lacks reports "unsupported" instead of failing silently. A new wrapper crate needs the owner's approval ([CONTRIBUTING](../../CONTRIBUTING.md) rule 8), and the choice between existing crates and a wrapper gets an ADR.
 
 ## Tech
 
@@ -52,7 +52,7 @@ Library first: a row's example link is where the code starts and whose shape it 
 | Open files/URLs | [opener](https://crates.io/crates/opener) (system default program) | launch via desktop services |
 | Standard dirs  | [directories](https://crates.io/crates/directories) (config, cache, data paths) | per-platform locations |
 | Config         | [confy](https://crates.io/crates/confy) only (figment parked) |        |
-| Proc-macros    | [rsmack](https://rsmack.vercel.app/) (parked; [GitHub](https://github.com/elcoosp/rsmack)) | factory for attribute macros, a candidate for `hf-driver-macros`: [op macros](../drivers/op-macros.md). License and version unchecked; needs Rust 1.94+ |
+| Proc-macros    | [rsmack](https://rsmack.vercel.app/) (parked; [GitHub](https://github.com/elcoosp/rsmack)) | factory for attribute macros; an alternative to the hand-written `hf-driver-macros` (darling): [step macros](../drivers/step-macros.md). License and version unchecked; needs Rust 1.94+ |
 | CLI            | clap                                       |                                        |
 | Errors         | thiserror 2 (libraries), anyhow (binaries) | charter                                |
 | MCP testing    | mcp-tester, cargo-pmcp scenarios           | [pmcp ref](pmcp-ref/README.md) |

@@ -1,7 +1,7 @@
 # Glossary
 
-- **op**: action unit; e.g; click, setValue, edit, launch, ...
-- macro: sequence of ops
+- **step**: action unit (formerly "op"); e.g; click, setValue, edit, launch, ...
+- macro: sequence of steps
 - **driver**: specilized executor and reader of platform elements; e.g; a11y, Qt apps, vt100, ...
 - **node**: any element to be handled by llm mcp tool calls; e.g; windows, buttons, desktop, text range etc.
 - widget:: gui control; button, menu, textarea etc.

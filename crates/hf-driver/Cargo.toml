@@ -9,6 +9,7 @@ authors.workspace = true
 description = "Shared driver machinery: ops registered by name (op_read!, op_act!), driver_caps, run context."
 
 [dependencies]
+hf-driver-macros = { path = "../hf-driver-macros" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
