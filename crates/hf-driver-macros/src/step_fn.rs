@@ -1,5 +1,7 @@
-//! Rewrites a step function that takes only what it needs into the one shape the registry calls:
-//! `fn(target: Option<&str>, args: Value, ctx: Option<&C>) -> OpResult`.
+//! A step is a plain function that takes only what it needs, and can be called directly. This
+//! adds next to it a module of the same name with `op`, the one shape the registry calls:
+//! `fn(target: Option<&str>, args: Value, ctx: Option<&C>) -> OpResult`. `op_read!` and `op_act!`
+//! register `name::op`.
 //!
 //! In the function written by the author:
 //! - `#[ctx] ctx: &C` is the run context. Without it the step takes none. A step called without
@@ -9,8 +11,7 @@
 //! - every other parameter is an argument, read from the JSON object by its own name; an
 //!   `Option<_>` one may be missing.
 //!
-//! The author's function becomes a private inner function; the generated function has the
-//! author's name, visibility and docs, so the registration macros see no difference.
+//! The author's function stays as written, without the markers.
 
 use proc_macro2::TokenStream;
 use quote::quote;
@@ -101,15 +102,8 @@ pub fn wrap(item: TokenStream) -> Result<TokenStream> {
         }
     }
 
-    let ItemFn {
-        attrs,
-        vis,
-        sig,
-        block,
-    } = func;
-    let outer = sig.ident.clone();
-    let inputs = &sig.inputs;
-    let output = &sig.output;
+    let outer = func.sig.ident.clone();
+    let vis = func.vis.clone();
 
     let ctx_param = ctx.as_ref().map(|(_, ty)| quote! { , __ctx: Option<&#ty> });
     let ctx_stmt = ctx.as_ref().map(|(id, _)| {
@@ -138,17 +132,21 @@ pub fn wrap(item: TokenStream) -> Result<TokenStream> {
     };
 
     Ok(quote! {
-        #( #attrs )*
-        #vis fn #outer(
-            __target: Option<&str>,
-            __args: ::hf_driver::serde_json::Value
-            #ctx_param
-        ) -> ::hf_driver::OpResult {
-            fn __step(#inputs) #output #block
-            #ctx_stmt
-            #target_stmt
-            #args_stmt
-            __step( #( #call ),* )
+        #func
+        #[doc(hidden)]
+        #vis mod #outer {
+            #[allow(unused_imports)]
+            use super::*;
+            pub fn op(
+                __target: Option<&str>,
+                __args: ::hf_driver::serde_json::Value
+                #ctx_param
+            ) -> ::hf_driver::OpResult {
+                #ctx_stmt
+                #target_stmt
+                #args_stmt
+                super::#outer( #( #call ),* )
+            }
         }
     })
 }

@@ -7,6 +7,7 @@
 //! it is discovery, a [`Driver`] method with a default that says "unsupported".
 
 mod error;
+mod expr;
 mod ops;
 mod sequence;
 
@@ -17,6 +18,7 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 
 pub use error::{BuildError, OpError, OpResult};
+pub use expr::Expr;
 pub use hf_driver_macros::{step_act, step_read};
 pub use ops::{Discovery, DriverCaps, IntoOp, OpFn, OpKind, OpSet, WithCtx, WithoutCtx};
 pub use sequence::{run_sequence, ApprovalMode, SequenceError, Step};
@@ -182,8 +184,9 @@ mod tests {
 
     fn two_maps() -> Result<OpSet<()>, BuildError> {
         let mut set = OpSet::new("test driver");
-        op_read!(set, echo);
-        op_act!(set, other, third => "renamed");
+        set.add_read("echo", echo)?;
+        set.add_act("other", other)?;
+        set.add_act("renamed", third)?;
         Ok(set)
     }
     fn third(_: Option<&str>, _: Value) -> OpResult {
@@ -215,17 +218,6 @@ mod tests {
         set.add_read("x", echo).unwrap();
         assert_eq!(set.add_act("x", other), Err(BuildError::DuplicateOp("x")));
         assert_eq!(set.add_read("x", other), Err(BuildError::DuplicateOp("x")));
-    }
-
-    #[test]
-    fn the_macro_fails_on_a_duplicate() {
-        fn build() -> Result<OpSet<()>, BuildError> {
-            let mut set = OpSet::new("d");
-            op_read!(set, echo);
-            op_act!(set, other => "echo");
-            Ok(set)
-        }
-        assert_eq!(build().err(), Some(BuildError::DuplicateOp("echo")));
     }
 
     #[test]

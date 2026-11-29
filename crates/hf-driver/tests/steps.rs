@@ -1,6 +1,8 @@
 //! Steps that take only the parameters they need, through `step_read` and `step_act`.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
-use hf_driver::{step_act, step_read, DriverRunContext, OpError, OpResult, OpSet};
+use hf_driver::{
+    op_act, op_read, step_act, step_read, BuildError, DriverRunContext, OpError, OpResult, OpSet,
+};
 use serde_json::json;
 
 type Ctx = DriverRunContext<()>;
@@ -32,13 +34,15 @@ fn call(set: &OpSet<()>, name: &str, target: Option<&str>, args: serde_json::Val
     op(target, args, Some(&ctx))
 }
 
-fn set() -> OpSet<()> {
+fn build() -> Result<OpSet<()>, BuildError> {
     let mut set = OpSet::new("test");
-    set.add_read("ping", ping).unwrap();
-    set.add_read("id_of", id_of).unwrap();
-    set.add_act("greet", greet).unwrap();
-    set.add_act("maybe", maybe).unwrap();
-    set
+    op_read!(set, ping, id_of);
+    op_act!(set, greet, maybe => "perhaps");
+    Ok(set)
+}
+
+fn set() -> OpSet<()> {
+    build().unwrap()
 }
 
 #[test]
@@ -67,10 +71,13 @@ fn the_target_is_parsed_and_required() {
 #[test]
 fn an_option_target_may_be_missing() {
     let s = set();
-    assert_eq!(call(&s, "maybe", None, json!(null)).unwrap(), json!(null));
-    assert_eq!(call(&s, "maybe", Some("3"), json!(null)).unwrap(), json!(3));
+    assert_eq!(call(&s, "perhaps", None, json!(null)).unwrap(), json!(null));
+    assert_eq!(
+        call(&s, "perhaps", Some("3"), json!(null)).unwrap(),
+        json!(3)
+    );
     assert!(matches!(
-        call(&s, "maybe", Some("x"), json!(null)),
+        call(&s, "perhaps", Some("x"), json!(null)),
         Err(OpError::BadTarget(_))
     ));
 }
@@ -104,4 +111,28 @@ fn a_step_that_takes_the_context_fails_without_one() {
         op(None, json!({"name": "a"}), None),
         Err(OpError::NoContext)
     ));
+}
+
+#[test]
+fn a_step_can_be_called_directly_with_its_own_parameters() {
+    assert_eq!(id_of(9).unwrap(), json!(9));
+    assert_eq!(maybe(None).unwrap(), json!(null));
+}
+
+#[test]
+fn names_default_to_the_function_name_and_can_be_renamed() {
+    let caps = set().caps();
+    assert_eq!(caps.read_ops, ["id_of", "ping"]);
+    assert_eq!(caps.act_ops, ["greet", "perhaps"]);
+}
+
+#[test]
+fn the_macro_fails_on_a_duplicate_name() {
+    fn twice() -> Result<OpSet<()>, BuildError> {
+        let mut set = OpSet::new("d");
+        op_read!(set, ping);
+        op_act!(set, maybe => "ping");
+        Ok(set)
+    }
+    assert_eq!(twice().err(), Some(BuildError::DuplicateOp("ping")));
 }

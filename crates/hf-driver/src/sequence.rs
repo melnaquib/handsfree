@@ -253,7 +253,7 @@ fn substitute(v: &Value, done: &[Value]) -> Result<Value, OpError> {
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
     use super::*;
-    use crate::{op_act, op_read, BuildError, OpResult, OpSet};
+    use crate::{BuildError, OpResult, OpSet};
     use serde_json::json;
     use std::sync::Mutex;
 
@@ -275,8 +275,9 @@ mod tests {
     impl Seq {
         fn new() -> Result<Self, BuildError> {
             let mut ops = OpSet::new("t");
-            op_read!(ops, pair);
-            op_act!(ops, echo, boom);
+            ops.add_read("pair", pair)?;
+            ops.add_act("echo", echo)?;
+            ops.add_act("boom", boom)?;
             Ok(Self {
                 ops,
                 log: Mutex::new(vec![]),
