@@ -13,7 +13,7 @@ pub fn click(node: Target) -> StepResult { … }
 ## The tags (built)
 
 - `#[step_read]` marks a step that only looks, `#[step_act]` one that can change something. The tag, not an argument, decides `read_only`; writing `read_only` is a compile error.
-- Both take the optional groups below and check them (an unknown group, member or value is a compile error). They leave the function as written. Nothing reads the arguments yet, and the tags do not register the step: registration (`StepSet::add_read` and `add_act` by hand today) is for the tags later.
+- Both parse their arguments with darling and check them (an unknown group, member or value is a compile error), set `safety.read_only` from the tag, and then chain three macros in this order, each in its own file (`crates/hf-driver-macros/src/`) and each given the arguments and the item: `step_params_expr` (a parameter given as an expression), `step_run_cxt` (the run context) and `step_doc` (the doc paragraph). They are empty for now and leave the function as written. Nothing reads the arguments yet, and the tags do not register the step: registration (`StepSet::add_read` and `add_act` by hand today) is for the tags later.
 - The arguments are `StepProcArgs` in `crates/hf-driver-macros/src/step_args.rs`: four groups, each optional, each member optional. A member left out takes the default of the step's kind.
 
 | Group | Members | Used for |

@@ -3,12 +3,14 @@ use super::*;
 use crate::parse;
 
 fn args(text: &str) -> darling::Result<StepProcArgs> {
-    parse(text.parse().unwrap())
+    parse(text.parse().unwrap(), true)
 }
 
 #[test]
-fn no_arguments_is_all_none() {
-    assert_eq!(args("").unwrap(), StepProcArgs::default());
+fn no_arguments_leaves_every_member_none_except_the_tags_read_only() {
+    let mut a = args("").unwrap();
+    assert_eq!(a.safety.take().unwrap().read_only, Some(true));
+    assert_eq!(a, StepProcArgs::default());
 }
 
 #[test]
