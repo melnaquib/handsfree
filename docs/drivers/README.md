@@ -4,7 +4,7 @@ Status: draft
 
 A driver is the part of the system that touches one platform or application. There is one driver per platform: the accessibility driver covers both reading and acting. Epics only split the work; they do not split drivers.
 
-Guides: [accessibility driver](a11y/README.md).
+Guides: [accessibility driver](a11y/README.md), [step macros](step-macros.md).
 
 ## The `hf-driver` crate
 
