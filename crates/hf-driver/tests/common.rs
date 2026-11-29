@@ -1,6 +1,6 @@
-//! The generic steps have their parameters and no body yet.
+//! The common steps have their parameters and no body yet.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
-use hf_driver::generic::{call_jev, call_llm, user_confirm, user_notify};
+use hf_driver::common::{call_jev, call_llm, user_confirm, user_notify};
 use hf_driver::StepError;
 
 #[test]

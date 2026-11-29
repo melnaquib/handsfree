@@ -1,4 +1,4 @@
-//! Generic act steps: they talk to the human.
+//! Common act steps: they talk to the human.
 
 use crate::{step_act, StepError, StepResult};
 

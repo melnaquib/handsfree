@@ -1,4 +1,4 @@
-//! Generic read steps: they change nothing on the desktop.
+//! Common read steps: they change nothing on the desktop.
 
 use crate::{step_read, StepError, StepResult};
 
