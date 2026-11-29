@@ -340,15 +340,15 @@ fn the_grant_ends_with_the_sequence() {
 }
 
 #[test]
-fn a_call_can_ask_for_per_op_but_a_configured_per_op_cannot_be_loosened() {
-    // Asked for per_op: the plan is not asked, each click is; the second is denied.
+fn a_call_can_ask_for_per_step_but_a_configured_per_step_cannot_be_loosened() {
+    // Asked for per_step: the plan is not asked, each click is; the second is denied.
     let d = desk(Policy::default(), vec![Answer::Grant, Answer::Deny]);
-    let e = run_sequence(&d.drv, &d.ctx, &clicks(2), Some(ApprovalMode::PerOp)).unwrap_err();
+    let e = run_sequence(&d.drv, &d.ctx, &clicks(2), Some(ApprovalMode::PerStep)).unwrap_err();
     assert_eq!(e.step, 2);
     assert_eq!(failed_with(e.error), ActionError::NeedsApproval);
     assert_eq!(d.prov.calls().len(), 1);
-    // Configured per_op: asking for none does not help.
-    let policy = Policy::default().with_sequence_approval(ApprovalMode::PerOp);
+    // Configured per_step: asking for none does not help.
+    let policy = Policy::default().with_sequence_approval(ApprovalMode::PerStep);
     let d = desk(policy, vec![]);
     let e = run_sequence(&d.drv, &d.ctx, &clicks(1), Some(ApprovalMode::None)).unwrap_err();
     assert_eq!(failed_with(e.error), ActionError::NeedsApproval);
@@ -459,13 +459,13 @@ fn a_plan_too_long_to_show_is_refused_before_asking() {
 }
 
 #[test]
-fn a_per_op_plan_clears_an_earlier_grant() {
+fn a_per_step_plan_clears_an_earlier_grant() {
     let d = desk(Policy::default(), vec![Answer::Grant]);
     d.drv
         .begin_plan(&d.ctx, &clicks(1), ApprovalMode::AtStart)
         .unwrap();
     d.drv
-        .begin_plan(&d.ctx, &clicks(1), ApprovalMode::PerOp)
+        .begin_plan(&d.ctx, &clicks(1), ApprovalMode::PerStep)
         .unwrap();
     let found = d
         .drv

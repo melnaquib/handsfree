@@ -25,8 +25,10 @@ pub enum ApprovalMode {
     /// The human approves the whole plan once, up front; ops whose rule is "ask" then run.
     #[default]
     AtStart,
-    /// Every op asks as it would on its own.
-    PerOp,
+    /// Every act step asks as it would on its own; read steps ask nothing.
+    PerStepAct,
+    /// Every step asks as it would on its own.
+    PerStep,
 }
 
 impl ApprovalMode {
@@ -322,6 +324,19 @@ mod tests {
     }
 
     #[test]
+    fn the_modes_are_ordered_from_the_loosest_to_the_strictest() {
+        use ApprovalMode::{AtStart, None, PerStep, PerStepAct};
+        assert!(None < AtStart && AtStart < PerStepAct && PerStepAct < PerStep);
+        assert_eq!(AtStart.tighten(Some(PerStepAct)), PerStepAct);
+        assert_eq!(PerStep.tighten(Some(None)), PerStep);
+        assert_eq!(
+            serde_json::to_string(&PerStepAct).unwrap(),
+            "\"per_step_act\""
+        );
+        assert_eq!(serde_json::to_string(&PerStep).unwrap(), "\"per_step\"");
+    }
+
+    #[test]
     fn a_later_step_uses_a_field_of_an_earlier_result() {
         let d = Seq::new().unwrap();
         let out = run_sequence(
@@ -432,7 +447,7 @@ mod tests {
             run_sequence(d, &d.start_run(), &[], r).unwrap();
             d.log.lock().unwrap()[0].clone()
         };
-        assert_eq!(run(&d, Some(ApprovalMode::PerOp)), "begin 0 PerOp");
+        assert_eq!(run(&d, Some(ApprovalMode::PerStep)), "begin 0 PerStep");
         assert_eq!(run(&d, Some(ApprovalMode::None)), "begin 0 AtStart");
         assert_eq!(run(&d, None), "begin 0 AtStart");
     }

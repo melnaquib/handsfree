@@ -93,10 +93,11 @@ Not yet: mouse, key and scroll (hf-vfj.4), MCP tools for actions (MCP Server epi
 - `Policy::with_sequence_approval(mode)` sets the mode; the default is `at_start`. A call may ask for a stricter mode, never a looser one.
 - `at_start`: the human approves the whole plan once (every step with its target and arguments; typed text and values by length only). Ops whose rule is "ask" then run without asking again, until the sequence ends.
 - `none`: no plan approval; ops whose rule is "ask" count as granted, and their audit records carry no approval (nobody was asked). Use only where the host has decided to run unattended.
-- `per_op`: every op asks as it would on its own.
+- `per_step_act`: every act step asks as it would on its own; read steps ask nothing.
+- `per_step`: every step asks as it would on its own.
 - A `launch` or `open` step whose program, arguments or target come from an earlier result (`$op[N]`) is not covered by the plan approval (the human saw only a placeholder): it asks for itself, showing the real values.
 - A plan too long to show (4096 characters) is refused before anyone is asked; an empty plan asks nothing. Typed text and values are hidden in the plan by their key names `text` and `value` (any other key is shown as written).
-- The plan grant is cleared when the sequence ends, also if a step panics, and a `per_op` sequence clears any earlier grant.
+- The plan grant is cleared when the sequence ends, also if a step panics, and a `per_step` or `per_step_act` sequence clears any earlier grant.
 - In every mode: a `Deny` rule still denies, password fields and the approval ops (`approve`, `handoff`, `checkpoint`) still ask, and stale or unknown ids are refused.
 - Each run (`start_run`) has its own run id (`<id>#<n>`) and its own plan grant. The provider and the id table are shared between runs, so a new listing makes the ids of every run stale.
 - An approval waits for the human at most `Policy::approval_timeout()` (default 120 seconds, `APPROVAL_TIMEOUT`), then counts as denied. The host sets it from its settings with `Policy::with_approval_timeout`.

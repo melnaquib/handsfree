@@ -133,7 +133,7 @@ impl A11yDriver {
     }
 
     /// Starts a sequence: `AtStart` asks the human once for the whole plan, `None` asks nothing,
-    /// `PerOp` leaves every op to ask for itself. Any earlier grant is cleared first. The grant
+    /// `PerStep` and `PerStepAct` leave every step (every act step) to ask for itself. Any earlier grant is cleared first. The grant
     /// lasts until [`Self::end_plan`].
     pub(crate) fn begin_plan(
         &self,
@@ -143,7 +143,7 @@ impl A11yDriver {
         use hf_driver::ApprovalMode;
         self.end_plan();
         let state = match mode {
-            ApprovalMode::PerOp => return Ok(()),
+            ApprovalMode::PerStep | ApprovalMode::PerStepAct => return Ok(()),
             ApprovalMode::None => PLAN_UNATTENDED,
             // Nothing to approve.
             ApprovalMode::AtStart if steps.is_empty() => return Ok(()),
