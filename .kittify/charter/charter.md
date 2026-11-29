@@ -44,11 +44,11 @@ and this file disagree, the doc wins and this file gets fixed.
 ## Safety: an unapproved action is the costliest failure
 - Default deny for input and screen reads. Anything that acts needs an approval
   path the model cannot self-approve. The kill switch stops all actions.
-- Every executed op is audited with data minimisation. Logs carry a run id and
+- Every executed step is audited with data minimisation. Logs carry a run id and
   never secrets.
 - Safety invariants allow no exceptions. No bypass of OS security: report limits
   instead.
-- Every op goes through the one enforcement path (validation, gates, default
+- Every step goes through the one enforcement path (validation, gates, default
   deny, audit), including inside FSM, decision-tree and structured paradigms
   (ADR 0006). A new paradigm needs an ADR.
 

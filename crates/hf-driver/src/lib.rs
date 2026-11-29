@@ -2,8 +2,8 @@
 //! it (a single step, a sequence, an FSM, a decision tree...); nothing here interprets plans.
 //!
 //! What this crate holds: steps as plain functions registered by name into a read map and an act
-//! map ([`steps_read!`], [`steps_act!`], [`StepSet`]), the caps a driver reports ([`DriverCaps`]) and the
-//! per-run context ([`DriverRunContext`]). Finding things (`list_windows`, `search`) is not an step:
+//! map ([`StepSet`]), the caps a driver reports ([`DriverCaps`]) and the
+//! per-run context ([`DriverRunContext`]). Finding things (`list_windows`, `search`) is not a step:
 //! it is discovery, a [`Driver`] method with a default that says "unsupported".
 
 mod error;
@@ -29,7 +29,7 @@ pub use step_set::{
 #[derive(Debug, Default, Clone)]
 pub struct ToolSession {}
 
-/// What an step gets: the session and the driver's own per-run state `R`.
+/// What a step gets: the session and the driver's own per-run state `R`.
 #[derive(Debug, Clone, Default)]
 pub struct DriverRunContext<R = ()> {
     pub session: ToolSession,
@@ -69,7 +69,7 @@ pub trait Driver {
     /// every caller.
     fn start_run(&self) -> DriverRunContext<Self::Run>;
 
-    /// Lists the top-level windows. A discovery call, not an step.
+    /// Lists the top-level windows. A discovery call, not a step.
     ///
     /// # Errors
     /// `Unsupported` unless the driver overrides it.
@@ -81,7 +81,7 @@ pub trait Driver {
         Err(StepError::Unsupported("list_windows"))
     }
 
-    /// Finds nodes with a selector string. A discovery call, not an step.
+    /// Finds nodes with a selector string. A discovery call, not a step.
     ///
     /// # Errors
     /// `Unsupported` unless the driver overrides it.
@@ -144,7 +144,7 @@ where
         .map_err(|e: T::Err| StepError::BadTarget(e.to_string()))
 }
 
-/// The arguments as `A`; `null` counts as an empty object, so an step whose fields are all optional
+/// The arguments as `A`; `null` counts as an empty object, so a step whose fields are all optional
 /// can be called without arguments.
 ///
 /// # Errors
@@ -158,7 +158,7 @@ pub fn parse_args<A: DeserializeOwned>(args: serde_json::Value) -> Result<A, Ste
     serde_json::from_value(args).map_err(|e| StepError::BadArgs(e.to_string()))
 }
 
-/// An step's output as JSON.
+/// A step's output as JSON.
 ///
 /// # Errors
 /// The value cannot be serialized.

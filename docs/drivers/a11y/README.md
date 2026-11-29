@@ -50,7 +50,7 @@ A step is a plain function that takes only what it needs and calls xa11y. It can
 | `open_target` | act | `target`, a file or URL for the default handler |
 
 - **Target.** `Target` is an xa11y `Element`, or an [`Expr`](../README.md) that names one. An element is used directly. `Target` also parses from text, as an `Expr` with only a body; nothing resolves an `Expr` yet, so a step given one fails with `unsupported`. The scheme planned for ids is `xa11y_stable_id`: an element's `stable_id` (see xa11y), selected with `[stable_id="…"]`.
-- **Registration.** None yet: the steps are not registered with `steps_read!` or `steps_act!`, so the driver's registry is empty. `A11yDriver` is a unit struct and `start_run()` gives an empty context.
+- **Registration.** None yet: the steps are not registered, so the driver's registry is empty. `A11yDriver` is a unit struct and `start_run()` gives an empty context.
 - **Plan hooks.** `sequence_approval`, `begin_plan`, `before_step` and `end_plan` are the `Driver` trait's, with empty bodies.
 - **Passwords.** A password element's value reads `[redacted]` in `node_info` and `tree`.
 - **Not here.** Listing windows and searching (`list_windows`, `search`) need ids and wait for the plan wrapper. The approval steps (`approve`, `handoff`, `checkpoint`), the policy, the approvers, audit, typed ids with generations and read caps were removed; the policy will be rebuilt around the plan wrapper.

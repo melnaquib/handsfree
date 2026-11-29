@@ -42,7 +42,7 @@ answers:
     and its status legend."
   risk_boundaries: 'Safe by default: allowlisted, default deny for input and screen
     reads. Anything that acts needs an approval path. The model can never approve
-    itself or trip the kill switch. Every executed op is audited with data minimisation.
+    itself or trip the kill switch. Every executed step is audited with data minimisation.
     Logs carry a run id and never secrets; no println! in library code. Safety invariants
     allow no exceptions. Detail: CONTRIBUTING.md rules 3-5, docs/security/permissions.md,
     ADR 0003 and 0006. No bypass of OS security.'

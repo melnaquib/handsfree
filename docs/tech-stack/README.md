@@ -26,7 +26,7 @@ See [naming.md](../naming.md).
 
 ## Platform APIs
 
-Prefer one maintained cross-platform crate. If none covers a needed capability on every target, write our own crate that wraps the per-platform APIs behind one platform-neutral trait, with one backend per platform (Linux, Mac, Windows) selected by `cfg`. Drivers and the op engine depend only on that trait, never on a platform API directly. Platform-specific code and `unsafe` stay inside the backend. A backend a platform lacks reports "unsupported" instead of failing silently. A new wrapper crate needs the owner's approval ([CONTRIBUTING](../../CONTRIBUTING.md) rule 8), and the choice between existing crates and a wrapper gets an ADR.
+Prefer one maintained cross-platform crate. If none covers a needed capability on every target, write our own crate that wraps the per-platform APIs behind one platform-neutral trait, with one backend per platform (Linux, Mac, Windows) selected by `cfg`. Drivers and the step engine depend only on that trait, never on a platform API directly. Platform-specific code and `unsafe` stay inside the backend. A backend a platform lacks reports "unsupported" instead of failing silently. A new wrapper crate needs the owner's approval ([CONTRIBUTING](../../CONTRIBUTING.md) rule 8), and the choice between existing crates and a wrapper gets an ADR.
 
 ## Tech
 

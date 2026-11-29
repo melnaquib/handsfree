@@ -16,14 +16,14 @@ pub type StepFn<R> = Arc<
         + Sync,
 >;
 
-/// Marker: an step written without the run context, `fn(target, args)`.
+/// Marker: a step written without the run context, `fn(target, args)`.
 #[derive(Debug, Clone, Copy)]
 pub struct WithoutCtx;
-/// Marker: an step written with the optional run context, `fn(target, args, ctx)`.
+/// Marker: a step written with the optional run context, `fn(target, args, ctx)`.
 #[derive(Debug, Clone, Copy)]
 pub struct WithCtx;
 
-/// Anything that can be registered as an step. Plain functions of two arguments (target, args) or
+/// Anything that can be registered as a step. Plain functions of two arguments (target, args) or
 /// three (target, args, optional context) qualify; the registration macros add the missing
 /// context parameter. `M` only keeps the two impls apart.
 pub trait IntoStep<R, M>: Send + Sync + 'static {
@@ -51,7 +51,7 @@ where
     }
 }
 
-/// Whether an step only looks or acts.
+/// Whether a step only looks or acts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StepKind {
     Read,
@@ -99,7 +99,7 @@ impl<R> StepSet<R> {
         self
     }
 
-    /// Registers a read step. Prefer the [`steps_read!`](crate::steps_read) macro.
+    /// Registers a read step.
     ///
     /// # Errors
     /// The name is already taken by a read or an act step.
@@ -113,7 +113,7 @@ impl<R> StepSet<R> {
         Ok(())
     }
 
-    /// Registers an act step. Prefer the [`steps_act!`](crate::steps_act) macro.
+    /// Registers an act step.
     ///
     /// # Errors
     /// The name is already taken by a read or an act step.
@@ -151,50 +151,4 @@ impl<R> StepSet<R> {
             discovery: self.discovery,
         }
     }
-}
-
-/// The name an step is registered under: the function's name, or the given one.
-#[doc(hidden)]
-#[macro_export]
-macro_rules! step_name {
-    ($f:ident) => {
-        stringify!($f)
-    };
-    ($f:ident => $name:literal) => {
-        $name
-    };
-}
-
-/// Registers read steps into an [`StepSet`], by function name or `function => "name"`. Use inside a
-/// function that returns `Result<_, BuildError>`.
-///
-/// ```
-/// use hf_driver::{steps_read, BuildError, DriverRunContext, StepResult, StepSet};
-///
-/// fn ping(_: Option<&str>, _: serde_json::Value) -> StepResult {
-///     Ok(serde_json::json!("pong"))
-/// }
-///
-/// fn steps() -> Result<StepSet<()>, BuildError> {
-///     let mut set = StepSet::new("example");
-///     steps_read!(set, ping, ping => "hello");
-///     Ok(set)
-/// }
-/// # let caps = steps().unwrap().caps();
-/// # assert_eq!(caps.read_steps, ["hello", "ping"]);
-/// ```
-#[macro_export]
-macro_rules! steps_read {
-    ($set:expr, $($f:ident $(=> $name:literal)?),+ $(,)?) => {
-        $( $set.add_read($crate::step_name!($f $(=> $name)?), $f)?; )+
-    };
-}
-
-/// Registers act steps into an [`StepSet`], like [`steps_read!`]. Read and act steps do the same thing
-/// mechanically; the maps are kept apart so a driver knows which steps can change anything.
-#[macro_export]
-macro_rules! steps_act {
-    ($set:expr, $($f:ident $(=> $name:literal)?),+ $(,)?) => {
-        $( $set.add_act($crate::step_name!($f $(=> $name)?), $f)?; )+
-    };
 }

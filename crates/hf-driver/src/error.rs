@@ -2,7 +2,7 @@
 
 use thiserror::Error;
 
-/// What an step can fail with. A driver's own errors travel in [`StepError::Failed`] and can be
+/// What a step can fail with. A driver's own errors travel in [`StepError::Failed`] and can be
 /// recovered with `downcast_ref`.
 #[derive(Debug, Error)]
 pub enum StepError {
@@ -36,7 +36,7 @@ impl StepError {
     }
 }
 
-/// The result of an step: JSON, as the plan gets it.
+/// The result of a step: JSON, as the plan gets it.
 pub type StepResult = Result<serde_json::Value, StepError>;
 
 /// A driver was put together wrongly.
