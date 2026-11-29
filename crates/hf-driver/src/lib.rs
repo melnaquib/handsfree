@@ -8,6 +8,7 @@
 
 mod error;
 mod expr;
+pub mod generic;
 mod sequence;
 mod step_set;
 
