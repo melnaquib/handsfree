@@ -163,15 +163,13 @@ macro_rules! op_name {
     };
 }
 
-/// Registers tagged steps ([`step_read`](crate::step_read), [`step_act`](crate::step_act)) as read
-/// ops into an [`OpSet`], by function name or `function => "name"`. Use inside a function that
-/// returns `Result<_, BuildError>`.
+/// Registers read ops into an [`OpSet`], by function name or `function => "name"`. Use inside a
+/// function that returns `Result<_, BuildError>`.
 ///
 /// ```
-/// use hf_driver::{op_read, step_read, BuildError, OpResult, OpSet};
+/// use hf_driver::{op_read, BuildError, DriverRunContext, OpResult, OpSet};
 ///
-/// #[step_read]
-/// fn ping() -> OpResult {
+/// fn ping(_: Option<&str>, _: serde_json::Value) -> OpResult {
 ///     Ok(serde_json::json!("pong"))
 /// }
 ///
@@ -180,15 +178,13 @@ macro_rules! op_name {
 ///     op_read!(set, ping, ping => "hello");
 ///     Ok(set)
 /// }
-/// # fn main() {
 /// # let caps = ops().unwrap().caps();
 /// # assert_eq!(caps.read_ops, ["hello", "ping"]);
-/// # }
 /// ```
 #[macro_export]
 macro_rules! op_read {
     ($set:expr, $($f:ident $(=> $name:literal)?),+ $(,)?) => {
-        $( $set.add_read($crate::op_name!($f $(=> $name)?), $f::op)?; )+
+        $( $set.add_read($crate::op_name!($f $(=> $name)?), $f)?; )+
     };
 }
 
@@ -197,6 +193,6 @@ macro_rules! op_read {
 #[macro_export]
 macro_rules! op_act {
     ($set:expr, $($f:ident $(=> $name:literal)?),+ $(,)?) => {
-        $( $set.add_act($crate::op_name!($f $(=> $name)?), $f::op)?; )+
+        $( $set.add_act($crate::op_name!($f $(=> $name)?), $f)?; )+
     };
 }

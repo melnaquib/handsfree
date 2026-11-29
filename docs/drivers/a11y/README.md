@@ -46,11 +46,11 @@ A step is a plain function that takes only what it needs and calls xa11y. It can
 | `click` | act | a node; tries `press`, `click`, `toggle`, `activate` |
 | `set_value` | act | a node; `value` |
 | `type_text` | act | a node; `text` |
-| `launch_program` (registered as `launch`) | act | `program`, `args`; no shell |
-| `open_target` (registered as `open`) | act | `target`, a file or URL for the default handler |
+| `launch_program` | act | `program`, `args`; no shell |
+| `open_target` | act | `target`, a file or URL for the default handler |
 
-- **Target.** `Target` is an xa11y `Element`, or an [`Expr`](../README.md) that names one. An element is used directly. A step called by name from a plan gets its target as text, an `Expr` with only a body; nothing resolves it yet, so such a call fails with `unsupported`. The scheme planned for ids is `xa11y_stable_id`: an element's `stable_id` (see xa11y), selected with `[stable_id="…"]`.
-- **Registration.** `#[step_read]` and `#[step_act]` (from `hf-driver-macros`, through `hf_driver`) add `name::op`; `op_read!` and `op_act!` register it. The driver holds no state: `A11yDriver` is a unit struct and `start_run()` gives an empty context.
+- **Target.** `Target` is an xa11y `Element`, or an [`Expr`](../README.md) that names one. An element is used directly. `Target` also parses from text, as an `Expr` with only a body; nothing resolves an `Expr` yet, so a step given one fails with `unsupported`. The scheme planned for ids is `xa11y_stable_id`: an element's `stable_id` (see xa11y), selected with `[stable_id="…"]`.
+- **Registration.** None yet: the steps are not registered with `op_read!` or `op_act!`, so the driver's registry is empty. `A11yDriver` is a unit struct and `start_run()` gives an empty context.
 - **Plan hooks.** `sequence_approval`, `begin_plan`, `before_step` and `end_plan` are the `Driver` trait's, with empty bodies.
 - **Passwords.** A password element's value reads `[redacted]` in `node_info` and `tree`.
 - **Not here.** Listing windows and searching (`list_windows`, `search`) need ids and wait for the plan wrapper. The approval steps (`approve`, `handoff`, `checkpoint`), the policy, the approvers, audit, typed ids with generations and read caps were removed; the policy will be rebuilt around the plan wrapper.

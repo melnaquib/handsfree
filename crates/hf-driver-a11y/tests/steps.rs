@@ -2,11 +2,9 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 use std::sync::Arc;
 
-use hf_driver::{Driver, Expr, OpError};
-use hf_driver_a11y::{
-    click, close_window, focus, node_info, tree, window_info, A11yDriver, Target, REDACTED,
-};
-use serde_json::{json, Value};
+use hf_driver::{Expr, OpError};
+use hf_driver_a11y::{click, close_window, focus, node_info, tree, window_info, Target, REDACTED};
+use serde_json::Value;
 use xa11y::{Element, ElementData, Locator, Provider, Role};
 
 fn provider() -> Arc<dyn Provider> {
@@ -66,15 +64,4 @@ fn acts_reach_the_element() {
 fn an_expression_target_is_not_resolved_here() {
     let e = click(Target::Expr(Expr::new("abc"))).unwrap_err();
     assert!(matches!(e, OpError::Unsupported(_)), "{e}");
-}
-
-#[test]
-fn the_registered_steps_take_the_target_as_text() {
-    let driver = A11yDriver;
-    let ctx = driver.start_run();
-    let (_, op) = driver.ops().find("click").unwrap();
-    let e = op(Some("abc"), json!(null), Some(&ctx)).unwrap_err();
-    assert!(matches!(e, OpError::Unsupported(_)), "{e}");
-    let e = op(None, json!(null), Some(&ctx)).unwrap_err();
-    assert!(matches!(e, OpError::MissingTarget), "{e}");
 }

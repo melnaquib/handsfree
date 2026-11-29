@@ -1,13 +1,11 @@
-//! Attribute macros for the step functions of a driver.
+//! Attribute macros that tag the step functions of a driver.
 //!
 //! `#[step_read(...)]` marks a step that only looks, `#[step_act(...)]` one that can change
 //! something. Both take the optional groups of [`step_args::StepProcArgs`] (`safety`, `limits`,
-//! `security`, `plan`) and check them; nothing reads them yet. Both also let the step take only
-//! the parameters it needs, see [`step_fn`]. Use them through `hf_driver`, which re-exports them
-//! and the crates the generated code names. Design: `docs/drivers/op-macros.md`.
+//! `security`, `plan`) and check them. They leave the function as it is for now: nothing reads
+//! the arguments yet. Design: `docs/drivers/op-macros.md`.
 
 mod step_args;
-mod step_fn;
 
 use darling::ast::NestedMeta;
 use darling::{Error, FromMeta};
@@ -26,16 +24,13 @@ pub fn step_act(attr: TokenStream, item: TokenStream) -> TokenStream {
     tag(attr, item)
 }
 
-/// Checks the arguments and rewrites the function; a bad argument or parameter is a compile
-/// error placed in front of the function as written.
+/// Checks the arguments and returns the function unchanged; a bad argument is a compile error
+/// placed in front of it.
 fn tag(attr: TokenStream, item: TokenStream) -> TokenStream {
-    let checked = parse(attr.into()).map_err(darling::Error::write_errors);
-    let rewritten =
-        checked.and_then(|_| step_fn::wrap(item.clone().into()).map_err(|e| e.to_compile_error()));
-    match rewritten {
-        Ok(tokens) => tokens.into(),
-        Err(errors) => {
-            let mut out = TokenStream::from(errors);
+    match parse(attr.into()) {
+        Ok(_) => item,
+        Err(e) => {
+            let mut out = TokenStream::from(e.write_errors());
             out.extend(item);
             out
         }

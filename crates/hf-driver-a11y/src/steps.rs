@@ -1,5 +1,4 @@
-//! The steps. Each takes what it needs and calls xa11y; the tags (`hf_driver::step_read`,
-//! `step_act`) add `name::op` for registration.
+//! The steps: plain functions. Each takes what it needs and calls xa11y.
 
 use std::process::{Command, Stdio};
 
@@ -26,20 +25,20 @@ fn done() -> OpResult {
 
 /// Target: a window.
 #[step_read]
-pub fn window_info(#[target] window: Target) -> OpResult {
+pub fn window_info(window: Target) -> OpResult {
     let el = window.element()?;
     reply(&WindowInfo::of(el.data(), el.pid()))
 }
 
 /// Target: a node.
 #[step_read]
-pub fn node_info(#[target] node: Target) -> OpResult {
+pub fn node_info(node: Target) -> OpResult {
     reply(&NodeInfo::of(node.element()?.data()))
 }
 
 /// Target: a window or node. Args: `depth`, `nodes`. Its tree.
 #[step_read]
-pub fn tree(#[target] root: Target, depth: Option<usize>, nodes: Option<usize>) -> OpResult {
+pub fn tree(root: Target, depth: Option<usize>, nodes: Option<usize>) -> OpResult {
     let options = CaptureOptions::new()
         .max_depth(depth.unwrap_or(DEFAULT_DEPTH))
         .max_nodes(nodes.unwrap_or(DEFAULT_NODES));
@@ -51,7 +50,7 @@ pub fn tree(#[target] root: Target, depth: Option<usize>, nodes: Option<usize>) 
 
 /// Target: a window (brought to the front) or a node.
 #[step_act]
-pub fn focus(#[target] target: Target) -> OpResult {
+pub fn focus(target: Target) -> OpResult {
     let el = target.element()?;
     if el.data().role == Role::Window {
         el.activate()
@@ -64,14 +63,14 @@ pub fn focus(#[target] target: Target) -> OpResult {
 
 /// Target: a window. The app may ask to save, so the result never says the window is gone.
 #[step_act]
-pub fn close_window(#[target] window: Target) -> OpResult {
+pub fn close_window(window: Target) -> OpResult {
     window.element()?.close().map_err(OpError::failed)?;
     done()
 }
 
 /// Target: a node. Args: `name`, the accessibility action.
 #[step_act]
-pub fn invoke(#[target] node: Target, name: String) -> OpResult {
+pub fn invoke(node: Target, name: String) -> OpResult {
     node.element()?
         .perform_action(&name)
         .map_err(OpError::failed)?;
@@ -80,7 +79,7 @@ pub fn invoke(#[target] node: Target, name: String) -> OpResult {
 
 /// Target: a node. Tries the accessibility actions that mean "click".
 #[step_act]
-pub fn click(#[target] node: Target) -> OpResult {
+pub fn click(node: Target) -> OpResult {
     let el = node.element()?;
     let name = CLICK_ACTIONS
         .iter()
@@ -92,14 +91,14 @@ pub fn click(#[target] node: Target) -> OpResult {
 
 /// Target: a node. Args: `value`.
 #[step_act]
-pub fn set_value(#[target] node: Target, value: String) -> OpResult {
+pub fn set_value(node: Target, value: String) -> OpResult {
     node.element()?.set_value(&value).map_err(OpError::failed)?;
     done()
 }
 
 /// Target: a node. Args: `text`.
 #[step_act]
-pub fn type_text(#[target] node: Target, text: String) -> OpResult {
+pub fn type_text(node: Target, text: String) -> OpResult {
     node.element()?.type_text(&text).map_err(OpError::failed)?;
     done()
 }

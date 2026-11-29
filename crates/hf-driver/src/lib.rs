@@ -23,10 +23,6 @@ pub use hf_driver_macros::{step_act, step_read};
 pub use ops::{Discovery, DriverCaps, IntoOp, OpFn, OpKind, OpSet, WithCtx, WithoutCtx};
 pub use sequence::{run_sequence, ApprovalMode, SequenceError, Step};
 
-/// The crates the code of [`step_act`] and [`step_read`] names, so a driver need not depend on them.
-#[doc(hidden)]
-pub use {serde, serde_json};
-
 /// Per-session state shared by the runs of a session. Empty for now.
 #[derive(Debug, Default, Clone)]
 pub struct ToolSession {}
