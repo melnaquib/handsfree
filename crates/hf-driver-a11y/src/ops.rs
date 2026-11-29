@@ -8,10 +8,9 @@
 use std::sync::OnceLock;
 
 use hf_driver::{
-    op_act, op_read, parse_args, reply, require_target, BuildError, Discovery, Driver,
+    op_act, op_read, parse_args, reply, step_act, step_read, BuildError, Discovery, Driver,
     DriverRunContext, OpError, OpResult, OpSet,
 };
-use hf_driver_macros::{step_act, step_read};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -104,7 +103,7 @@ impl Driver for A11yDriver {
     /// desktop (which starts a new snapshot generation).
     fn search(&self, ctx: &Ctx, selector: &str, args: Value) -> OpResult {
         let a: SearchArgs = parse_args(args)?;
-        let fields = fields(a.fields)?;
+        let fields = field_set(a.fields)?;
         let found = if a.windows.is_empty() {
             ctx.state.list_nodes(selector, &a.limits, &fields)
         } else {
@@ -124,17 +123,8 @@ struct SearchArgs {
     fields: Option<Vec<String>>,
 }
 
-#[derive(Deserialize, Default)]
-struct ReadArgs {
-    #[serde(flatten)]
-    limits: Limits,
-    fields: Option<Vec<String>>,
-    #[serde(default)]
-    verbose: bool,
-}
-
 /// Names the caller may ask for; the compact set by default.
-fn fields(names: Option<Vec<String>>) -> Result<Fields, OpError> {
+fn field_set(names: Option<Vec<String>>) -> Result<Fields, OpError> {
     let Some(names) = names else {
         return Ok(Fields::compact());
     };
@@ -142,13 +132,11 @@ fn fields(names: Option<Vec<String>>) -> Result<Fields, OpError> {
     Fields::from_list(&refs).map_err(OpError::BadArgs)
 }
 
-// ---- read ops --------------------------------------------------------------------------------
+// ---- read steps ------------------------------------------------------------------------------
 
 /// Target: a window id.
 #[step_read]
-pub fn window_info(target: Option<&str>, _args: Value, ctx: Option<&Ctx>) -> OpResult {
-    let ctx = need(ctx)?;
-    let id: WindowId = require_target(target)?;
+pub fn window_info(#[ctx] ctx: &Ctx, #[target] id: WindowId) -> OpResult {
     let info = ctx.state.window_infos(std::slice::from_ref(&id)).pop();
     reply(
         &info
@@ -159,13 +147,19 @@ pub fn window_info(target: Option<&str>, _args: Value, ctx: Option<&Ctx>) -> OpR
 
 /// Target: a node id. Args: `fields`, `verbose`.
 #[step_read]
-pub fn node_info(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
-    let ctx = need(ctx)?;
-    let id: NodeId = require_target(target)?;
-    let a: ReadArgs = parse_args(args)?;
+pub fn node_info(
+    #[ctx] ctx: &Ctx,
+    #[target] id: NodeId,
+    fields: Option<Vec<String>>,
+    verbose: Option<bool>,
+) -> OpResult {
     let info = ctx
         .state
-        .node_infos(std::slice::from_ref(&id), &fields(a.fields)?, a.verbose)
+        .node_infos(
+            std::slice::from_ref(&id),
+            &field_set(fields)?,
+            verbose.unwrap_or(false),
+        )
         .pop();
     reply(
         &info
@@ -176,82 +170,33 @@ pub fn node_info(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResu
 
 /// Target: a window id. Args: `depth`, `nodes`, `fields`. The window's tree, capped.
 #[step_read]
-pub fn tree(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
-    let ctx = need(ctx)?;
-    let id: WindowId = require_target(target)?;
-    let a: ReadArgs = parse_args(args)?;
+pub fn tree(
+    #[ctx] ctx: &Ctx,
+    #[target] id: WindowId,
+    depth: Option<usize>,
+    nodes: Option<usize>,
+    fields: Option<Vec<String>>,
+) -> OpResult {
     let found = ctx.state.list_window_nodes(
         std::slice::from_ref(&id),
-        &a.limits,
-        &fields(a.fields)?,
+        &Limits { depth, nodes },
+        &field_set(fields)?,
         None,
     );
     reply(&found.map_err(OpError::failed)?)
 }
 
-// ---- act ops ---------------------------------------------------------------------------------
+// ---- act steps -------------------------------------------------------------------------------
 
-#[derive(Deserialize, Default)]
-struct Expect {
-    /// The window the caller believes owns the node.
-    #[serde(default)]
-    expect_window: Option<WindowId>,
-}
-
-#[derive(Deserialize)]
-struct InvokeArgs {
-    name: String,
-    #[serde(flatten)]
-    expect: Expect,
-}
-
-#[derive(Deserialize)]
-struct ValueArgs {
-    value: String,
-    #[serde(flatten)]
-    expect: Expect,
-}
-
-#[derive(Deserialize)]
-struct TextArgs {
-    text: String,
-    #[serde(flatten)]
-    expect: Expect,
-}
-
-#[derive(Deserialize)]
-struct LaunchArgs {
-    program: String,
-    #[serde(default)]
-    args: Vec<String>,
-}
-
-#[derive(Deserialize)]
-struct OpenArgs {
-    target: String,
-}
-
-#[derive(Deserialize)]
-struct MessageArgs {
-    message: String,
-}
-
-/// The run context; an op that touches the desktop cannot run without one.
-fn need(ctx: Option<&Ctx>) -> Result<&Ctx, OpError> {
-    ctx.ok_or(OpError::NoContext)
-}
-
-/// Every act op ends here: one path for policy, approval and audit.
+/// Every act step ends here: one path for policy, approval and audit.
 fn run(ctx: &Ctx, action: Action) -> OpResult {
     reply(&ctx.state.execute(action).map_err(OpError::failed)?)
 }
 
-/// Target: a window id (bring it to the front) or a node id. Args: `expect_window`.
+/// Target: a window id (bring it to the front) or a node id. Args: `expect_window`, the window
+/// the caller believes owns the node.
 #[step_act]
-pub fn focus(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
-    let ctx = need(ctx)?;
-    let id: NodeId = require_target(target)?;
-    let e: Expect = parse_args(args)?;
+pub fn focus(#[ctx] ctx: &Ctx, #[target] id: NodeId, expect_window: Option<WindowId>) -> OpResult {
     // Windows are registered under handles starting with `w`.
     let target = if id.handle.starts_with('w') {
         FocusTarget::Window(WindowId::new(id.generation, id.handle))
@@ -262,7 +207,7 @@ pub fn focus(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
         ctx,
         Action::Focus {
             target,
-            expect_window: e.expect_window,
+            expect_window,
         },
     )
 }
@@ -270,122 +215,114 @@ pub fn focus(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
 /// Target: a window id. Closes the window: presses its Close button, else asks the platform.
 /// The app may ask to save, so the result never says the window is gone.
 #[step_act]
-pub fn close_window(target: Option<&str>, _args: Value, ctx: Option<&Ctx>) -> OpResult {
-    let ctx = need(ctx)?;
-    let window: WindowId = require_target(target)?;
+pub fn close_window(#[ctx] ctx: &Ctx, #[target] window: WindowId) -> OpResult {
     run(ctx, Action::CloseWindow { window })
 }
 
 /// Target: a node id. Args: `name` (the accessibility action), `expect_window`.
 #[step_act]
-pub fn invoke(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
-    let ctx = need(ctx)?;
-    let node: NodeId = require_target(target)?;
-    let a: InvokeArgs = parse_args(args)?;
+pub fn invoke(
+    #[ctx] ctx: &Ctx,
+    #[target] node: NodeId,
+    name: String,
+    expect_window: Option<WindowId>,
+) -> OpResult {
     run(
         ctx,
         Action::Invoke {
             node,
-            name: a.name,
-            expect_window: a.expect.expect_window,
+            name,
+            expect_window,
         },
     )
 }
 
 /// Target: a node id. Args: `expect_window`.
 #[step_act]
-pub fn click(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
-    let ctx = need(ctx)?;
-    let node: NodeId = require_target(target)?;
-    let e: Expect = parse_args(args)?;
+pub fn click(
+    #[ctx] ctx: &Ctx,
+    #[target] node: NodeId,
+    expect_window: Option<WindowId>,
+) -> OpResult {
     run(
         ctx,
         Action::Click {
             node,
-            expect_window: e.expect_window,
+            expect_window,
         },
     )
 }
 
 /// Target: a node id. Args: `value`, `expect_window`.
 #[step_act]
-pub fn set_value(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
-    let ctx = need(ctx)?;
-    let node: NodeId = require_target(target)?;
-    let a: ValueArgs = parse_args(args)?;
+pub fn set_value(
+    #[ctx] ctx: &Ctx,
+    #[target] node: NodeId,
+    value: String,
+    expect_window: Option<WindowId>,
+) -> OpResult {
     run(
         ctx,
         Action::SetValue {
             node,
-            value: a.value,
-            expect_window: a.expect.expect_window,
+            value,
+            expect_window,
         },
     )
 }
 
 /// Target: a node id, or none for the focused field. Args: `text`, `expect_window`.
 #[step_act]
-pub fn type_text(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
-    let ctx = need(ctx)?;
-    let node = target
-        .map(str::parse::<NodeId>)
-        .transpose()
-        .map_err(OpError::BadTarget)?;
-    let a: TextArgs = parse_args(args)?;
+pub fn type_text(
+    #[ctx] ctx: &Ctx,
+    #[target] node: Option<NodeId>,
+    text: String,
+    expect_window: Option<WindowId>,
+) -> OpResult {
     run(
         ctx,
         Action::Type {
             node,
-            text: a.text,
-            expect_window: a.expect.expect_window,
+            text,
+            expect_window,
         },
     )
 }
 
 /// No target. Args: `program`, `args`.
 #[step_act]
-pub fn launch_program(_target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
-    let ctx = need(ctx)?;
-    let a: LaunchArgs = parse_args(args)?;
+pub fn launch_program(#[ctx] ctx: &Ctx, program: String, args: Option<Vec<String>>) -> OpResult {
     run(
         ctx,
         Action::Launch {
-            program: a.program,
-            args: a.args,
+            program,
+            args: args.unwrap_or_default(),
         },
     )
 }
 
 /// No target. Args: `target` (a file or URL).
 #[step_act]
-pub fn open_target(_target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
-    let ctx = need(ctx)?;
-    let a: OpenArgs = parse_args(args)?;
-    run(ctx, Action::Open { target: a.target })
+pub fn open_target(#[ctx] ctx: &Ctx, target: String) -> OpResult {
+    run(ctx, Action::Open { target })
 }
 
 /// No target. Args: `message`. Asks the human; only their grant succeeds.
 #[step_act]
-pub fn approve(_target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
-    let ctx = need(ctx)?;
-    let a: MessageArgs = parse_args(args)?;
-    run(ctx, Action::Approve { message: a.message })
+pub fn approve(#[ctx] ctx: &Ctx, message: String) -> OpResult {
+    run(ctx, Action::Approve { message })
 }
 
 /// No target. Args: `message`. The human takes over and hands back.
 #[step_act]
-pub fn handoff(_target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
-    let ctx = need(ctx)?;
-    let a: MessageArgs = parse_args(args)?;
-    run(ctx, Action::Handoff { message: a.message })
+pub fn handoff(#[ctx] ctx: &Ctx, message: String) -> OpResult {
+    run(ctx, Action::Handoff { message })
 }
 
 /// No target. Args: `message`. The human confirms a checkpoint.
 #[step_act]
-pub fn checkpoint(_target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
-    let ctx = need(ctx)?;
-    let a: MessageArgs = parse_args(args)?;
-    run(ctx, Action::Checkpoint { message: a.message })
+pub fn checkpoint(#[ctx] ctx: &Ctx, message: String) -> OpResult {
+    run(ctx, Action::Checkpoint { message })
 }
 
 #[cfg(test)]

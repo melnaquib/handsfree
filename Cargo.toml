@@ -61,6 +61,8 @@ rfd = "0.18"
 # Attribute macro arguments (hf-driver-macros)
 darling = "0.23"
 proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full"] }
 
 # Open files and URLs
 opener = "0.9"
