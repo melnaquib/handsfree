@@ -18,7 +18,8 @@ fn every_group_and_member_parses() {
            limits(timeout_ms = 500, cancellable = true, max_result_bytes = 1000),
            security(permission = "input", sensitive_output = true),
            plan(settle_delay_ms = 300, screenshot = "before_after", changes_ui = false,
-                save_point = "marks", uses_input = false, needs_focus = false)"#,
+                save_point = "marks", uses_input = false, needs_focus = false,
+                human_ix = "wait")"#,
     )
     .unwrap();
     assert_eq!(a.safety.unwrap().destructive, Some(false));
@@ -27,12 +28,14 @@ fn every_group_and_member_parses() {
     let plan = a.plan.unwrap();
     assert_eq!(plan.screenshot, Some(StepScreenshot::BeforeAfter));
     assert_eq!(plan.save_point, Some(StepSavePoint::Marks));
+    assert_eq!(plan.human_ix, Some(StepHumanIx::Wait));
 }
 
 #[test]
 fn an_unknown_member_or_value_is_an_error() {
     assert!(args("safety(destructiv = true)").is_err());
     assert!(args(r#"plan(screenshot = "sometimes")"#).is_err());
+    assert!(args(r#"plan(human_ix = "maybe")"#).is_err());
     assert!(args("colour = 1").is_err());
 }
 

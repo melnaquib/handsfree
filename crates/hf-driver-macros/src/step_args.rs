@@ -48,6 +48,8 @@ pub struct StepPlanArgs {
     pub save_point: Option<StepSavePoint>,
     pub uses_input: Option<bool>,
     pub needs_focus: Option<bool>,
+    /// Whether the step needs the human. `None` = `None`.
+    pub human_ix: Option<StepHumanIx>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, FromMeta)]
@@ -56,6 +58,18 @@ pub enum StepScreenshot {
     None,
     After,
     BeforeAfter,
+}
+
+/// What a step asks of the human.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, FromMeta)]
+#[darling(rename_all = "snake_case")]
+pub enum StepHumanIx {
+    /// Nothing.
+    None,
+    /// Tells the human something; no decision is needed.
+    Notify,
+    /// Needs the human's answer before it can go on.
+    Wait,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, FromMeta)]

@@ -21,7 +21,7 @@ pub fn click(node: Target) -> StepResult { … }
 | `safety` | `read_only`, `destructive`, `idempotent`, `open_world` | the MCP tool annotations |
 | `limits` | `timeout_ms`, `cancellable`, `max_result_bytes` | bounds on a call |
 | `security` | `permission`, `sensitive_output` | what a step needs and what it returns |
-| `plan` | `settle_delay_ms`, `screenshot` (`none`, `after`, `before_after`), `changes_ui`, `save_point` (`none`, `marks`, `requires`), `uses_input`, `needs_focus` | hints for running the step inside a plan |
+| `plan` | `settle_delay_ms`, `screenshot` (`none`, `after`, `before_after`), `changes_ui`, `save_point` (`none`, `marks`, `requires`), `uses_input`, `needs_focus`, `human_ix` (`none`, `notify`, `wait`) | hints for running the step inside a plan |
 
 Parked, not in the code: `platforms`, `limits.cost`.
 
@@ -42,7 +42,7 @@ The resolved metadata of a step (`StepMeta`: no `Option`, every member has a val
 | `idempotent` | true | false |
 | `changes_ui` | false | true |
 
-Every other member is the same for both kinds: `open_world` true, `uses_input` true, `needs_focus` true, `cancellable` false, `sensitive_output` false, `save_point` none, `screenshot` none, `settle_delay_ms` 0, and `timeout_ms`, `max_result_bytes` and `permission` unset (the engine's value).
+Every other member is the same for both kinds: `open_world` true, `uses_input` true, `needs_focus` true, `cancellable` false, `sensitive_output` false, `save_point` none, `screenshot` none, `human_ix` none, `settle_delay_ms` 0, and `timeout_ms`, `max_result_bytes` and `permission` unset (the engine's value).
 
 Everything in these groups is a hint. Whether a step may run is not decided here.
 
