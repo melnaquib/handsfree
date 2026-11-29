@@ -6,17 +6,15 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "Accessibility driver: windows, nodes, selectors and actions over xa11y."
+description = "Accessibility driver: plain steps over xa11y (read a window or node, focus, click, type, launch)."
 
 [dependencies]
 hf-driver = { path = "../hf-driver" }
-hf-driver-macros = { path = "../hf-driver-macros" }
 opener = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-thiserror = { workspace = true }
 # Cross-platform accessibility library (exact pin, tech stack). Selectors, matching and tree capture
-# are xa11y's; this crate is a thin layer over its Provider.
+# are xa11y's; this crate is a thin layer over its Element.
 xa11y = { version = "=0.16.1", default-features = false }
 
 [dev-dependencies]

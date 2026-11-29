@@ -73,7 +73,7 @@ fn every_group_and_setting_is_shown_on_its_tab() {
             "Expire after (s)",
             "Remember permissions across sessions",
             "Pause on user activity",
-            "Default op delay (ms)",
+            "Default step delay (ms)",
         ],
         &[
             "LLM",

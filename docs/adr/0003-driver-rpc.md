@@ -19,7 +19,7 @@ Drivers are heterogeneous (Rust a11y desktop, VT100, Blender, C++ Qt probe, API-
 
 Chosen option: "JSON-RPC 2.0 over NDJSON on stdio, WebSocket adapter later", because it is simple and matches MCP. Default encoding NDJSON on stdio. CBOR stays optional until measured. Media goes out of band (content-addressed files, shm ring buffer).
 
-Streams are tags on notifications (`op`, `event`, `system`) with run id and per-run sequence number. No subscriptions.
+Streams are tags on notifications (`step`, `event`, `system`) with run id and per-run sequence number. No subscriptions.
 
 ## Consequences
 

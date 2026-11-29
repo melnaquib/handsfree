@@ -22,7 +22,7 @@ handsfree reads a TOML settings file (saved and loaded with confy). Location: `h
 | `logs` | `folder` (config dir `logs`) |
 | `screenshots` | `enabled` (true); `folder` (config dir `recordings`); `interval_secs` (5) |
 | `permissions` | `expire` (`never`, `each_session`, `instantly`, `after_time`; default `never`); `expire_after` (seconds, needed for `after_time`) |
-| `run` | `remember_permissions_across_sessions` (false); `pause_on_user_activity` (true); `default_op_delay_ms` (100) |
+| `run` | `remember_permissions_across_sessions` (false); `pause_on_user_activity` (true); `default_step_delay_ms` (100; the old name `default_op_delay_ms` still loads) |
 | `gui` | `enabled` (true): show the tray icon. Set it to false on a server without a display. |
 | `llm`, `jev` | `enabled`, `endpoint`, `model`, `api_key_env` (the NAME of an environment variable holding the key, never the key) |
 
