@@ -9,6 +9,7 @@ members = [
     "crates/hf-config",
     "crates/hf-gui",
     "crates/hf-driver",
+    "crates/hf-driver-macros",
     "crates/hf-driver-a11y",
     # Add server crates here via: cargo pmcp add server <name>
 ]
@@ -56,6 +57,10 @@ egui_kittest = "0.37"
 
 # Native message dialogs
 rfd = "0.18"
+
+# Attribute macro arguments (hf-driver-macros)
+darling = "0.23"
+proc-macro2 = "1"
 
 # Open files and URLs
 opener = "0.9"

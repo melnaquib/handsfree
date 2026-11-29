@@ -11,6 +11,7 @@ use hf_driver::{
     op_act, op_read, parse_args, reply, require_target, BuildError, Discovery, Driver,
     DriverRunContext, OpError, OpResult, OpSet,
 };
+use hf_driver_macros::{step_act, step_read};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -144,6 +145,7 @@ fn fields(names: Option<Vec<String>>) -> Result<Fields, OpError> {
 // ---- read ops --------------------------------------------------------------------------------
 
 /// Target: a window id.
+#[step_read]
 pub fn window_info(target: Option<&str>, _args: Value, ctx: Option<&Ctx>) -> OpResult {
     let ctx = need(ctx)?;
     let id: WindowId = require_target(target)?;
@@ -156,6 +158,7 @@ pub fn window_info(target: Option<&str>, _args: Value, ctx: Option<&Ctx>) -> OpR
 }
 
 /// Target: a node id. Args: `fields`, `verbose`.
+#[step_read]
 pub fn node_info(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
     let ctx = need(ctx)?;
     let id: NodeId = require_target(target)?;
@@ -172,6 +175,7 @@ pub fn node_info(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResu
 }
 
 /// Target: a window id. Args: `depth`, `nodes`, `fields`. The window's tree, capped.
+#[step_read]
 pub fn tree(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
     let ctx = need(ctx)?;
     let id: WindowId = require_target(target)?;
@@ -243,6 +247,7 @@ fn run(ctx: &Ctx, action: Action) -> OpResult {
 }
 
 /// Target: a window id (bring it to the front) or a node id. Args: `expect_window`.
+#[step_act]
 pub fn focus(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
     let ctx = need(ctx)?;
     let id: NodeId = require_target(target)?;
@@ -264,6 +269,7 @@ pub fn focus(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
 
 /// Target: a window id. Closes the window: presses its Close button, else asks the platform.
 /// The app may ask to save, so the result never says the window is gone.
+#[step_act]
 pub fn close_window(target: Option<&str>, _args: Value, ctx: Option<&Ctx>) -> OpResult {
     let ctx = need(ctx)?;
     let window: WindowId = require_target(target)?;
@@ -271,6 +277,7 @@ pub fn close_window(target: Option<&str>, _args: Value, ctx: Option<&Ctx>) -> Op
 }
 
 /// Target: a node id. Args: `name` (the accessibility action), `expect_window`.
+#[step_act]
 pub fn invoke(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
     let ctx = need(ctx)?;
     let node: NodeId = require_target(target)?;
@@ -286,6 +293,7 @@ pub fn invoke(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult 
 }
 
 /// Target: a node id. Args: `expect_window`.
+#[step_act]
 pub fn click(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
     let ctx = need(ctx)?;
     let node: NodeId = require_target(target)?;
@@ -300,6 +308,7 @@ pub fn click(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
 }
 
 /// Target: a node id. Args: `value`, `expect_window`.
+#[step_act]
 pub fn set_value(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
     let ctx = need(ctx)?;
     let node: NodeId = require_target(target)?;
@@ -315,6 +324,7 @@ pub fn set_value(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResu
 }
 
 /// Target: a node id, or none for the focused field. Args: `text`, `expect_window`.
+#[step_act]
 pub fn type_text(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
     let ctx = need(ctx)?;
     let node = target
@@ -333,6 +343,7 @@ pub fn type_text(target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResu
 }
 
 /// No target. Args: `program`, `args`.
+#[step_act]
 pub fn launch_program(_target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
     let ctx = need(ctx)?;
     let a: LaunchArgs = parse_args(args)?;
@@ -346,6 +357,7 @@ pub fn launch_program(_target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> 
 }
 
 /// No target. Args: `target` (a file or URL).
+#[step_act]
 pub fn open_target(_target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
     let ctx = need(ctx)?;
     let a: OpenArgs = parse_args(args)?;
@@ -353,6 +365,7 @@ pub fn open_target(_target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpR
 }
 
 /// No target. Args: `message`. Asks the human; only their grant succeeds.
+#[step_act]
 pub fn approve(_target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
     let ctx = need(ctx)?;
     let a: MessageArgs = parse_args(args)?;
@@ -360,6 +373,7 @@ pub fn approve(_target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResul
 }
 
 /// No target. Args: `message`. The human takes over and hands back.
+#[step_act]
 pub fn handoff(_target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
     let ctx = need(ctx)?;
     let a: MessageArgs = parse_args(args)?;
@@ -367,6 +381,7 @@ pub fn handoff(_target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResul
 }
 
 /// No target. Args: `message`. The human confirms a checkpoint.
+#[step_act]
 pub fn checkpoint(_target: Option<&str>, args: Value, ctx: Option<&Ctx>) -> OpResult {
     let ctx = need(ctx)?;
     let a: MessageArgs = parse_args(args)?;
