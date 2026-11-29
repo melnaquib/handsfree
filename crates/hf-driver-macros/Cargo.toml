@@ -1,0 +1,19 @@
+[package]
+name = "hf-driver-macros"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Attribute macros that tag a driver's step functions: step_read and step_act."
+
+[lib]
+proc-macro = true
+
+[dependencies]
+darling = { workspace = true }
+proc-macro2 = { workspace = true }
+
+[lints]
+workspace = true
