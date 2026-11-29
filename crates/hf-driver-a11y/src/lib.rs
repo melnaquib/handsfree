@@ -5,10 +5,12 @@
 
 mod driver;
 mod info;
-mod steps;
+mod steps_act;
+mod steps_read;
 mod target;
 
 pub use driver::A11yDriver;
 pub use info::{Bounds, NodeInfo, WindowInfo, REDACTED};
-pub use steps::*;
+pub use steps_act::*;
+pub use steps_read::*;
 pub use target::Target;

@@ -1,55 +1,19 @@
-//! The steps: plain functions. Each takes what it needs and calls xa11y.
+//! The act steps: plain functions that change something.
 
 use std::process::{Command, Stdio};
 
-use hf_driver::{reply, step_act, step_read, StepError, StepResult};
+use hf_driver::{step_act, StepError, StepResult};
 use serde_json::json;
-use xa11y::capture::CaptureOptions;
 use xa11y::Role;
 
-use crate::info::{NodeInfo, WindowInfo};
 use crate::target::Target;
 
 /// Accessibility actions tried, in order, when a click is requested.
 const CLICK_ACTIONS: [&str; 4] = ["press", "click", "toggle", "activate"];
 
-/// Tree limits when the caller gives none.
-const DEFAULT_DEPTH: usize = 8;
-const DEFAULT_NODES: usize = 500;
-
 fn done() -> StepResult {
     Ok(json!({ "dispatched": true }))
 }
-
-// ---- read steps ------------------------------------------------------------------------------
-
-/// Target: a window.
-#[step_read]
-pub fn window_info(window: Target) -> StepResult {
-    let el = window.element()?;
-    reply(&WindowInfo::of(el.data(), el.pid()))
-}
-
-/// Target: a node.
-#[step_read]
-pub fn node_info(node: Target) -> StepResult {
-    reply(&NodeInfo::of(node.element()?.data()))
-}
-
-/// Target: a window or node. Args: `depth`, `nodes`. Its tree.
-#[step_read]
-pub fn tree(root: Target, depth: Option<usize>, nodes: Option<usize>) -> StepResult {
-    let options = CaptureOptions::new()
-        .max_depth(depth.unwrap_or(DEFAULT_DEPTH))
-        .max_nodes(nodes.unwrap_or(DEFAULT_NODES));
-    let capture = root
-        .element()?
-        .capture(&options)
-        .map_err(StepError::failed)?;
-    reply(&NodeInfo::from_capture(&capture, 0))
-}
-
-// ---- act steps -------------------------------------------------------------------------------
 
 /// Target: a window (brought to the front) or a node.
 #[step_act]
