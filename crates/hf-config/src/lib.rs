@@ -163,8 +163,9 @@ pub struct Run {
     pub remember_permissions_across_sessions: bool,
     /// Pause when the user is active.
     pub pause_on_user_activity: bool,
-    /// Delay between ops, milliseconds.
-    pub default_op_delay_ms: u64,
+    /// Delay between steps, milliseconds. Older settings files call it `default_op_delay_ms`.
+    #[serde(alias = "default_op_delay_ms")]
+    pub default_step_delay_ms: u64,
 }
 
 /// A model endpoint. `api_key_env` is the NAME of an environment variable.
@@ -252,7 +253,7 @@ impl Default for Run {
         Self {
             remember_permissions_across_sessions: false,
             pause_on_user_activity: true,
-            default_op_delay_ms: 100,
+            default_step_delay_ms: 100,
         }
     }
 }
@@ -394,7 +395,7 @@ mod tests {
         assert_eq!(s.permissions.expire_after, 0);
         assert!(!s.run.remember_permissions_across_sessions);
         assert!(s.run.pause_on_user_activity);
-        assert_eq!(s.run.default_op_delay_ms, 100);
+        assert_eq!(s.run.default_step_delay_ms, 100);
         assert!(!s.llm.enabled && s.jev.enabled);
         assert!(s.gui.enabled);
         assert!(s.logs.folder.ends_with("logs"));

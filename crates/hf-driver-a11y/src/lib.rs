@@ -1,6 +1,6 @@
 //! Accessibility driver: plain steps over xa11y. A step is a function that does its job on the
-//! [`Target`] it is given, calling xa11y directly; it can be called as it is. Registration in
-//! `hf_driver` is by the `name::op` the step tags generate. Nothing here decides whether a step
+//! [`Target`] it is given, calling xa11y directly; it can be called as it is. They are not
+//! registered with `hf_driver` yet. Nothing here decides whether a step
 //! may run: that belongs to whatever calls it inside a plan.
 
 mod driver;

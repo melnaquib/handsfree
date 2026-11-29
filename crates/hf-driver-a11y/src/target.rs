@@ -3,7 +3,7 @@
 use std::convert::Infallible;
 use std::str::FromStr;
 
-use hf_driver::{Expr, OpError};
+use hf_driver::{Expr, StepError};
 use xa11y::Element;
 
 /// An element itself, or an [`Expr`] that names one. A target that arrives as text (a plan
@@ -19,10 +19,10 @@ impl Target {
     ///
     /// # Errors
     /// `Unsupported` for an `Expr`: nothing resolves one yet.
-    pub fn element(self) -> Result<Element, OpError> {
+    pub fn element(self) -> Result<Element, StepError> {
         match self {
             Target::Element(element) => Ok(*element),
-            Target::Expr(_) => Err(OpError::Unsupported(
+            Target::Expr(_) => Err(StepError::Unsupported(
                 "an expression target (a plan resolves it)",
             )),
         }

@@ -1,17 +1,17 @@
-//! Running a list of ops one after another: [`run_sequence`]. This is the thin entry a plan
-//! delivered as a sequence goes through. It looks ops up by name and calls them; every op still
-//! enforces its own policy, so a sequence can never do what the single ops could not.
+//! Running a list of steps one after another: [`run_sequence`]. This is the thin entry a plan
+//! delivered as a sequence goes through. It looks steps up by name and calls them; every step still
+//! enforces its own policy, so a sequence can never do what the single steps could not.
 //!
-//! A string in a step's `target` or `args` that is exactly `$op[N]` plus an optional path
-//! (`$op[0].matches[1].id`) is replaced by that field of the result of step `N`, which must be an
-//! earlier step. There is no other templating, so a literal text that starts with `$op[` cannot be
+//! A string in a call's `target` or `args` that is exactly `$call[N]` plus an optional path
+//! (`$call[0].matches[1].id`) is replaced by that field of the result of call `N`, which must be an
+//! earlier call. There is no other templating, so a literal text that starts with `$call[` cannot be
 //! passed. Reference syntax and forward references are checked before anything runs; a path that
-//! turns out to be missing is found when its step runs, after the earlier steps have acted.
+//! turns out to be missing is found when its call runs, after the earlier calls have acted.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::error::OpError;
+use crate::error::StepError;
 use crate::{Driver, DriverRunContext};
 
 /// How a sequence is approved. Ordered from loosest to strictest, so a caller can tighten the
@@ -19,15 +19,15 @@ use crate::{Driver, DriverRunContext};
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ApprovalMode {
-    /// The sequence asks nothing of its own, and ops whose rule is "ask" count as granted.
-    /// Rules that always ask (passwords, approval ops) and denials still apply.
+    /// The sequence asks nothing of its own, and steps whose rule is "ask" count as granted.
+    /// Rules that always ask (passwords, approval steps) and denials still apply.
     None,
-    /// The human approves the whole plan once, up front; ops whose rule is "ask" then run.
+    /// The human approves the whole plan once, up front; steps whose rule is "ask" then run.
     #[default]
     AtStart,
-    /// Every act step asks as it would on its own; read steps ask nothing.
+    /// Every act call asks as it would on its own; read calls ask nothing.
     PerStepAct,
-    /// Every step asks as it would on its own.
+    /// Every call asks as it would on its own.
     PerStep,
 }
 
@@ -39,66 +39,66 @@ impl ApprovalMode {
     }
 }
 
-/// One step of a sequence.
+/// One call of a sequence.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
-pub struct Step {
-    /// The op's name (or `list_windows` / `search` for discovery).
-    pub op: String,
-    /// The target id (for `search`, the selector); may be a `$op[N]` reference.
+pub struct Call {
+    /// The step's name (or `list_windows` / `search` for discovery).
+    pub step: String,
+    /// The target id (for `search`, the selector); may be a `$call[N]` reference.
     #[serde(default)]
     pub target: Option<String>,
-    /// The arguments; strings in them may be `$op[N]` references.
+    /// The arguments; strings in them may be `$call[N]` references.
     #[serde(default)]
     pub args: Value,
 }
 
-/// A sequence stopped at `step`; `done` holds the results before it.
+/// A sequence stopped at `call`; `done` holds the results before it.
 #[derive(Debug, thiserror::Error)]
-#[error("step {step} ({op}) failed: {error}")]
+#[error("call {call} ({step}) failed: {error}")]
 pub struct SequenceError {
-    /// Index of the failing step.
-    pub step: usize,
-    /// Its op name.
-    pub op: String,
+    /// Index of the failing call.
+    pub call: usize,
+    /// Its step name.
+    pub step: String,
     /// Why it failed.
-    pub error: OpError,
-    /// The results of the steps before it.
+    pub error: StepError,
+    /// The results of the calls before it.
     pub done: Vec<Value>,
 }
 
-/// Runs the steps in order and returns each result. Unknown ops and bad references are found
-/// before anything runs. The first failing step ends the sequence.
+/// Runs the calls in order and returns each result. Unknown steps and bad references are found
+/// before anything runs. The first failing call ends the sequence.
 ///
 /// `requested` may only tighten the driver's configured [`Driver::sequence_approval`].
 ///
 /// # Errors
-/// The first failing step, with the results of the steps before it.
+/// The first failing call, with the results of the calls before it.
 pub fn run_sequence<D: Driver>(
     driver: &D,
     ctx: &DriverRunContext<D::Run>,
-    steps: &[Step],
+    calls: &[Call],
     requested: Option<ApprovalMode>,
 ) -> Result<Vec<Value>, SequenceError> {
-    let fail = |step: usize, error: OpError, done: Vec<Value>| SequenceError {
-        step,
-        op: steps.get(step).map(|s| s.op.clone()).unwrap_or_default(),
+    let fail = |call: usize, error: StepError, done: Vec<Value>| SequenceError {
+        call,
+        step: calls.get(call).map(|s| s.step.clone()).unwrap_or_default(),
         error,
         done,
     };
-    for (i, s) in steps.iter().enumerate() {
+    for (i, s) in calls.iter().enumerate() {
         check_step(driver, i, s).map_err(|e| fail(i, e, Vec::new()))?;
     }
     let mode = driver.sequence_approval().tighten(requested);
-    // Ends the plan however this function is left, a panic in a step included.
+    // Ends the plan however this function is left, a panic in a call included.
     let _end = EndPlan { driver, ctx };
     driver
-        .begin_plan(ctx, steps, mode)
+        .begin_plan(ctx, calls, mode)
         .map_err(|e| fail(0, e, Vec::new()))?;
     let mut done: Vec<Value> = Vec::new();
     let mut failure = None;
-    for (i, step) in steps.iter().enumerate() {
-        driver.before_step(ctx, step, has_refs(step));
-        match run_step(driver, ctx, step, &done) {
+    for (i, call) in calls.iter().enumerate() {
+        driver.before_call(ctx, call, has_refs(call));
+        match run_step(driver, ctx, call, &done) {
             Ok(v) => done.push(v),
             Err(e) => {
                 failure = Some((i, e));
@@ -124,30 +124,30 @@ impl<D: Driver> Drop for EndPlan<'_, D> {
     }
 }
 
-/// Whether a step takes any value from an earlier result.
-fn has_refs(step: &Step) -> bool {
+/// Whether a call takes any value from an earlier result.
+fn has_refs(call: &Call) -> bool {
     let mut refs = Vec::new();
-    collect_refs(step.target.as_deref().map(Value::from).as_ref(), &mut refs);
-    collect_refs(Some(&step.args), &mut refs);
+    collect_refs(call.target.as_deref().map(Value::from).as_ref(), &mut refs);
+    collect_refs(Some(&call.args), &mut refs);
     !refs.is_empty()
 }
 
-fn check_step<D: Driver>(driver: &D, index: usize, step: &Step) -> Result<(), OpError> {
+fn check_step<D: Driver>(driver: &D, index: usize, call: &Call) -> Result<(), StepError> {
     let caps = driver.driver_caps();
-    let known = driver.ops().find(&step.op).is_some()
-        || (step.op == "list_windows" && caps.discovery.list_windows)
-        || (step.op == "search" && caps.discovery.search);
+    let known = driver.steps().find(&call.step).is_some()
+        || (call.step == "list_windows" && caps.discovery.list_windows)
+        || (call.step == "search" && caps.discovery.search);
     if !known {
-        return Err(OpError::UnknownOp(step.op.clone()));
+        return Err(StepError::UnknownStep(call.step.clone()));
     }
     let mut refs = Vec::new();
-    collect_refs(step.target.as_deref().map(Value::from).as_ref(), &mut refs);
-    collect_refs(Some(&step.args), &mut refs);
+    collect_refs(call.target.as_deref().map(Value::from).as_ref(), &mut refs);
+    collect_refs(Some(&call.args), &mut refs);
     for r in refs {
         let (n, _) = parse_ref(&r)?;
         if n >= index {
-            return Err(OpError::BadArgs(format!(
-                "{r} refers to step {n}, which does not run before step {index}"
+            return Err(StepError::BadArgs(format!(
+                "{r} refers to call {n}, which does not run before call {index}"
             )));
         }
     }
@@ -157,41 +157,45 @@ fn check_step<D: Driver>(driver: &D, index: usize, step: &Step) -> Result<(), Op
 fn run_step<D: Driver>(
     driver: &D,
     ctx: &DriverRunContext<D::Run>,
-    step: &Step,
+    call: &Call,
     done: &[Value],
-) -> Result<Value, OpError> {
-    let args = substitute(&step.args, done)?;
-    let target = match &step.target {
+) -> Result<Value, StepError> {
+    let args = substitute(&call.args, done)?;
+    let target = match &call.target {
         None => None,
         Some(t) => match substitute(&Value::from(t.as_str()), done)? {
             Value::String(s) => Some(s),
             Value::Number(n) => Some(n.to_string()),
-            other => return Err(OpError::BadTarget(format!("not an id: {other}"))),
+            other => return Err(StepError::BadTarget(format!("not an id: {other}"))),
         },
     };
-    if let Some((_, op)) = driver.ops().find(&step.op) {
-        return op(target.as_deref(), args, Some(ctx));
+    if let Some((_, step)) = driver.steps().find(&call.step) {
+        return step(target.as_deref(), args, Some(ctx));
     }
-    match step.op.as_str() {
+    match call.step.as_str() {
         "list_windows" => driver.list_windows(ctx, args),
-        "search" => driver.search(ctx, target.as_deref().ok_or(OpError::MissingTarget)?, args),
-        other => Err(OpError::UnknownOp(other.to_string())),
+        "search" => driver.search(
+            ctx,
+            target.as_deref().ok_or(StepError::MissingTarget)?,
+            args,
+        ),
+        other => Err(StepError::UnknownStep(other.to_string())),
     }
 }
 
 fn collect_refs(v: Option<&Value>, out: &mut Vec<String>) {
     match v {
-        Some(Value::String(s)) if s.starts_with("$op[") => out.push(s.clone()),
+        Some(Value::String(s)) if s.starts_with("$call[") => out.push(s.clone()),
         Some(Value::Array(a)) => a.iter().for_each(|x| collect_refs(Some(x), out)),
         Some(Value::Object(m)) => m.values().for_each(|x| collect_refs(Some(x), out)),
         _ => {}
     }
 }
 
-/// `$op[N]` and a path: `.key` or `[index]` segments.
-fn parse_ref(text: &str) -> Result<(usize, Vec<Seg>), OpError> {
-    let bad = || OpError::BadArgs(format!("bad reference {text}"));
-    let rest = text.strip_prefix("$op[").ok_or_else(bad)?;
+/// `$call[N]` and a path: `.key` or `[index]` segments.
+fn parse_ref(text: &str) -> Result<(usize, Vec<Seg>), StepError> {
+    let bad = || StepError::BadArgs(format!("bad reference {text}"));
+    let rest = text.strip_prefix("$call[").ok_or_else(bad)?;
     let (n, mut rest) = rest.split_once(']').ok_or_else(bad)?;
     let n: usize = n.parse().map_err(|_| bad())?;
     let mut path = Vec::new();
@@ -219,19 +223,19 @@ enum Seg {
     Index(usize),
 }
 
-fn substitute(v: &Value, done: &[Value]) -> Result<Value, OpError> {
+fn substitute(v: &Value, done: &[Value]) -> Result<Value, StepError> {
     match v {
-        Value::String(s) if s.starts_with("$op[") => {
+        Value::String(s) if s.starts_with("$call[") => {
             let (n, path) = parse_ref(s)?;
             let mut cur = done.get(n).ok_or_else(|| {
-                OpError::BadArgs(format!("{s} refers to a step that has not run"))
+                StepError::BadArgs(format!("{s} refers to a call that has not run"))
             })?;
             for seg in &path {
                 cur = match seg {
                     Seg::Key(k) => cur.get(k.as_str()),
                     Seg::Index(i) => cur.get(*i),
                 }
-                .ok_or_else(|| OpError::BadArgs(format!("{s}: nothing at that path")))?;
+                .ok_or_else(|| StepError::BadArgs(format!("{s}: nothing at that path")))?;
             }
             Ok(cur.clone())
         }
@@ -243,7 +247,7 @@ fn substitute(v: &Value, done: &[Value]) -> Result<Value, OpError> {
         Value::Object(m) => m
             .iter()
             .map(|(k, x)| Ok((k.clone(), substitute(x, done)?)))
-            .collect::<Result<_, OpError>>()
+            .collect::<Result<_, StepError>>()
             .map(Value::Object),
         other => Ok(other.clone()),
     }
@@ -253,33 +257,33 @@ fn substitute(v: &Value, done: &[Value]) -> Result<Value, OpError> {
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
     use super::*;
-    use crate::{BuildError, OpResult, OpSet};
+    use crate::{BuildError, StepResult, StepSet};
     use serde_json::json;
     use std::sync::Mutex;
 
-    fn pair(_: Option<&str>, _: Value) -> OpResult {
+    fn pair(_: Option<&str>, _: Value) -> StepResult {
         Ok(json!({ "ids": ["a", "b"], "n": 2 }))
     }
-    fn echo(target: Option<&str>, args: Value) -> OpResult {
+    fn echo(target: Option<&str>, args: Value) -> StepResult {
         Ok(json!({ "target": target, "args": args }))
     }
-    fn boom(_: Option<&str>, _: Value) -> OpResult {
-        Err(OpError::Unsupported("boom"))
+    fn boom(_: Option<&str>, _: Value) -> StepResult {
+        Err(StepError::Unsupported("boom"))
     }
 
     struct Seq {
-        ops: OpSet<()>,
+        steps: StepSet<()>,
         log: Mutex<Vec<String>>,
         mode: ApprovalMode,
     }
     impl Seq {
         fn new() -> Result<Self, BuildError> {
-            let mut ops = OpSet::new("t");
-            ops.add_read("pair", pair)?;
-            ops.add_act("echo", echo)?;
-            ops.add_act("boom", boom)?;
+            let mut steps = StepSet::new("t");
+            steps.add_read("pair", pair)?;
+            steps.add_act("echo", echo)?;
+            steps.add_act("boom", boom)?;
             Ok(Self {
-                ops,
+                steps,
                 log: Mutex::new(vec![]),
                 mode: ApprovalMode::AtStart,
             })
@@ -287,8 +291,8 @@ mod tests {
     }
     impl Driver for Seq {
         type Run = ();
-        fn ops(&self) -> &OpSet<()> {
-            &self.ops
+        fn steps(&self) -> &StepSet<()> {
+            &self.steps
         }
         fn start_run(&self) -> DriverRunContext<()> {
             DriverRunContext::empty()
@@ -299,16 +303,16 @@ mod tests {
         fn begin_plan(
             &self,
             _: &DriverRunContext<()>,
-            s: &[Step],
+            s: &[Call],
             m: ApprovalMode,
-        ) -> Result<(), OpError> {
+        ) -> Result<(), StepError> {
             self.log
                 .lock()
                 .unwrap()
                 .push(format!("begin {} {m:?}", s.len()));
             Ok(())
         }
-        fn before_step(&self, _: &DriverRunContext<()>, _: &Step, refs: bool) {
+        fn before_call(&self, _: &DriverRunContext<()>, _: &Call, refs: bool) {
             self.log.lock().unwrap().push(format!("refs {refs}"));
         }
         fn end_plan(&self, _: &DriverRunContext<()>) {
@@ -316,9 +320,9 @@ mod tests {
         }
     }
 
-    fn step(op: &str, target: Option<&str>, args: Value) -> Step {
-        Step {
-            op: op.into(),
+    fn call(step: &str, target: Option<&str>, args: Value) -> Call {
+        Call {
+            step: step.into(),
             target: target.map(Into::into),
             args,
         }
@@ -344,11 +348,11 @@ mod tests {
             &d,
             &d.start_run(),
             &[
-                step("pair", None, Value::Null),
-                step(
+                call("pair", None, Value::Null),
+                call(
                     "echo",
-                    Some("$op[0].ids[1]"),
-                    json!({ "count": "$op[0].n" }),
+                    Some("$call[0].ids[1]"),
+                    json!({ "count": "$call[0].n" }),
                 ),
             ],
             None,
@@ -364,21 +368,21 @@ mod tests {
     #[test]
     fn bad_references_and_unknown_ops_fail_before_anything_runs() {
         let d = Seq::new().unwrap();
-        for steps in [
-            vec![step("echo", Some("$op[0]"), Value::Null)],
-            vec![step("nope", None, Value::Null)],
+        for calls in [
+            vec![call("echo", Some("$call[0]"), Value::Null)],
+            vec![call("nope", None, Value::Null)],
             vec![
-                step("pair", None, Value::Null),
-                step("echo", Some("$op[0].zip"), Value::Null),
+                call("pair", None, Value::Null),
+                call("echo", Some("$call[0].zip"), Value::Null),
             ],
         ] {
-            let e = run_sequence(&d, &d.start_run(), &steps, None);
+            let e = run_sequence(&d, &d.start_run(), &calls, None);
             assert!(e.is_err());
         }
-        // The last case fails at run time (nothing at the path), the others before any step.
+        // The last case fails at run time (nothing at the path), the others before any call.
         let e =
-            run_sequence(&d, &d.start_run(), &[step("nope", None, Value::Null)], None).unwrap_err();
-        assert!(e.done.is_empty() && matches!(e.error, OpError::UnknownOp(_)));
+            run_sequence(&d, &d.start_run(), &[call("nope", None, Value::Null)], None).unwrap_err();
+        assert!(e.done.is_empty() && matches!(e.error, StepError::UnknownStep(_)));
     }
 
     #[test]
@@ -388,26 +392,26 @@ mod tests {
             &d,
             &d.start_run(),
             &[
-                step("pair", None, Value::Null),
-                step("boom", None, Value::Null),
-                step("pair", None, Value::Null),
+                call("pair", None, Value::Null),
+                call("boom", None, Value::Null),
+                call("pair", None, Value::Null),
             ],
             None,
         )
         .unwrap_err();
-        assert_eq!((e.step, e.op.as_str(), e.done.len()), (1, "boom", 1));
+        assert_eq!((e.call, e.step.as_str(), e.done.len()), (1, "boom", 1));
         assert_eq!(d.log.lock().unwrap().last().unwrap(), "end");
     }
 
     #[test]
     fn the_plan_ends_even_when_a_step_panics() {
-        fn bang(_: Option<&str>, _: Value) -> OpResult {
-            panic!("op panicked")
+        fn bang(_: Option<&str>, _: Value) -> StepResult {
+            panic!("step panicked")
         }
         let mut d = Seq::new().unwrap();
-        d.ops.add_act("bang", bang).unwrap();
+        d.steps.add_act("bang", bang).unwrap();
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            run_sequence(&d, &d.start_run(), &[step("bang", None, Value::Null)], None)
+            run_sequence(&d, &d.start_run(), &[call("bang", None, Value::Null)], None)
         }));
         assert!(result.is_err());
         assert_eq!(d.log.lock().unwrap().last().unwrap(), "end");
@@ -420,9 +424,9 @@ mod tests {
             &d,
             &d.start_run(),
             &[
-                step("pair", None, Value::Null),
-                step("echo", Some("$op[0].ids[0]"), Value::Null),
-                step("echo", Some("x"), Value::Null),
+                call("pair", None, Value::Null),
+                call("echo", Some("$call[0].ids[0]"), Value::Null),
+                call("echo", Some("x"), Value::Null),
             ],
             None,
         )

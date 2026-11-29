@@ -192,8 +192,8 @@ impl SettingsDialog {
                     row(ui, "Pause on user activity", |ui| {
                         toggle(ui, &mut d.run.pause_on_user_activity)
                     });
-                    row(ui, "Default op delay (ms)", |ui| {
-                        ui.add(egui::DragValue::new(&mut d.run.default_op_delay_ms))
+                    row(ui, "Default step delay (ms)", |ui| {
+                        ui.add(egui::DragValue::new(&mut d.run.default_step_delay_ms))
                     });
                 });
             }

@@ -2,7 +2,7 @@
 
 use std::sync::OnceLock;
 
-use hf_driver::{Driver, DriverRunContext, OpSet};
+use hf_driver::{Driver, DriverRunContext, StepSet};
 
 const DESCRIPTION: &str = "Accessibility driver (xa11y)";
 
@@ -13,15 +13,15 @@ pub struct A11yDriver;
 impl Driver for A11yDriver {
     type Run = ();
 
-    fn ops(&self) -> &OpSet<()> {
-        static OPS: OnceLock<OpSet<()>> = OnceLock::new();
-        OPS.get_or_init(|| OpSet::new(DESCRIPTION))
+    fn steps(&self) -> &StepSet<()> {
+        static OPS: OnceLock<StepSet<()>> = OnceLock::new();
+        OPS.get_or_init(|| StepSet::new(DESCRIPTION))
     }
 
     fn start_run(&self) -> DriverRunContext<()> {
         DriverRunContext::empty()
     }
 
-    // The plan hooks (`sequence_approval`, `begin_plan`, `before_step`, `end_plan`) are the
+    // The plan hooks (`sequence_approval`, `begin_plan`, `before_call`, `end_plan`) are the
     // trait's: they do nothing yet.
 }
