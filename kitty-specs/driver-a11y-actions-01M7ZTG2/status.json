@@ -95,8 +95,8 @@
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
-        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/driver-a11y-actions-01M7ZTG2/tasks/WP03-approval-ops-and-bridge/review-cycle-1.md",
-        "reference": "review-cycle://driver-a11y-actions-01M7ZTG2/WP03-approval-ops-and-bridge/review-cycle-1.md",
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/driver-a11y-actions-01M7ZTG2/tasks/WP03-approval-steps-and-bridge/review-cycle-1.md",
+        "reference": "review-cycle://driver-a11y-actions-01M7ZTG2/WP03-approval-steps-and-bridge/review-cycle-1.md",
         "reviewer": "claude",
         "verdict": "approved"
       },

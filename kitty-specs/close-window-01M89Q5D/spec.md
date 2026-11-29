@@ -3,7 +3,7 @@
 **Mission Branch**: `feat/close-window`
 **Created**: 2026-11-25
 **Status**: Draft
-**Input**: Beads ticket hf-vfj.7 "Close a window (close_window op)" (epic hf-vfj, Driver a11y: actions); brief `.kittify/mission-brief.md` with the experiment result.
+**Input**: Beads ticket hf-vfj.7 "Close a window (close_window step)" (epic hf-vfj, Driver a11y: actions); brief `.kittify/mission-brief.md` with the experiment result.
 
 ## Intent Summary
 
@@ -37,19 +37,19 @@ A caller (the model, through a plan) asks the accessibility driver to close one 
 
 | ID | Title | Requirement | Priority | Status |
 |----|----|----|----|----|
-| FR-001 | Op | As a caller, I want an act op `close_window` taking a window id, registered with `op_act!`, so that it is in `driver_caps` and callable in a sequence. | High | Open |
+| FR-001 | Step | As a caller, I want an act step `close_window` taking a window id, registered with `step_act!`, so that it is in `driver_caps` and callable in a sequence. | High | Open |
 | FR-002 | Close button first | As a caller, I want the window's Close button (role button, name "Close", the first match in the window's subtree in tree order) pressed through its accessibility action. | High | Open |
 | FR-003 | xa11y fallback | As a caller, I want `Element::close()` tried when there is no Close button, and a clear unsupported error when that fails as unsupported. | High | Open |
 | FR-004 | One enforcement path | As a user, I want the action to be an `ActionKind` with validation of the window id, policy (default ask), an approval text that names the window, and an audit record. | High | Open |
 | FR-005 | Honest result | As a caller, I want `dispatched` and `verified: Unverifiable` with a reason that names the method used and says the window may stay open. | High | Open |
-| FR-006 | Docs | As a maintainer, I want the a11y driver docs to list the op, its two methods and the limits. | Medium | Open |
+| FR-006 | Docs | As a maintainer, I want the a11y driver docs to list the step, its two methods and the limits. | Medium | Open |
 
 ### Non-Functional Requirements
 
 | ID | Title | Requirement | Category | Priority | Status |
 |----|----|----|----|----|----|
 | NFR-001 | Default deny | With the default policy, 100% of close calls ask the human; none runs silently. | Security | High | Open |
-| NFR-002 | Tests | Behaviour is tested on the mock provider in the gate (0 display tests); the op is covered by the per-op enforcement matrix test. | Quality | High | Open |
+| NFR-002 | Tests | Behaviour is tested on the mock provider in the gate (0 display tests); the step is covered by the per-step enforcement matrix test. | Quality | High | Open |
 | NFR-003 | Bounded search | The Close button search is rooted at the window, so it never leaves its subtree. | Reliability | Medium | Open |
 
 ### Constraints

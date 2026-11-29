@@ -25,18 +25,18 @@ agent_profile: implementer-ivan
 authoritative_surface: crates/hf-driver-a11y/src/
 create_intent:
 - crates/hf-driver-a11y/tests/xa11y_actions.rs
-- crates/hf-driver-a11y/src/ops.rs
-- crates/hf-driver-a11y/tests/ops.rs
+- crates/hf-driver-a11y/src/steps.rs
+- crates/hf-driver-a11y/tests/steps.rs
 - crates/hf-driver/Cargo.toml
 - crates/hf-driver/src/lib.rs
-- crates/hf-driver/src/ops.rs
+- crates/hf-driver/src/steps.rs
 - crates/hf-driver/src/error.rs
 - docs/drivers/README.md
 execution_mode: code_change
 owned_files:
 - crates/hf-driver-a11y/src/xa11y_backend.rs
-- crates/hf-driver-a11y/src/ops.rs
-- crates/hf-driver-a11y/tests/ops.rs
+- crates/hf-driver-a11y/src/steps.rs
+- crates/hf-driver-a11y/tests/steps.rs
 - crates/hf-driver-a11y/tests/xa11y_actions.rs
 - crates/hf-driver/**
 - docs/drivers/README.md
@@ -84,11 +84,11 @@ Actions on a real desktop through xa11y's provider, plus the docs (FR-012, C-005
 
 > **Amendment (thin xa11y layer, after hf-y0w.8).** There is no `xa11y` feature and no `Xa11yBackend`: actions run on xa11y elements directly (done in WP02). T019 becomes `ActingDriver::system` (the acting driver on the real platform provider); T020 and T021 stand. `xa11y_backend.rs` is not created. See spec FR-012.
 
-> **Amendment (one driver, `hf-driver`).** WP05 also delivers FR-013 to FR-016: the new crate `hf-driver` (ops as plain functions, `op_read!` and `op_act!`, `OpSet`, `DriverCaps`, `Driver` trait with discovery defaults and `start_run`, `DriverRunContext`), and `crates/hf-driver-a11y/src/ops.rs` registering the a11y read ops (`window_info`, `node_info`, `tree`) and act ops (`focus`, `invoke`, `click`, `set_value`, `type_text`, `launch`, `open`, `approve`, `handoff`, `checkpoint`). `ActingDriver` is gone: `A11yDriver` is the one driver. Docs: `docs/drivers/README.md` (hf-driver) and `docs/drivers/a11y/README.md`. No new subtask ids: this is recorded under T019 and T021.
+> **Amendment (one driver, `hf-driver`).** WP05 also delivers FR-013 to FR-016: the new crate `hf-driver` (steps as plain functions, `step_read!` and `step_act!`, `StepSet`, `DriverCaps`, `Driver` trait with discovery defaults and `start_run`, `DriverRunContext`), and `crates/hf-driver-a11y/src/steps.rs` registering the a11y read steps (`window_info`, `node_info`, `tree`) and act steps (`focus`, `invoke`, `click`, `set_value`, `type_text`, `launch`, `open`, `approve`, `handoff`, `checkpoint`). `ActingDriver` is gone: `A11yDriver` is the one driver. Docs: `docs/drivers/README.md` (hf-driver) and `docs/drivers/a11y/README.md`. No new subtask ids: this is recorded under T019 and T021.
 
 ## Subtasks
 
-> **Amendment 2026-11-25 (final shape).** Ops are public plain functions `(target, args)` or `(target, args, Option<ctx>)`; the registration macros accept both. `launch` and `open` are ordinary ops; the inner helpers are crate-private. `run_sequence`, `ApprovalMode` and per-run id and plan grant exist in `hf-driver` and `A11yDriver`. Where this body says `ctx` first, `Launcher`, `ActingDriver` or an op signature with the context first, read the amendments above and the spec (FR-013, FR-016). Review fixes (read-back failure is unverified, fresh password state, approval text quotes each argument) are in `acting.rs`.
+> **Amendment 2026-11-25 (final shape).** Steps are public plain functions `(target, args)` or `(target, args, Option<ctx>)`; the registration macros accept both. `launch` and `open` are ordinary steps; the inner helpers are crate-private. `run_sequence`, `ApprovalMode` and per-run id and plan grant exist in `hf-driver` and `A11yDriver`. Where this body says `ctx` first, `Launcher`, `ActingDriver` or a step signature with the context first, read the amendments above and the spec (FR-013, FR-016). Review fixes (read-back failure is unverified, fresh password state, approval text quotes each argument) are in `acting.rs`.
 
 ### T019 – xa11y actions (test first where possible)
 `xa11y_backend.rs`: implement `A11yActions` for `Xa11yBackend`: `focus_*` → `Element::focus`, `invoke` → `press`/`toggle`/`select`/`perform_action(name)`, `set_value` → `set_value`, `type_text` → element `type_text`, `owner_window` from a map filled when handles are issued (store the window handle with each node handle). Errors map as in the read side; missing support is `Unsupported`. No pointer input.
@@ -97,7 +97,7 @@ Actions on a real desktop through xa11y's provider, plus the docs (FR-012, C-005
 `tests/xa11y_actions.rs`: `#[ignore]` tests (read-only-safe ones first: focus a window, list; action tests documented for the test machine). They must not run in the gate.
 
 ### T021 – Docs
-`docs/drivers/a11y/README.md`: Actions section (what is supported now: focus, invoke, click via a11y action, set value, type, launch, open, approval ops; not yet: mouse, key, scroll), the one enforcement path, `dispatched` versus `verified`, policy default ask, approver, audit. `docs/help/README.md`: short note that action tools arrive with the MCP epic. Run `make quality-gate`.
+`docs/drivers/a11y/README.md`: Actions section (what is supported now: focus, invoke, click via a11y action, set value, type, launch, open, approval steps; not yet: mouse, key, scroll), the one enforcement path, `dispatched` versus `verified`, policy default ask, approver, audit. `docs/help/README.md`: short note that action tools arrive with the MCP epic. Run `make quality-gate`.
 
 ## Definition of Done
 

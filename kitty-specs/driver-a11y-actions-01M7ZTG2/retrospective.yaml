@@ -103,7 +103,7 @@ evidence_refs:
   path: kitty-specs/driver-a11y-actions-01M7ZTG2/tasks/WP02-acting-driver.md
 - id: e-007
   kind: file
-  path: kitty-specs/driver-a11y-actions-01M7ZTG2/tasks/WP03-approval-ops-and-bridge.md
+  path: kitty-specs/driver-a11y-actions-01M7ZTG2/tasks/WP03-approval-steps-and-bridge.md
 - id: e-008
   kind: file
   path: kitty-specs/driver-a11y-actions-01M7ZTG2/tasks/WP04-launch-and-open.md

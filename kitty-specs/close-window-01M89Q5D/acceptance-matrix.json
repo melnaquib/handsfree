@@ -6,9 +6,9 @@
   "criteria": [
     {
       "criterion_id": "FR-001",
-      "description": "close_window act op registered",
+      "description": "close_window act step registered",
       "proof_type": "automated_test",
-      "evidence": "crates/hf-driver-a11y/src/ops.rs; unit test the_ops_register_without_conflicts; tests/ops.rs every_act_op_is_refused_when_nobody_grants_even_if_policy_allows (matrix case close_window)",
+      "evidence": "crates/hf-driver-a11y/src/steps.rs; unit test the_ops_register_without_conflicts; tests/steps.rs every_act_op_is_refused_when_nobody_grants_even_if_policy_allows (matrix case close_window)",
       "pass_fail": "pass",
       "verified_by": "claude",
       "verified_at": "2026-11-25T16:11:49+00:00",

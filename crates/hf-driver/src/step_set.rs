@@ -1,4 +1,4 @@
-//! Ops: plain functions registered by name into two maps, read and act.
+//! Steps: plain functions registered by name into two maps, read and act.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

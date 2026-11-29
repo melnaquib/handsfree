@@ -3,7 +3,7 @@
     {
       "created_at": "2026-11-21T19:49:46.305708Z",
       "decision_id": "01M7ZTGQ614H3PN0PPK9XG8FEV",
-      "final_answer": "No standalone crate for launching processes; launch and open are driver ops; open uses the existing opener crate; launch uses std::process::Command.",
+      "final_answer": "No standalone crate for launching processes; launch and open are driver steps; open uses the existing opener crate; launch uses std::process::Command.",
       "input_key": "launch_mechanism",
       "mission_id": "01M7ZTG2MYQVN9EXXM426PK3EK",
       "mission_slug": "driver-a11y-actions-01M7ZTG2",

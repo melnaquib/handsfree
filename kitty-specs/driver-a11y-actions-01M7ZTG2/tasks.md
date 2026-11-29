@@ -40,9 +40,9 @@ Mission `driver-a11y-actions-01M7ZTG2`. Branch `feat/driver-a11y-actions` (cut f
 - Prompt: `tasks/WP02-acting-driver.md`
 - Dependencies: WP01
 
-### WP03 – Approval ops and the handsfree approver bridge (priority P1)
+### WP03 – Approval steps and the handsfree approver bridge (priority P1)
 - Included subtasks: T012 T013 T014 T015
-- Prompt: `tasks/WP03-approval-ops-and-bridge.md`
+- Prompt: `tasks/WP03-approval-steps-and-bridge.md`
 - Dependencies: WP02
 
 ### WP04 – Launch and open (priority P2)

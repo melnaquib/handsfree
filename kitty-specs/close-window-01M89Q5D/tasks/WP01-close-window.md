@@ -1,6 +1,6 @@
 ---
 work_package_id: WP01
-title: close_window op
+title: close_window step
 dependencies: []
 requirement_refs:
 - FR-001
@@ -38,10 +38,10 @@ model: ''
 owned_files:
 - crates/hf-driver-a11y/src/action.rs
 - crates/hf-driver-a11y/src/acting.rs
-- crates/hf-driver-a11y/src/ops.rs
+- crates/hf-driver-a11y/src/steps.rs
 - crates/hf-driver-a11y/src/approval_ops.rs
 - crates/hf-driver-a11y/tests/actions.rs
-- crates/hf-driver-a11y/tests/ops.rs
+- crates/hf-driver-a11y/tests/steps.rs
 - crates/hf-driver-a11y/tests/common/mod.rs
 - crates/handsfree/src/approval_bridge.rs
 - docs/drivers/a11y/README.md
@@ -51,7 +51,7 @@ task_type: implement
 tracker_refs: []
 ---
 
-# Work Package Prompt: WP01 – close_window op
+# Work Package Prompt: WP01 – close_window step
 
 ## ⚡ Do This First: Load Agent Profile
 
@@ -96,14 +96,14 @@ Check the `review_ref` in the Activity Log below or `spec-kitty agent tasks stat
 ### T003 – Perform
 `perform`: find the Close button below the window: breadth-first, depth cap 8, role button, name exactly `Close`, shallowest first; if found and it has an accessibility action among `CLICK_ACTIONS`, run it (`do_action`) and report reason `pressed the window's Close button`; if no button, call `Element::close()`; map an xa11y `Unsupported` to `ActionError::Unsupported("this window cannot be closed with accessibility alone")` (or the existing variant that fits). Result: dispatched, `Verified::Unverifiable`, reason names the method and says the app may ask to save.
 
-### T004 – Op and matrix
-`ops.rs`: `pub fn close_window(target, _args, ctx)` -> `Action::CloseWindow` via `run`; register with `op_act!`; update the `the_ops_register_without_conflicts` expected list. `tests/ops.rs` `act_case`: add `close_window` (target a window id) so the enforcement matrix covers it.
+### T004 – Step and matrix
+`steps.rs`: `pub fn close_window(target, _args, ctx)` -> `Action::CloseWindow` via `run`; register with `step_act!`; update the `the_ops_register_without_conflicts` expected list. `tests/steps.rs` `act_case`: add `close_window` (target a window id) so the enforcement matrix covers it.
 
 ### T005 – Tests
 `tests/common/mod.rs`: let the overlay add a synthetic child button named `Close` (role button, action `press`) under "Second Window" and record its press in `calls()`. `tests/actions.rs`: (1) approved close of "Second Window" presses the synthetic Close button; (2) "Main Window" (no Close button) falls back to `close` (the mock records it); (3) the close fails as unsupported -> clear error (use `MockProvider::refuse_node` or equivalent); (4) default policy and no approver sends nothing; a node id that is not a window is refused; (5) audit has one record with the window id.
 
 ### T006 – Docs and gate
-`docs/drivers/a11y/README.md`: the op, the two methods, English-only name, save prompts, GNOME Wayland vs X11. `make quality-gate`.
+`docs/drivers/a11y/README.md`: the step, the two methods, English-only name, save prompts, GNOME Wayland vs X11. `make quality-gate`.
 
 ## Definition of Done
 

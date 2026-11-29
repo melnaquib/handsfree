@@ -7,13 +7,13 @@
 
 ## Intent Summary
 
-When an approval op runs, or policy needs a human, a dialog asks the person to Approve or Deny. Only the human can grant: the decision path exists only inside the GUI, and the code that asks (and any MCP tool) holds a requester that can ask but never answer. Anything not explicitly approved is denied: a closed GUI, a dropped request or a timeout all mean Denied. The Run engine that will raise requests does not exist yet, so this mission delivers the channel, the dialog and the default-deny rules.
+When an approval step runs, or policy needs a human, a dialog asks the person to Approve or Deny. Only the human can grant: the decision path exists only inside the GUI, and the code that asks (and any MCP tool) holds a requester that can ask but never answer. Anything not explicitly approved is denied: a closed GUI, a dropped request or a timeout all mean Denied. The Run engine that will raise requests does not exist yet, so this mission delivers the channel, the dialog and the default-deny rules.
 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A human decides (Priority: P1)
 
-An op needs approval; the dialog appears; the person approves or denies; the asker gets the decision.
+A step needs approval; the dialog appears; the person approves or denies; the asker gets the decision.
 
 **Acceptance Scenarios**:
 

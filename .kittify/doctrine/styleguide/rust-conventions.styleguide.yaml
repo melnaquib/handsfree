@@ -105,7 +105,7 @@ patterns:
     good_example: |
       let span = tracing::info_span!("run", run_id = %run_id);
       let _guard = span.enter();
-      tracing::info!(op = "click", outcome = "ok");
+      tracing::info!(step = "click", outcome = "ok");
 
   - name: UI Test Is Ignored by Default
     description: "A test that drives the real desktop is marked #[ignore] so the quality gate skips it. It runs only on the remote test machine with make test-ui."

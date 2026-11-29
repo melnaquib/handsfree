@@ -7,7 +7,7 @@
 
 ## Intent Summary
 
-An AI client (through the MCP server, later) or the run engine needs to look at the desktop: which windows exist, what is in them, and what a given element is. This mission adds the read side of the accessibility driver as a new crate, behind a platform-neutral trait. A fake backend makes it testable without a desktop; a backend using xa11y is optional. Primary actor: a caller of the driver (op engine, MCP read tools). Trigger: a read call. Outcome: bounded, compact, typed results. Rules that always hold: reads never act on the desktop; results are bounded and say when cut; stale ids are rejected, not guessed; password values are never returned. Canonical terms: **window**, **node** (an accessibility element), **typed id**, **snapshot generation**, **selector**, **filter**. Hf-y0w.6 (observation ops) depends on the run engine op vocabulary and is not in this mission.
+An AI client (through the MCP server, later) or the run engine needs to look at the desktop: which windows exist, what is in them, and what a given element is. This mission adds the read side of the accessibility driver as a new crate, behind a platform-neutral trait. A fake backend makes it testable without a desktop; a backend using xa11y is optional. Primary actor: a caller of the driver (step engine, MCP read tools). Trigger: a read call. Outcome: bounded, compact, typed results. Rules that always hold: reads never act on the desktop; results are bounded and say when cut; stale ids are rejected, not guessed; password values are never returned. Canonical terms: **window**, **node** (an accessibility element), **typed id**, **snapshot generation**, **selector**, **filter**. Hf-y0w.6 (observation steps) depends on the run engine step vocabulary and is not in this mission.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -112,7 +112,7 @@ The caller lists nodes across the desktop with a typed filter or a CSS-like sele
 
 ## Assumptions
 
-- Observation ops (hf-y0w.6) are out of scope (need run engine).
+- Observation steps (hf-y0w.6) are out of scope (need run engine).
 - The xa11y backend is compiled under feature `xa11y`; its real-desktop tests are `#[ignore]`d and run only on the test machine.
 - Wayland compositor window details are best effort; xa11y's window support is used as is.
 - MCP wiring of these reads belongs to the MCP Server epic.

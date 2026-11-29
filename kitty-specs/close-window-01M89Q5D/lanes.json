@@ -15,10 +15,10 @@
         "crates/hf-driver-a11y/src/acting.rs",
         "crates/hf-driver-a11y/src/action.rs",
         "crates/hf-driver-a11y/src/approval_ops.rs",
-        "crates/hf-driver-a11y/src/ops.rs",
+        "crates/hf-driver-a11y/src/steps.rs",
         "crates/hf-driver-a11y/tests/actions.rs",
         "crates/hf-driver-a11y/tests/common/mod.rs",
-        "crates/hf-driver-a11y/tests/ops.rs",
+        "crates/hf-driver-a11y/tests/steps.rs",
         "docs/drivers/a11y/README.md"
       ],
       "predicted_surfaces": [

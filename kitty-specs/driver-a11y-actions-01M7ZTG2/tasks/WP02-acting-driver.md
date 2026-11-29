@@ -81,7 +81,7 @@ The core: one enforcement path and the four basic actions (FR-001 to FR-004, FR-
 
 ## Subtasks
 
-> **Amendment 2026-11-25 (final shape).** Ops are public plain functions `(target, args)` or `(target, args, Option<ctx>)`; the registration macros accept both. `launch` and `open` are ordinary ops; the inner helpers are crate-private. `run_sequence`, `ApprovalMode` and per-run id and plan grant exist in `hf-driver` and `A11yDriver`. Where this body says `ctx` first, `Launcher`, `ActingDriver` or an op signature with the context first, read the amendments above and the spec (FR-013, FR-016). Review fixes (read-back failure is unverified, fresh password state, approval text quotes each argument) are in `acting.rs`.
+> **Amendment 2026-11-25 (final shape).** Steps are public plain functions `(target, args)` or `(target, args, Option<ctx>)`; the registration macros accept both. `launch` and `open` are ordinary steps; the inner helpers are crate-private. `run_sequence`, `ApprovalMode` and per-run id and plan grant exist in `hf-driver` and `A11yDriver`. Where this body says `ctx` first, `Launcher`, `ActingDriver` or a step signature with the context first, read the amendments above and the spec (FR-013, FR-016). Review fixes (read-back failure is unverified, fresh password state, approval text quotes each argument) are in `acting.rs`.
 
 ### T006 – Action trait (test first)
 `actions_backend.rs`: `trait A11yActions: A11yBackend` with `focus_window(&str)`, `focus_node(&str)`, `invoke(&str, name:&str)`, `set_value(&str, &str)`, `type_text(Option<&str>, &str)`, `owner_window(&str) -> Result<String, A11yError>`; each returns `Result<(), A11yError>`; unsupported ones return `Unsupported`. Read callers keep holding `&dyn A11yBackend`.
@@ -89,7 +89,7 @@ The core: one enforcement path and the four basic actions (FR-001 to FR-004, FR-
 ### T007 – Fake backend actions (test first)
 `fake.rs`: implement `A11yActions` for `FakeBackend`: focus moves the focused flag, set value/type change node value (text appended at end), invoke records action names, `owner_window` from the tree, switches to inject failures (`fail_next`, `ignore_set_value` for readback mismatch, `no_focus` for unverifiable focus), and a log of every call so tests can assert "nothing was sent". `driver.rs`: make the id check public (`check_id`).
 
-> **Amendment (one driver).** There is no `ActingDriver` type any more: `execute` and the acting setup (policy, approver, audit, run id) are methods and state of `A11yDriver` (`A11yDriver::acting(...)`, `system_acting(...)`; `new(provider)` stays read-capable and refuses every action). The act ops register with `op_act!` (WP05, FR-013..FR-016). Read T008's `ActingDriver` as `A11yDriver`.
+> **Amendment (one driver).** There is no `ActingDriver` type any more: `execute` and the acting setup (policy, approver, audit, run id) are methods and state of `A11yDriver` (`A11yDriver::acting(...)`, `system_acting(...)`; `new(provider)` stays read-capable and refuses every action). The act steps register with `step_act!` (WP05, FR-013..FR-016). Read T008's `ActingDriver` as `A11yDriver`.
 
 ### T008 – `ActingDriver::execute` skeleton (test first)
 `acting.rs`: `ActingDriver<B: A11yActions>{driver: A11yDriver<B>, policy, approver: Box<dyn Approver>, audit: Box<dyn AuditSink>, run_id}`; `execute(&self, Action) -> Result<ActionResult, ActionError>` is the only public mutating entry. Pipeline: validate (ids stale via generation; foreign via `owner_window` when `expect_window` set; text cap 4096) → policy (`Deny` refuses; `Ask` asks the approver; `Allow` skips) → act → verify → audit (always, also for refusals). Tests: refusal and audit for each stage.
@@ -101,7 +101,7 @@ Focus by window or node id; verify by reading focus back, `Verified::Unverifiabl
 Set value: dispatch, read value back; mismatch gives `Verified::False`; password gives `Unverifiable` and the value is never in the result, reason or audit. Typing: cap 4096 characters, password needs approval even if policy says `Allow`, readback when possible, audit records `text_len` only. Tests: editable, password, over-cap, non-editable.
 
 ### T011 – Safety tests (SC-002, SC-003)
-`tests/actions.rs`: for each action kind this WP implements (focus, invoke, click, set value, type; launch, open and approval ops are covered in WP03 and WP04), a stale id, a foreign id, a policy needing approval with `NoApprover` and with `ScriptedApprover(Deny)` all result in zero backend calls (check the fake's call log) and one audit record.
+`tests/actions.rs`: for each action kind this WP implements (focus, invoke, click, set value, type; launch, open and approval steps are covered in WP03 and WP04), a stale id, a foreign id, a policy needing approval with `NoApprover` and with `ScriptedApprover(Deny)` all result in zero backend calls (check the fake's call log) and one audit record.
 
 ## Definition of Done
 

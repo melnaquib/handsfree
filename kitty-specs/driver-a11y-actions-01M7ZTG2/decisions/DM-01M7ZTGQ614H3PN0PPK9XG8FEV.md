@@ -22,7 +22,7 @@ How does Launch/open start programs without a shell and without a new crate?
 
 ## Final answer
 
-No standalone crate for launching processes; launch and open are driver ops; open uses the existing opener crate; launch uses std::process::Command.
+No standalone crate for launching processes; launch and open are driver steps; open uses the existing opener crate; launch uses std::process::Command.
 
 ## Rationale
 
@@ -31,4 +31,4 @@ _(none)_
 ## Change log
 
 - `2026-11-21T19:49:46.305708+00:00` — opened
-- `2026-11-25T14:48:42.006748+00:00` — resolved (final_answer="No standalone crate for launching processes; launch and open are driver ops; open uses the existing opener crate; launch uses std::process::Command.")
+- `2026-11-25T14:48:42.006748+00:00` — resolved (final_answer="No standalone crate for launching processes; launch and open are driver steps; open uses the existing opener crate; launch uses std::process::Command.")

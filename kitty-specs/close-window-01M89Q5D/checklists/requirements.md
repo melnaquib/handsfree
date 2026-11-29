@@ -1,3 +1,3 @@
 - [x] FR/NFR/C have ids and measurable thresholds
 - [x] No unresolved clarification markers
-- [x] Scope: one op, two layers; other layers out of scope (C-002)
+- [x] Scope: one step, two layers; other layers out of scope (C-002)

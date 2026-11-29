@@ -42,7 +42,7 @@ findings:
 - id: A4
   severity: low
   category: inconsistency
-  summary: WP02 T011 listed every action kind although launch, open and approval ops arrive in WP03 and WP04.
+  summary: WP02 T011 listed every action kind although launch, open and approval steps arrive in WP03 and WP04.
 ---
 
 ## Specification Analysis Report

@@ -71,10 +71,10 @@ Selector parser and filter matching (FR-005, FR-006, NFR-003). `cargo test -p hf
 ## Subtasks
 
 ### T007 – Selector AST and typed filter (test first)
-`filter.rs`: `Selector{alternatives:Vec<Chain>}`, `Chain{steps:Vec<Step>,nth:Option<usize>}`, `Step{combinator:Combinator,compound:Compound}`, `Combinator{Descendant,Child}` (first step ignores it), `Compound{role:Option<String>,attrs:Vec<AttrTest>,states:Vec<String>}`, `AttrTest{attr:Attr(Name|Value|Text|Role),op:Op(Eq|Prefix|Suffix|Contains),value:String}`. Builder helpers: `Selector::role("button")`, `.name_eq("OK")`, `.child_of(..)`. Derive `Debug, Clone, PartialEq, Eq`.
+`filter.rs`: `Selector{alternatives:Vec<Chain>}`, `Chain{steps:Vec<Step>,nth:Option<usize>}`, `Step{combinator:Combinator,compound:Compound}`, `Combinator{Descendant,Child}` (first step ignores it), `Compound{role:Option<String>,attrs:Vec<AttrTest>,states:Vec<String>}`, `AttrTest{attr:Attr(Name|Value|Text|Role),step:Step(Eq|Prefix|Suffix|Contains),value:String}`. Builder helpers: `Selector::role("button")`, `.name_eq("OK")`, `.child_of(..)`. Derive `Debug, Clone, PartialEq, Eq`.
 
 ### T008 – Parser (test first)
-`selector.rs`: `parse(&str)->Result<Selector,SelectorError>`. Grammar is xa11y 0.16.1's (hf-y0w.7 follow-up): union `a, b`; compound `role|*` then `[attr op "v"]` (single or double quotes, no escapes; ops `=`, `^=`, `$=`, `*=`, the last three ignoring case); `:nth(n)` (1-based, last in the chain here). States and typed values are attributes (`[focused="true"]`, `[checked="on"]`, `[row="2"]`, `url`, `web_role`, ...), checked at parse time; `:state(x)` is refused with a hint. Errors carry the byte position and a message. Hand written scanner, no regex, linear time. Tests: each form and attribute class, each error with its position, `button[name='OK']` equals `Selector::role("button").name_eq("OK")`.
+`selector.rs`: `parse(&str)->Result<Selector,SelectorError>`. Grammar is xa11y 0.16.1's (hf-y0w.7 follow-up): union `a, b`; compound `role|*` then `[attr step "v"]` (single or double quotes, no escapes; steps `=`, `^=`, `$=`, `*=`, the last three ignoring case); `:nth(n)` (1-based, last in the chain here). States and typed values are attributes (`[focused="true"]`, `[checked="on"]`, `[row="2"]`, `url`, `web_role`, ...), checked at parse time; `:state(x)` is refused with a hint. Errors carry the byte position and a message. Hand written scanner, no regex, linear time. Tests: each form and attribute class, each error with its position, `button[name='OK']` equals `Selector::role("button").name_eq("OK")`.
 
 ### T009 – Matching (test first)
 `filter.rs`: `Selector::matches(path:&[MatchNode], node:&MatchNode)->bool` where `MatchNode<'a>{role,name,value,text,states}` and `path` is ancestors root-first; a chain matches when its last compound matches the node and earlier steps match ancestors per their combinators (descendant: any ancestor, child: parent). `:nth` handled by the caller (driver counts matches per chain). Case-sensitive. Tests over hand-built paths for child, descendant, union, state.
@@ -88,4 +88,4 @@ Test with a 10k-character selector (many alternatives) and a 10k-node wide path 
 
 ## Activity Log
 
-- 2026-11-21T17:08:01Z – claude – shell_pid=90953 – Follow-up hf-y0w.7 after acceptance: selector grammar aligned with xa11y 0.16.1 (commit cdaa244 on lane-d); states are attributes, :state(x) refused, substring ops ignore case.
+- 2026-11-21T17:08:01Z – claude – shell_pid=90953 – Follow-up hf-y0w.7 after acceptance: selector grammar aligned with xa11y 0.16.1 (commit cdaa244 on lane-d); states are attributes, :state(x) refused, substring steps ignore case.

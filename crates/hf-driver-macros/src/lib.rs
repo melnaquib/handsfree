@@ -3,7 +3,7 @@
 //! `#[step_read(...)]` marks a step that only looks, `#[step_act(...)]` one that can change
 //! something. Both take the optional groups of [`step_args::StepProcArgs`] (`safety`, `limits`,
 //! `security`, `plan`) and check them. They leave the function as it is for now: nothing reads
-//! the arguments yet. Design: `docs/drivers/op-macros.md`.
+//! the arguments yet. Design: `docs/drivers/step-macros.md`.
 
 mod step_args;
 

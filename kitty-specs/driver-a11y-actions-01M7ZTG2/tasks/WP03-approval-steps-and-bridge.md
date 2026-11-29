@@ -1,6 +1,6 @@
 ---
 work_package_id: WP03
-title: Approval ops and the handsfree approver bridge
+title: Approval steps and the handsfree approver bridge
 dependencies:
 - WP02
 requirement_refs:
@@ -36,7 +36,7 @@ tags: []
 tracker_refs: []
 ---
 
-# Work Package Prompt: WP03 – Approval ops and the handsfree approver bridge
+# Work Package Prompt: WP03 – Approval steps and the handsfree approver bridge
 
 ## ⚡ Do This First: Load Agent Profile
 
@@ -66,21 +66,21 @@ Use the `/ad-hoc-profile-load` skill to load the agent profile specified in the 
 
 ## Objectives & Success Criteria
 
-Approve, handoff and checkpoint ops, policy approvals without the op, and the bridge to the human dialog from hf-kkz.6 (FR-006, NFR-002, SC-003).
+Approve, handoff and checkpoint steps, policy approvals without the step, and the bridge to the human dialog from hf-kkz.6 (FR-006, NFR-002, SC-003).
 
 ## Subtasks
 
-### T012 – Approval ops (test first)
+### T012 – Approval steps (test first)
 `approval_ops.rs`: `Action::Approve{message}`, `Handoff{message}`, `Checkpoint{message}` map to `ApprovalKind`-like `Request` kinds and go to the approver in `execute` (match arm in `acting.rs`, note it). The result is `dispatched: true, verified: True` only on `Answer::Grant`; `Deny` and `TimedOut` return `ActionError::Denied`/`TimedOut` and stop the run. No parameter, field or message content can make the answer a grant. Tests with `ScriptedApprover`.
 
-### T013 – Policy approval without the op (test first)
-A type-into-password or launch call with policy `Ask` asks the approver even though the model never called an approve op. Tests in `tests/approvals.rs`.
+### T013 – Policy approval without the step (test first)
+A type-into-password or launch call with policy `Ask` asks the approver even though the model never called an approve step. Tests in `tests/approvals.rs`.
 
 ### T014 – Timeout and headless
 The approver is asked with `APPROVAL_TIMEOUT` (120 s); `TimedOut` counts as denied. `NoApprover` (headless) denies. Tests use a fake approver returning `TimedOut`.
 
 ### T015 – Bridge in `handsfree`
-`crates/handsfree/src/approval_bridge.rs`: `struct RequesterApprover(ApprovalRequester)` implementing `Approver::ask` with `request(kind, message)` then `wait_timeout`; map `Decision::Approved` to `Grant` and `Decision::Denied` to `Deny` (the existing `Decision` has no timed-out value: a timeout in `wait_timeout` is already a denial, so the bridge never returns `TimedOut`; documented). Policy-driven requests (typing into a password field, launch, open) use `ApprovalKind::Approve` with a descriptive message; the ops map to `Approve`, `Handoff`, `Checkpoint`. Add `hf-driver-a11y = { path = "../hf-driver-a11y" }` to `crates/handsfree/Cargo.toml` (workspace-internal path dependency, like `hf-handeye-core`) and `pub mod approval_bridge` to `lib.rs`. Test with the existing in-process `channel()`: grant, deny and timeout. The egui dialog is not changed.
+`crates/handsfree/src/approval_bridge.rs`: `struct RequesterApprover(ApprovalRequester)` implementing `Approver::ask` with `request(kind, message)` then `wait_timeout`; map `Decision::Approved` to `Grant` and `Decision::Denied` to `Deny` (the existing `Decision` has no timed-out value: a timeout in `wait_timeout` is already a denial, so the bridge never returns `TimedOut`; documented). Policy-driven requests (typing into a password field, launch, open) use `ApprovalKind::Approve` with a descriptive message; the steps map to `Approve`, `Handoff`, `Checkpoint`. Add `hf-driver-a11y = { path = "../hf-driver-a11y" }` to `crates/handsfree/Cargo.toml` (workspace-internal path dependency, like `hf-handeye-core`) and `pub mod approval_bridge` to `lib.rs`. Test with the existing in-process `channel()`: grant, deny and timeout. The egui dialog is not changed.
 
 ## Definition of Done
 
