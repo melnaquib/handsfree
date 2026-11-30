@@ -9,6 +9,7 @@ authors.workspace = true
 description = "Plain types shared by the handsfree crates, such as Expr. No policy, no runtime."
 
 [dependencies]
+schemars = { workspace = true }
 serde = { workspace = true }
 
 [dev-dependencies]

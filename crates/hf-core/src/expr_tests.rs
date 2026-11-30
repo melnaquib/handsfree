@@ -2,22 +2,17 @@
 use super::*;
 
 #[test]
-fn members_left_out_are_none() {
-    let e: Expr = serde_json::from_str(r#"{"body": "abc"}"#).unwrap();
-    assert_eq!(e, Expr::new("abc"));
-    assert_eq!("abc".parse::<Expr>().unwrap(), e);
-}
-
-#[test]
-fn the_full_form_round_trips() {
-    let json = r#"{"scheme":"xa11y_stable_id","type":"element","body":"abc"}"#;
+fn the_three_members_round_trip() {
+    let json = r#"{"scheme":"xa11y_stable_id","kind":"element","body":"abc"}"#;
     let e: Expr = serde_json::from_str(json).unwrap();
-    assert_eq!(e.scheme.as_deref(), Some("xa11y_stable_id"));
-    assert_eq!(e.res_type.as_deref(), Some("element"));
-    assert_eq!(serde_json::to_string(&e).unwrap(), json);
+    assert_eq!(e.scheme, "xa11y_stable_id");
+    assert_eq!(e.kind, "element");
+    assert_eq!(e.body, "abc");
 }
 
 #[test]
-fn a_body_is_required() {
-    assert!(serde_json::from_str::<Expr>(r#"{"scheme": "cel"}"#).is_err());
+fn a_member_left_out_or_an_unknown_one_is_an_error() {
+    assert!(serde_json::from_str::<Expr>(r#"{"body":"abc"}"#).is_err());
+    let extra = r#"{"scheme":"cel","kind":"string","body":"1","more":1}"#;
+    assert!(serde_json::from_str::<Expr>(extra).is_err());
 }

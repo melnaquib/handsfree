@@ -1,14 +1,11 @@
 //! What a step acts on.
 
-use std::convert::Infallible;
-use std::str::FromStr;
-
 use hf_core::Expr;
 use hf_driver::StepError;
 use xa11y::Element;
 
-/// An element itself, or an [`Expr`] that names one. A target that arrives as text (a plan
-/// calling a step by name) is an `Expr`; resolving it is for whatever runs the plan.
+/// An element itself, or an [`Expr`] that names one. Resolving an `Expr` is for
+/// whatever runs the plan.
 #[derive(Debug, Clone)]
 pub enum Target {
     Element(Box<Element>),
@@ -33,13 +30,5 @@ impl Target {
 impl From<Element> for Target {
     fn from(element: Element) -> Self {
         Target::Element(Box::new(element))
-    }
-}
-
-impl FromStr for Target {
-    type Err = Infallible;
-
-    fn from_str(text: &str) -> Result<Self, Infallible> {
-        Ok(Target::Expr(Expr::new(text)))
     }
 }
