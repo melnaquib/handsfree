@@ -33,12 +33,23 @@ fn writing_read_only_is_an_error_and_the_item_stays_after_the_errors() {
 }
 
 #[test]
-fn the_chain_gives_the_item_back_as_it_came() {
+fn the_chain_puts_the_doc_paragraph_in_front_and_keeps_the_item() {
     let item = tokens("/// doc\npub fn f(a: u8) -> u8 { a }");
     let args = parse(tokens("plan(settle_delay_ms = 1)"), false).unwrap();
-    assert_eq!(chain(&args, item.clone()).to_string(), item.to_string());
+    let out = chain(&args, item.clone()).to_string();
+    assert!(out.starts_with("# [doc = "));
+    assert!(out.ends_with(&item.to_string()));
     assert_eq!(
         tag(tokens(""), item.clone(), true).to_string(),
-        item.to_string()
+        chain(&parse(tokens(""), true).unwrap(), item).to_string()
     );
+}
+
+#[test]
+fn a_chained_macro_alone_parses_the_same_arguments() {
+    let item = tokens("fn f() {}");
+    let ok = alone(tokens("plan(settle_delay_ms = 1)"), item.clone(), |_, i| i);
+    assert_eq!(ok.to_string(), item.to_string());
+    let bad = alone(tokens("nope = 1"), item, |_, i| i).to_string();
+    assert!(bad.contains("compile_error"));
 }

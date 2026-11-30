@@ -5,7 +5,8 @@
 //! `safety`, `limits`, `security`, `plan`), set `safety.read_only` from the tag, and then chain
 //! three macros, each in its own file and each given the arguments and the item:
 //! [`step_params_expr`], [`step_run_cxt`] and [`step_doc`], in that order. Those leave the function
-//! as it is for now. Design: `docs/drivers/step-macros.md`.
+//! as it is for now. Each of the three is also a macro of its own, for a function that is not a
+//! step. Design: `docs/drivers/step-macros.md`.
 
 mod step_args;
 mod step_doc;
@@ -30,6 +31,41 @@ pub fn step_act(attr: TokenStream, item: TokenStream) -> TokenStream {
     tag(attr.into(), item.into(), false).into()
 }
 
+/// Runs `step_params_expr` on its own, with the same arguments as `step_read` and `step_act`
+/// (`read_only` stays unset: no tag decides it here).
+#[proc_macro_attribute]
+pub fn step_params_expr(attr: TokenStream, item: TokenStream) -> TokenStream {
+    alone(attr.into(), item.into(), step_params_expr::step_params_expr).into()
+}
+
+/// Runs `step_run_cxt` on its own, with the same arguments as `step_read` and `step_act`.
+#[proc_macro_attribute]
+pub fn step_run_cxt(attr: TokenStream, item: TokenStream) -> TokenStream {
+    alone(attr.into(), item.into(), step_run_cxt::step_run_cxt).into()
+}
+
+/// Runs `step_doc` on its own, with the same arguments as `step_read` and `step_act`.
+#[proc_macro_attribute]
+pub fn step_doc(attr: TokenStream, item: TokenStream) -> TokenStream {
+    alone(attr.into(), item.into(), step_doc::step_doc).into()
+}
+
+/// Parses the arguments for a chained macro used by itself, then runs it. A bad argument is a
+/// compile error placed in front of the item.
+fn alone(attr: Tokens, item: Tokens, run: fn(&StepProcArgs, Tokens) -> Tokens) -> Tokens {
+    let parsed = NestedMeta::parse_meta_list(attr)
+        .map_err(Error::from)
+        .and_then(|list| StepProcArgs::from_list(&list));
+    match parsed {
+        Ok(args) => run(&args, item),
+        Err(e) => {
+            let mut out = e.write_errors();
+            out.extend(item);
+            out
+        }
+    }
+}
+
 /// Parses the arguments, then runs the chain over the item. A bad argument is a compile error
 /// placed in front of the item.
 fn tag(attr: Tokens, item: Tokens, read_only: bool) -> Tokens {
@@ -45,9 +81,9 @@ fn tag(attr: Tokens, item: Tokens, read_only: bool) -> Tokens {
 
 /// The chain: each macro gets the arguments and the item the one before it gave back.
 fn chain(args: &StepProcArgs, item: Tokens) -> Tokens {
-    let item = step_params_expr::expand(args, item);
-    let item = step_run_cxt::expand(args, item);
-    step_doc::expand(args, item)
+    let item = step_params_expr::step_params_expr(args, item);
+    let item = step_run_cxt::step_run_cxt(args, item);
+    step_doc::step_doc(args, item)
 }
 
 /// The arguments as written, plus `safety.read_only` from the tag. Writing `read_only` is an

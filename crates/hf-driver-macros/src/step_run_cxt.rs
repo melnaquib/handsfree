@@ -6,6 +6,6 @@ use proc_macro2::TokenStream;
 use crate::step_args::StepProcArgs;
 
 /// Chained from `step_read` and `step_act` with the parsed arguments and the item.
-pub fn expand(_args: &StepProcArgs, item: TokenStream) -> TokenStream {
+pub fn step_run_cxt(_args: &StepProcArgs, item: TokenStream) -> TokenStream {
     item
 }
