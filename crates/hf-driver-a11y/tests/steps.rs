@@ -2,7 +2,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 use std::sync::Arc;
 
-use hf_driver::{Expr, StepError};
+use hf_core::Expr;
+use hf_driver::StepError;
 use hf_driver_a11y::{click, close_window, focus, node_info, tree, window_info, Target, REDACTED};
 use serde_json::Value;
 use xa11y::{Element, ElementData, Locator, Provider, Role};

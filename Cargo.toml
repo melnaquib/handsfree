@@ -8,6 +8,7 @@ members = [
     "crates/hf-brand",
     "crates/hf-config",
     "crates/hf-gui",
+    "crates/hf-core",
     "crates/hf-driver",
     "crates/hf-driver-macros",
     "crates/hf-driver-a11y",

@@ -3,7 +3,8 @@
 use std::convert::Infallible;
 use std::str::FromStr;
 
-use hf_driver::{Expr, StepError};
+use hf_core::Expr;
+use hf_driver::StepError;
 use xa11y::Element;
 
 /// An element itself, or an [`Expr`] that names one. A target that arrives as text (a plan

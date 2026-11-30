@@ -8,7 +8,6 @@
 
 pub mod common;
 mod error;
-mod expr;
 mod sequence;
 mod step_set;
 
@@ -19,7 +18,6 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 
 pub use error::{BuildError, StepError, StepResult};
-pub use expr::Expr;
 pub use hf_driver_macros::{step_act, step_read};
 pub use sequence::{run_sequence, ApprovalMode, Call, SequenceError};
 pub use step_set::{
