@@ -48,7 +48,7 @@ Everything in these groups is a hint. Whether a step may run is not decided here
 
 ## Target and Expr (built)
 
-- `Expr` (`hf-driver`) is a reference to something a plan names: `{scheme?, type?, body}`. The scheme says who resolves the body (`xa11y_stable_id`, `xa11y_selector`, `cel`). A member left out is `None` and takes its default; only `body` is always given.
+- `Expr` (`hf-core`) is a reference to something a plan names: `{scheme, kind, body}`, all three given. The scheme says who resolves the body (`xa11y_stable_id`, `xa11y_selector`, `cel`) and the kind what it resolves to (`element`, `window`, `string`). `OrExpr<T>` (`hf-core`) is a parameter given either as its value or as an `Expr`.
 - A step takes the target it works on as a parameter. The accessibility driver uses `Target`: an xa11y `Element`, or an `Expr` that names one. An `Expr` is not resolved yet, so a step given one fails with `unsupported`.
 - The scheme planned for ids is `xa11y_stable_id`: an element's `stable_id` (see xa11y), selected with `[stable_id="…"]`.
 

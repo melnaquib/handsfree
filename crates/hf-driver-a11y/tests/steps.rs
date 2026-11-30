@@ -2,7 +2,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 use std::sync::Arc;
 
-use hf_driver::{Expr, StepError};
+use hf_core::Expr;
+use hf_driver::StepError;
 use hf_driver_a11y::{click, close_window, focus, node_info, tree, window_info, Target, REDACTED};
 use serde_json::Value;
 use xa11y::{Element, ElementData, Locator, Provider, Role};
@@ -62,6 +63,11 @@ fn acts_reach_the_element() {
 
 #[test]
 fn an_expression_target_is_not_resolved_here() {
-    let e = click(Target::Expr(Expr::new("abc"))).unwrap_err();
+    let e = click(Target::Expr(Expr {
+        scheme: "xa11y_stable_id".into(),
+        kind: "element".into(),
+        body: "abc".into(),
+    }))
+    .unwrap_err();
     assert!(matches!(e, StepError::Unsupported(_)), "{e}");
 }
