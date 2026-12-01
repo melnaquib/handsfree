@@ -8,6 +8,7 @@
 //! as it is for now. Each of the three is also a macro of its own, for a function that is not a
 //! step. Design: `docs/drivers/step-macros.md`.
 
+mod driver;
 mod step_args;
 mod step_doc;
 mod step_params_expr;
@@ -51,8 +52,15 @@ pub fn step_doc(attr: TokenStream, item: TokenStream) -> TokenStream {
     alone(attr.into(), item.into(), step_doc::step_doc).into()
 }
 
+/// Tags the `impl` block of a driver: the steps in it are tagged with `step_read` and `step_act`.
+/// Empty for now: the block goes through as it came.
+#[proc_macro_attribute]
+pub fn driver(attr: TokenStream, item: TokenStream) -> TokenStream {
+    driver::driver(attr.into(), item.into()).into()
+}
+
 /// Wraps every parameter `x: T` of the function as `x: OrExpr<T>` and appends
-/// `run_cxt: Option<RunContext>`. `OrExpr` and `RunContext` must be in scope.
+/// `run_cxt: Option<RunContext>`, both from `::hf_core`.
 #[proc_macro_attribute]
 pub fn tool_args(_attr: TokenStream, item: TokenStream) -> TokenStream {
     tool_args::tool_args(item.into()).into()

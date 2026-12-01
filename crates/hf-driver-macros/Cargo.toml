@@ -17,5 +17,8 @@ proc-macro2 = { workspace = true }
 quote = { workspace = true }
 venial = { workspace = true }
 
+[dev-dependencies]
+hf-core = { path = "../hf-core" }
+
 [lints]
 workspace = true

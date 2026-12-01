@@ -18,7 +18,7 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 
 pub use error::{BuildError, StepError, StepResult};
-pub use hf_driver_macros::{step_act, step_read};
+pub use hf_driver_macros::{driver, step_act, step_read};
 pub use sequence::{run_sequence, ApprovalMode, Call, SequenceError};
 pub use step_set::{
     Discovery, DriverCaps, IntoStep, StepFn, StepKind, StepSet, WithCtx, WithoutCtx,

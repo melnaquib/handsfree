@@ -11,7 +11,7 @@ fn ty(ts: TokenStream) -> TypeExpr {
 }
 
 /// Wraps every typed param `x: T` as `x: OrExpr<T>` and appends `run_cxt: Option<RunContext>`.
-/// `OrExpr` and `RunContext` must be in scope.
+/// Both types are named by full path (`::hf_core`), so the crate using the macro depends on `hf-core`.
 pub fn tool_args(item: TokenStream) -> TokenStream {
     let Ok(Item::Function(mut f)) = parse_item(item) else {
         return quote!(compile_error!("tool_args: expected a fn"););
@@ -19,7 +19,7 @@ pub fn tool_args(item: TokenStream) -> TokenStream {
     for (p, _) in f.params.iter_mut() {
         if let FnParam::Typed(t) = p {
             let old = &t.ty;
-            t.ty = ty(quote!(OrExpr<#old>));
+            t.ty = ty(quote!(::hf_core::OrExpr<#old>));
         }
     }
     let run_cxt = FnTypedParam {
@@ -27,7 +27,7 @@ pub fn tool_args(item: TokenStream) -> TokenStream {
         tk_mut: None,
         name: Ident::new("run_cxt", Span::call_site()),
         tk_colon: Punct::new(':', Alone),
-        ty: ty(quote!(Option<RunContext>)),
+        ty: ty(quote!(Option<::hf_core::RunContext>)),
     };
     f.params
         .push(FnParam::Typed(run_cxt), Some(Punct::new(',', Alone)));
