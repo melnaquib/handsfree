@@ -12,6 +12,7 @@ mod step_args;
 mod step_doc;
 mod step_params_expr;
 mod step_run_cxt;
+mod tool_args;
 
 use darling::ast::NestedMeta;
 use darling::{Error, FromMeta};
@@ -48,6 +49,13 @@ pub fn step_run_cxt(attr: TokenStream, item: TokenStream) -> TokenStream {
 #[proc_macro_attribute]
 pub fn step_doc(attr: TokenStream, item: TokenStream) -> TokenStream {
     alone(attr.into(), item.into(), step_doc::step_doc).into()
+}
+
+/// Wraps every parameter `x: T` of the function as `x: OrExpr<T>` and appends
+/// `run_cxt: Option<RunContext>`. `OrExpr` and `RunContext` must be in scope.
+#[proc_macro_attribute]
+pub fn tool_args(_attr: TokenStream, item: TokenStream) -> TokenStream {
+    tool_args::tool_args(item.into()).into()
 }
 
 /// Parses the arguments for a chained macro used by itself, then runs it. A bad argument is a
