@@ -10,6 +10,7 @@ pub mod common;
 mod error;
 mod sequence;
 mod step_set;
+pub mod utils;
 
 use std::fmt::Display;
 use std::str::FromStr;
