@@ -2,18 +2,20 @@
 //!
 //! `#[step_read(...)]` marks a step that only looks, `#[step_act(...)]` one that can change
 //! something. Both parse their arguments with darling into [`step_args::StepProcArgs`] (the groups
-//! `safety`, `limits`, `security`, `plan`), set `safety.read_only` from the tag, and then chain
-//! three macros, each in its own file and each given the arguments and the item:
-//! [`step_params_expr`], [`step_run_cxt`] and [`step_doc`], in that order. Those leave the function
-//! as it is for now. Each of the three is also a macro of its own, for a function that is not a
+//! `safety`, `limits`, `security`, `plan`), set `safety.read_only` from the tag, and then call
+//! `step_tool` with the arguments and the item. `step_tool` chains, each in its own file:
+//! `step_coord_args` (parameters as `OrExpr`, plus `run_cxt`), `step_coord` (empty for now),
+//! `step_doc` and last `mcp_tool` (pmcp's macro, `safety` as its annotations). `step_tool`,
+//! `step_coord`, `step_coord_args` and `step_doc` are also macros of their own, for a function that is not a
 //! step. Design: `docs/drivers/step-macros.md`.
 
 mod driver;
+mod mcp_tool;
 mod step_args;
+mod step_coord;
+mod step_coord_args;
 mod step_doc;
-mod step_params_expr;
-mod step_run_cxt;
-mod tool_args;
+mod step_tool;
 
 use darling::ast::NestedMeta;
 use darling::{Error, FromMeta};
@@ -33,17 +35,16 @@ pub fn step_act(attr: TokenStream, item: TokenStream) -> TokenStream {
     tag(attr.into(), item.into(), false).into()
 }
 
-/// Runs `step_params_expr` on its own, with the same arguments as `step_read` and `step_act`
-/// (`read_only` stays unset: no tag decides it here).
+/// Runs `step_coord` on its own, with the same arguments as `step_read` and `step_act`.
 #[proc_macro_attribute]
-pub fn step_params_expr(attr: TokenStream, item: TokenStream) -> TokenStream {
-    alone(attr.into(), item.into(), step_params_expr::step_params_expr).into()
+pub fn step_coord(attr: TokenStream, item: TokenStream) -> TokenStream {
+    alone(attr.into(), item.into(), step_coord::step_coord).into()
 }
 
-/// Runs `step_run_cxt` on its own, with the same arguments as `step_read` and `step_act`.
+/// Runs the whole chain on its own, with the same arguments as `step_read` and `step_act`.
 #[proc_macro_attribute]
-pub fn step_run_cxt(attr: TokenStream, item: TokenStream) -> TokenStream {
-    alone(attr.into(), item.into(), step_run_cxt::step_run_cxt).into()
+pub fn step_tool(attr: TokenStream, item: TokenStream) -> TokenStream {
+    alone(attr.into(), item.into(), step_tool::step_tool).into()
 }
 
 /// Runs `step_doc` on its own, with the same arguments as `step_read` and `step_act`.
@@ -62,8 +63,8 @@ pub fn driver(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// Wraps every parameter `x: T` of the function as `x: OrExpr<T>` and appends
 /// `run_cxt: Option<RunContext>`, both from `::hf_core`.
 #[proc_macro_attribute]
-pub fn tool_args(_attr: TokenStream, item: TokenStream) -> TokenStream {
-    tool_args::tool_args(item.into()).into()
+pub fn step_coord_args(_attr: TokenStream, item: TokenStream) -> TokenStream {
+    step_coord_args::step_coord_args(item.into()).into()
 }
 
 /// Parses the arguments for a chained macro used by itself, then runs it. A bad argument is a
@@ -86,20 +87,13 @@ fn alone(attr: Tokens, item: Tokens, run: fn(&StepProcArgs, Tokens) -> Tokens) -
 /// placed in front of the item.
 fn tag(attr: Tokens, item: Tokens, read_only: bool) -> Tokens {
     match parse(attr, read_only) {
-        Ok(args) => chain(&args, item),
+        Ok(args) => step_tool::step_tool(&args, item),
         Err(e) => {
             let mut out = e.write_errors();
             out.extend(item);
             out
         }
     }
-}
-
-/// The chain: each macro gets the arguments and the item the one before it gave back.
-fn chain(args: &StepProcArgs, item: Tokens) -> Tokens {
-    let item = step_params_expr::step_params_expr(args, item);
-    let item = step_run_cxt::step_run_cxt(args, item);
-    step_doc::step_doc(args, item)
 }
 
 /// The arguments as written, plus `safety.read_only` from the tag. Writing `read_only` is an

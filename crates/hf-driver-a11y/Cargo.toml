@@ -12,6 +12,7 @@ description = "Accessibility driver: plain steps over xa11y (read a window or no
 hf-core = { path = "../hf-core" }
 hf-driver = { path = "../hf-driver" }
 opener = { workspace = true }
+pmcp = { workspace = true, features = ["macros"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 # Cross-platform accessibility library (exact pin, tech stack). Selectors, matching and tree capture

@@ -1,4 +1,4 @@
-//! `tool_args`: turns a function's parameters into the arguments of a tool call.
+//! `step_coord_args`: turns a function's parameters into the arguments of a tool call.
 
 use proc_macro2::{Ident, Punct, Spacing::Alone, Span, TokenStream};
 use quote::{quote, ToTokens};
@@ -12,9 +12,9 @@ fn ty(ts: TokenStream) -> TypeExpr {
 
 /// Wraps every typed param `x: T` as `x: OrExpr<T>` and appends `run_cxt: Option<RunContext>`.
 /// Both types are named by full path (`::hf_core`), so the crate using the macro depends on `hf-core`.
-pub fn tool_args(item: TokenStream) -> TokenStream {
+pub fn step_coord_args(item: TokenStream) -> TokenStream {
     let Ok(Item::Function(mut f)) = parse_item(item) else {
-        return quote!(compile_error!("tool_args: expected a fn"););
+        return quote!(compile_error!("step_coord_args: expected a fn"););
     };
     for (p, _) in f.params.iter_mut() {
         if let FnParam::Typed(t) = p {

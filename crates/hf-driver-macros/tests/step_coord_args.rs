@@ -1,8 +1,8 @@
-//! `tool_args` changes the parameters: each `x: T` becomes `x: OrExpr<T>`, plus `run_cxt`.
+//! `step_coord_args` changes the parameters: each `x: T` becomes `x: OrExpr<T>`, plus `run_cxt`.
 use hf_core::{OrExpr, RunContext};
-use hf_driver_macros::tool_args;
+use hf_driver_macros::step_coord_args;
 
-#[tool_args]
+#[step_coord_args]
 fn add(a: u32, b: u32) -> u32 {
     let (OrExpr::Val(a), OrExpr::Val(b)) = (a, b) else {
         return 0;

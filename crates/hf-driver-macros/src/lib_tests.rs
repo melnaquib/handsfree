@@ -33,15 +33,27 @@ fn writing_read_only_is_an_error_and_the_item_stays_after_the_errors() {
 }
 
 #[test]
-fn the_chain_puts_the_doc_paragraph_in_front_and_keeps_the_item() {
+fn the_chain_wraps_the_parameters_adds_the_doc_and_the_pmcp_tool() {
     let item = tokens("/// doc\npub fn f(a: u8) -> u8 { a }");
-    let args = parse(tokens("plan(settle_delay_ms = 1)"), false).unwrap();
-    let out = chain(&args, item.clone()).to_string();
-    assert!(out.starts_with("# [doc = "));
-    assert!(out.ends_with(&item.to_string()));
+    let args = parse(tokens("safety(idempotent = true)"), true).unwrap();
+    let out = step_tool::step_tool(&args, item).to_string();
+    assert!(
+        out.starts_with(
+            "# [:: pmcp :: mcp_tool (annotations (read_only = true , idempotent = true))]"
+        ),
+        "{out}"
+    );
+    for part in [
+        "# [doc = ",
+        ":: hf_core :: OrExpr < u8 >",
+        "run_cxt",
+        "pub fn f",
+    ] {
+        assert!(out.contains(part), "{part} in {out}");
+    }
     assert_eq!(
-        tag(tokens(""), item.clone(), true).to_string(),
-        chain(&parse(tokens(""), true).unwrap(), item).to_string()
+        tag(tokens(""), tokens("fn f() {}"), true).to_string(),
+        step_tool::step_tool(&parse(tokens(""), true).unwrap(), tokens("fn f() {}")).to_string()
     );
 }
 
