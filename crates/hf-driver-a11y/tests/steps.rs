@@ -71,3 +71,12 @@ fn an_expression_target_is_not_resolved_here() {
     .unwrap_err();
     assert!(matches!(e, StepError::Unsupported(_)), "{e}");
 }
+
+#[test]
+fn a_target_given_as_text_is_an_expr_in_json() {
+    let t: Target = r#"{"scheme":"xa11y_stable_id","kind":"element","body":"abc"}"#
+        .parse()
+        .unwrap();
+    assert!(matches!(t, Target::Expr(e) if e.body == "abc"));
+    assert!("abc".parse::<Target>().is_err());
+}

@@ -1,5 +1,7 @@
 //! What a step acts on.
 
+use std::str::FromStr;
+
 use hf_core::Expr;
 use hf_driver::StepError;
 use xa11y::Element;
@@ -30,5 +32,14 @@ impl Target {
 impl From<Element> for Target {
     fn from(element: Element) -> Self {
         Target::Element(Box::new(element))
+    }
+}
+
+/// A target given as text is an [`Expr`] written as JSON: `{"scheme": .., "kind": .., "body": ..}`.
+impl FromStr for Target {
+    type Err = serde_json::Error;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        serde_json::from_str(text).map(Target::Expr)
     }
 }
