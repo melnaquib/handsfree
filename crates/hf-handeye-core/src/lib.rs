@@ -4,6 +4,7 @@
 
 mod types;
 
+use hf_driver_a11y as _;
 use pmcp::types::capabilities::ServerCapabilities;
 use pmcp::{Server, TypedTool};
 use serde_json::json;
@@ -11,8 +12,11 @@ use types::*;
 use validator::Validate;
 
 /// Build the Handeye server
+///
+/// Each registered driver is made and initialised here, and its middleware is added to the
+/// builder: a server cannot take one after `build()`.
 pub fn build_handeye_server() -> pmcp::Result<Server> {
-    Server::builder()
+    let mut builder = Server::builder()
         .name("hf-handeye")
         .version("1.0.0")
         .capabilities(ServerCapabilities::tools_only())
@@ -35,8 +39,15 @@ pub fn build_handeye_server() -> pmcp::Result<Server> {
                 })
             })
             .with_description("Add two numbers together with range validation"),
-        )
-        .build()
+        );
+    for entry in hf_driver::drivers() {
+        let driver = (entry.make)();
+        driver.init();
+        if let Some(middleware) = driver.coord_middleware() {
+            builder = builder.tool_middleware(middleware);
+        }
+    }
+    builder.build()
 }
 
 #[cfg(test)]

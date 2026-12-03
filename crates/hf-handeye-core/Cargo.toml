@@ -7,6 +7,9 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
+hf-driver = { path = "../hf-driver" }
+# linked in so its driver registers itself
+hf-driver-a11y = { path = "../hf-driver-a11y" }
 pmcp = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
