@@ -7,17 +7,20 @@
 //! it is discovery, a [`Driver`] method with a default that says "unsupported".
 
 pub mod common;
+mod coord_middleware;
 mod error;
 mod sequence;
 mod step_set;
 pub mod utils;
 
 use std::fmt::Display;
+use std::sync::Arc;
 use std::str::FromStr;
 
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 
+pub use coord_middleware::CoordMiddleware;
 pub use error::{BuildError, StepError, StepResult};
 pub use hf_driver_macros::{driver, step_act, step_read};
 pub use sequence::{run_sequence, ApprovalMode, Call, SequenceError};
@@ -56,6 +59,19 @@ impl<R: Default> DriverRunContext<R> {
 pub trait Driver {
     /// What a run of this driver needs (a provider handle, an id table...).
     type Run;
+
+    /// Called once when the driver is set up. A driver that needs set-up (installing its
+    /// middleware, say) does it here; the default does nothing.
+    fn init(&self) {}
+
+    /// The middleware that changes the params of this driver's tool requests, if one is set.
+    fn coord_middleware(&self) -> Option<Arc<CoordMiddleware>> {
+        None
+    }
+
+    /// Sets the middleware that changes the params of this driver's tool requests. A driver
+    /// holds it as a member; the default drops it.
+    fn set_coord_middleware(&self, _middleware: Arc<CoordMiddleware>) {}
 
     /// The registered steps and the description.
     fn steps(&self) -> &StepSet<Self::Run>;

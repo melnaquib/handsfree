@@ -1,17 +1,36 @@
 //! The driver. Its steps are not registered yet.
 
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock, RwLock};
 
-use hf_driver::{Driver, DriverRunContext, StepSet};
+use hf_driver::{CoordMiddleware, Driver, DriverRunContext, StepSet};
 
 const DESCRIPTION: &str = "Accessibility driver (xa11y)";
 
-/// The accessibility driver. It holds nothing: a step acts on the target it is given.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct A11yDriver;
+/// The accessibility driver. A step acts on the target it is given; the driver itself holds only
+/// its [`CoordMiddleware`].
+#[derive(Debug, Default)]
+pub struct A11yDriver {
+    coord_middleware: RwLock<Option<Arc<CoordMiddleware>>>,
+}
 
 impl Driver for A11yDriver {
     type Run = ();
+
+    /// Sets this driver's [`CoordMiddleware`]. The server, which is not the driver, takes it from
+    /// [`Driver::coord_middleware`] and registers it.
+    fn init(&self) {
+        self.set_coord_middleware(Arc::new(CoordMiddleware::new()));
+    }
+
+    fn coord_middleware(&self) -> Option<Arc<CoordMiddleware>> {
+        self.coord_middleware.read().ok()?.clone()
+    }
+
+    fn set_coord_middleware(&self, middleware: Arc<CoordMiddleware>) {
+        if let Ok(mut slot) = self.coord_middleware.write() {
+            *slot = Some(middleware);
+        }
+    }
 
     fn steps(&self) -> &StepSet<()> {
         static OPS: OnceLock<StepSet<()>> = OnceLock::new();
