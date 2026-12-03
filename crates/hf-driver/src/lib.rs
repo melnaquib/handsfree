@@ -9,6 +9,7 @@
 pub mod common;
 mod coord_middleware;
 mod error;
+mod registry;
 mod sequence;
 mod step_set;
 pub mod utils;
@@ -21,6 +22,8 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 
 pub use coord_middleware::CoordMiddleware;
+pub use linkme;
+pub use registry::{drivers, DriverEntry, ErasedDriver, DRIVERS};
 pub use error::{BuildError, StepError, StepResult};
 pub use hf_driver_macros::{driver, step_act, step_read};
 pub use sequence::{run_sequence, ApprovalMode, Call, SequenceError};

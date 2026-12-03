@@ -44,3 +44,14 @@ impl Driver for A11yDriver {
     // The plan hooks (`sequence_approval`, `begin_plan`, `before_call`, `end_plan`) are the
     // trait's: they do nothing yet.
 }
+
+fn make_a11y() -> Box<dyn hf_driver::ErasedDriver> {
+    Box::new(A11yDriver::default())
+}
+
+#[hf_driver::linkme::distributed_slice(hf_driver::DRIVERS)]
+#[linkme(crate = hf_driver::linkme)]
+static A11Y: hf_driver::DriverEntry = hf_driver::DriverEntry {
+    name: "a11y",
+    make: make_a11y,
+};
