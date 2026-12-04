@@ -7,6 +7,7 @@ use serde::Deserialize;
 
 #[derive(Deserialize, JsonSchema)]
 #[schemars(extend("x-step" = {"read_only": true}), transform = add_run_cxt)]
+#[allow(dead_code)] // only its schema is looked at
 struct Args {
     x: u8,
     y: String,

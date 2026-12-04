@@ -138,7 +138,13 @@ fn handsfree_process_contract() {
     let reply: Value = serde_json::from_str(&first).unwrap();
     assert_eq!(reply["id"], 1);
     let http_reply = http_post(LIST);
-    assert_eq!(reply["result"]["tools"], http_reply["result"]["tools"]);
+    // pmcp lists tools in no fixed order: compare by name.
+    let by_name = |v: &Value| {
+        let mut tools = v["result"]["tools"].as_array().cloned().unwrap_or_default();
+        tools.sort_by_key(|t| t["name"].as_str().unwrap_or_default().to_string());
+        tools
+    };
+    assert_eq!(by_name(&reply), by_name(&http_reply));
     assert!(reply["result"]["tools"]
         .as_array()
         .is_some_and(|t| !t.is_empty()));
