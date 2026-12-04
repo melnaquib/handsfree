@@ -7,4 +7,4 @@ mod run_context;
 
 pub use expr::Expr;
 pub use or_expr::OrExpr;
-pub use run_context::RunContext;
+pub use run_context::{add_run_cxt, RunContext};

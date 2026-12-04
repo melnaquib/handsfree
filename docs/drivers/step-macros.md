@@ -57,4 +57,4 @@ Everything in these groups is a hint. Whether a step may run is not decided here
 - Registration by the tags (and the shape the registry calls: `fn(target, args, ctx)` today).
 - Letting any argument be given as an `Expr` computed when the step runs (CEL), which would replace the `$call[N]` references of `run_sequence`.
 - The plan wrapper: policy, approval, audit and ids belong there, not in a step. It is designed separately.
-- A run context for a step (`driver_id`, `plan_id`, `run_id`, `step_idx`), injected and kept out of the tool schema.
+- A run context for a step (`driver_id`, `plan_id`, `run_id`, `step_id`), injected and kept out of the tool schema.
