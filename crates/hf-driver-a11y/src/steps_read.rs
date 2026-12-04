@@ -1,6 +1,7 @@
 //! The input and output structs of the read steps: each step takes one `<Step>StepInput` and
 //! returns a `<Step>StepOutput`. The steps are in `steps.rs`.
 
+use hf_core::RunContext;
 use hf_driver::{step_read_input, step_read_output};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -11,10 +12,11 @@ use crate::target::Target;
 /// Input of `window_info`.
 #[step_read_input]
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[schemars(transform = ::hf_core::add_run_cxt)]
 pub struct WindowInfoStepInput {
     /// The window to describe.
     pub window: Target,
+    /// Only set when the step runs as part of a plan.
+    pub run_cxt: Option<RunContext>,
 }
 
 /// Output of `window_info`: the window.
@@ -28,10 +30,11 @@ pub struct WindowInfoStepOutput {
 /// Input of `node_info`.
 #[step_read_input]
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[schemars(transform = ::hf_core::add_run_cxt)]
 pub struct NodeInfoStepInput {
     /// The node to describe.
     pub node: Target,
+    /// Only set when the step runs as part of a plan.
+    pub run_cxt: Option<RunContext>,
 }
 
 /// Output of `node_info`: the node.
@@ -45,7 +48,6 @@ pub struct NodeInfoStepOutput {
 /// Input of `tree`.
 #[step_read_input]
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[schemars(transform = ::hf_core::add_run_cxt)]
 pub struct TreeStepInput {
     /// A window or a node.
     pub root: Target,
@@ -53,6 +55,8 @@ pub struct TreeStepInput {
     pub depth: Option<usize>,
     /// How many nodes at most.
     pub nodes: Option<usize>,
+    /// Only set when the step runs as part of a plan.
+    pub run_cxt: Option<RunContext>,
 }
 
 /// Output of `tree`: the root node with its descendants; empty if the capture had no root.
@@ -66,12 +70,13 @@ pub struct TreeStepOutput {
 /// Input of `call_llm`.
 #[step_read_input]
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[schemars(transform = ::hf_core::add_run_cxt)]
 pub struct CallLlmStepInput {
     /// The prompt.
     pub prompt: String,
     /// Overrides the configured model.
     pub model: Option<String>,
+    /// Only set when the step runs as part of a plan.
+    pub run_cxt: Option<RunContext>,
 }
 
 /// Output of `call_llm`.
@@ -85,12 +90,13 @@ pub struct CallLlmStepOutput {
 /// Input of `call_jev`.
 #[step_read_input]
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[schemars(transform = ::hf_core::add_run_cxt)]
 pub struct CallJevStepInput {
     /// The input.
     pub input: String,
     /// Overrides the configured model.
     pub model: Option<String>,
+    /// Only set when the step runs as part of a plan.
+    pub run_cxt: Option<RunContext>,
 }
 
 /// Output of `call_jev`.

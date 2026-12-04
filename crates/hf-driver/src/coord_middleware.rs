@@ -1,25 +1,20 @@
 //! The middleware that sits in front of a driver's tools. Before the tool runs it takes the
-//! optional `run_cxt` argument, copies it into the call's metadata and waits for the driver's
-//! `step_turn`.
+//! optional `run_cxt` argument as the JSON it is and waits for the driver's `step_turn` with it.
 
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use hf_core::RunContext;
 use pmcp::server::tool_middleware::{ToolContext, ToolMiddleware};
 use pmcp::RequestHandlerExtra;
 use serde_json::Value;
 
-/// The key of the copied `run_cxt` in the call's metadata, as the JSON text it came in.
-pub const RUN_CXT_KEY: &str = "run_cxt";
-
 /// What the middleware waits for before a tool runs: the driver's [`crate::Driver::step_turn`].
 pub type StepTurn =
-    Arc<dyn Fn(Option<RunContext>) -> Pin<Box<dyn Future<Output = ()> + Send>> + Send + Sync>;
+    Arc<dyn Fn(Option<Value>) -> Pin<Box<dyn Future<Output = ()> + Send>> + Send + Sync>;
 
-/// Copies `run_cxt` from the args into the call's metadata, then waits for `step_turn`.
+/// Gives the `run_cxt` of the args, as it is, to `step_turn` and waits for it.
 pub struct CoordMiddleware {
     step_turn: StepTurn,
 }
@@ -38,25 +33,16 @@ impl CoordMiddleware {
 
 #[async_trait]
 impl ToolMiddleware for CoordMiddleware {
-    /// `run_cxt` stays in the args: it is only copied.
-    ///
-    /// # Errors
-    /// `run_cxt` is there and is not a [`RunContext`].
+    /// `run_cxt` stays in the args. A null or missing one is none. Nothing is checked here: the
+    /// tool's input struct has the field and deserializes it.
     async fn on_request(
         &self,
         _tool_name: &str,
         args: &mut Value,
-        extra: &mut RequestHandlerExtra,
+        _extra: &mut RequestHandlerExtra,
         _context: &ToolContext,
     ) -> pmcp::Result<()> {
-        let mut run_cxt = None;
-        if let Some(value) = args.get("run_cxt").filter(|v| !v.is_null()) {
-            run_cxt = Some(
-                serde_json::from_value::<RunContext>(value.clone())
-                    .map_err(|e| pmcp::Error::invalid_params(format!("bad run_cxt: {e}")))?,
-            );
-            extra.set_metadata(RUN_CXT_KEY.to_string(), value.to_string());
-        }
+        let run_cxt = args.get("run_cxt").filter(|v| !v.is_null()).cloned();
         (self.step_turn)(run_cxt).await;
         Ok(())
     }

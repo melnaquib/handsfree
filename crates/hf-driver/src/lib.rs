@@ -18,11 +18,10 @@ use std::future::Future;
 use std::str::FromStr;
 use std::sync::Arc;
 
-use hf_core::RunContext;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 
-pub use coord_middleware::{CoordMiddleware, StepTurn, RUN_CXT_KEY};
+pub use coord_middleware::{CoordMiddleware, StepTurn};
 pub use error::{BuildError, StepError, StepResult};
 pub use hf_driver_macros::{
     driver, step_act, step_act_input, step_act_output, step_read, step_read_input, step_read_output,
@@ -80,8 +79,8 @@ pub trait Driver {
     fn set_coord_middleware(&self, _middleware: Arc<CoordMiddleware>) {}
 
     /// Awaited by the [`CoordMiddleware`] before a step's tool runs, with the call's `run_cxt` as
-    /// it came (none if the call had none). Empty for now.
-    fn step_turn(&self, run_cxt: Option<RunContext>) -> impl Future<Output = ()> + Send {
+    /// the JSON it came in (none if the call had none). Empty for now.
+    fn step_turn(&self, run_cxt: Option<serde_json::Value>) -> impl Future<Output = ()> + Send {
         let _ = run_cxt;
         async {}
     }

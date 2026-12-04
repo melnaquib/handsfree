@@ -11,6 +11,7 @@ fn the_steps_exist_and_say_they_are_unsupported() {
     let unsupported = |e: StepError| matches!(e, StepError::Unsupported(_));
     assert!(unsupported(
         d.call_llm(CallLlmStepInput {
+            run_cxt: None,
             prompt: "hi".into(),
             model: None
         })
@@ -18,6 +19,7 @@ fn the_steps_exist_and_say_they_are_unsupported() {
     ));
     assert!(unsupported(
         d.call_jev(CallJevStepInput {
+            run_cxt: None,
             input: "hi".into(),
             model: None
         })
@@ -25,6 +27,7 @@ fn the_steps_exist_and_say_they_are_unsupported() {
     ));
     assert!(unsupported(
         d.user_confirm(UserConfirmStepInput {
+            run_cxt: None,
             message: "ok?".into(),
             title: None,
             timeout_ms: None
@@ -33,6 +36,7 @@ fn the_steps_exist_and_say_they_are_unsupported() {
     ));
     assert!(unsupported(
         d.user_notify(UserNotifyStepInput {
+            run_cxt: None,
             message: "done".into(),
             title: None,
             timeout_ms: Some(1000)
