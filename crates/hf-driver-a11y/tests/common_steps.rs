@@ -1,0 +1,42 @@
+//! The common steps (model calls, talking to the human) have their parameters and no body yet.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+use hf_driver::StepError;
+use hf_driver_a11y::{
+    A11yDriver, CallJevStepInput, CallLlmStepInput, UserConfirmStepInput, UserNotifyStepInput,
+};
+
+#[test]
+fn the_steps_exist_and_say_they_are_unsupported() {
+    let d = A11yDriver::default();
+    let unsupported = |e: StepError| matches!(e, StepError::Unsupported(_));
+    assert!(unsupported(
+        d.call_llm(CallLlmStepInput {
+            prompt: "hi".into(),
+            model: None
+        })
+        .unwrap_err()
+    ));
+    assert!(unsupported(
+        d.call_jev(CallJevStepInput {
+            input: "hi".into(),
+            model: None
+        })
+        .unwrap_err()
+    ));
+    assert!(unsupported(
+        d.user_confirm(UserConfirmStepInput {
+            message: "ok?".into(),
+            title: None,
+            timeout_ms: None
+        })
+        .unwrap_err()
+    ));
+    assert!(unsupported(
+        d.user_notify(UserNotifyStepInput {
+            message: "done".into(),
+            title: None,
+            timeout_ms: Some(1000)
+        })
+        .unwrap_err()
+    ));
+}
