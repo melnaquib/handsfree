@@ -11,6 +11,8 @@ description = "Plain types shared by the handsfree crates, such as Expr. No poli
 [dependencies]
 schemars = { workspace = true }
 serde = { workspace = true }
+
+[dev-dependencies]
 serde_json = { workspace = true }
 
 [lints]

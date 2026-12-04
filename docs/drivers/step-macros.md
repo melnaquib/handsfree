@@ -8,10 +8,11 @@ A step is one thing a driver can do: click, set a value, read a node. It is a me
 /// Input of `click`.
 #[step_act_input]
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[schemars(transform = ::hf_core::add_run_cxt)]
 pub struct ClickStepInput {
     /// The node to click.
     pub node: Target,
+    /// Only set when the step runs as part of a plan.
+    pub run_cxt: Option<RunContext>,
 }
 
 #[step_act_output]
@@ -79,4 +80,4 @@ Everything in these groups is a hint. Whether a step may run is not decided here
 - Registration by the tags (and the shape the registry calls: `fn(target, args, ctx)` today).
 - Letting any argument be given as an `Expr` computed when the step runs (CEL), which would replace the `$call[N]` references of `run_sequence`.
 - The plan wrapper: policy, approval, audit and ids belong there, not in a step. It is designed separately.
-- What the run context (`run_cxt`: `driver_id`, `plan_id`, `run_id`, `step_id`) is used for. It is an optional last property of every input schema (`hf_core::add_run_cxt`); the coordinating middleware (`CoordMiddleware`) is to fill it in.
+- What the run context (`run_cxt`: `driver_id`, `plan_id`, `run_id`, `step_id`) is used for. It is an optional last field of every step input, so it is in the input schema and pmcp deserializes it. `CoordMiddleware` gives it, as the JSON it came in, to the driver's `step_turn` before the tool runs.
