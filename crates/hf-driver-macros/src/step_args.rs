@@ -60,6 +60,17 @@ pub enum StepScreenshot {
     BeforeAfter,
 }
 
+impl StepScreenshot {
+    /// The name as written in the tag.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::After => "after",
+            Self::BeforeAfter => "before_after",
+        }
+    }
+}
+
 /// What a step asks of the human.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, FromMeta)]
 #[darling(rename_all = "snake_case")]
@@ -72,12 +83,34 @@ pub enum StepHumanIx {
     Wait,
 }
 
+impl StepHumanIx {
+    /// The name as written in the tag.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Notify => "notify",
+            Self::Wait => "wait",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, FromMeta)]
 #[darling(rename_all = "snake_case")]
 pub enum StepSavePoint {
     None,
     Marks,
     Requires,
+}
+
+impl StepSavePoint {
+    /// The name as written in the tag.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Marks => "marks",
+            Self::Requires => "requires",
+        }
+    }
 }
 
 #[cfg(test)]

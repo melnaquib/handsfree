@@ -59,3 +59,20 @@ fn a_tool_has_a_description_annotations_and_a_schema_with_run_cxt_last() {
     assert_eq!(schema["required"], serde_json::json!(["root"]));
     assert!(info.description.as_deref().is_some_and(|d| !d.is_empty()));
 }
+
+#[test]
+fn the_description_ends_with_the_notes() {
+    let server = server();
+    let description = |name: &str| {
+        server
+            .get_tool(name)
+            .unwrap()
+            .metadata()
+            .unwrap()
+            .description
+            .unwrap()
+    };
+    println!("{}", description("a11y_user_confirm"));
+    assert!(description("a11y_user_confirm").ends_with("# Notes\nplan: {human_ix: wait}"));
+    assert!(description("a11y_tree").ends_with("# Notes"));
+}

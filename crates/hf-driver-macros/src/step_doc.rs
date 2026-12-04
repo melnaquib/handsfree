@@ -1,7 +1,7 @@
-//! `step_doc`: Prepends the constant paragraph about expressions to the step's doc comment. Empty for now: the item
-//! goes through as it came.
+//! `step_doc`: the constant paragraph before the step's doc comment, and a `# Notes` section after
+//! it that lists the `limits`, `security` and `plan` members the author set.
 
-use proc_macro2::TokenStream;
+use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use quote::quote;
 
 use crate::step_args::StepProcArgs;
@@ -25,11 +25,109 @@ All Function arguments are Replaceable with Expr{scheme, kind, body}, and can be
 * `RunContext` - Only set when part of plan: {driver_id, plan_id, run_id, step_id},
 ";
 
-/// Chained from `step_read` and `step_act` with the parsed arguments and the item: puts the constant
-/// paragraph in front of the step's own doc comment.
-pub fn step_doc(_args: &StepProcArgs, item: TokenStream) -> TokenStream {
+/// Chained from `step_read` and `step_act` with the parsed arguments and the item. Puts
+/// [`STEP_DOC`] in front of the step's own doc comment, and after it a `# Notes` section: always
+/// there, then one line for each of `limits`, `security` and `plan` that has a member set.
+pub fn step_doc(args: &StepProcArgs, item: TokenStream) -> TokenStream {
+    let (attrs, rest) = split_attributes(item);
+    let notes = notes(args);
     quote! {
         #[doc = #STEP_DOC]
-        #item
+        #attrs
+        #[doc = ""]
+        #[doc = "# Notes"]
+        #(#[doc = #notes])*
+        #rest
     }
 }
+
+/// The item's leading outer attributes, and the rest.
+fn split_attributes(item: TokenStream) -> (TokenStream, TokenStream) {
+    let mut tokens = item.into_iter().peekable();
+    let mut attrs = Vec::new();
+    while let Some(TokenTree::Punct(p)) = tokens.peek() {
+        if p.as_char() != '#' {
+            break;
+        }
+        let hash = tokens.next();
+        match tokens.peek() {
+            Some(TokenTree::Group(g)) if g.delimiter() == Delimiter::Bracket => {
+                attrs.extend(hash);
+                attrs.extend(tokens.next());
+            }
+            _ => {
+                // Not an attribute: give the `#` back to the rest.
+                let rest = hash.into_iter().chain(tokens).collect();
+                return (attrs.into_iter().collect(), rest);
+            }
+        }
+    }
+    (attrs.into_iter().collect(), tokens.collect())
+}
+
+/// One line for each of `limits`, `security` and `plan` that has a member set, as
+/// `group: {member: value, ...}` with only the members that are set.
+fn notes(args: &StepProcArgs) -> Vec<String> {
+    let mut lines = Vec::new();
+    if let Some(g) = &args.limits {
+        push(
+            &mut lines,
+            "limits",
+            [
+                ("timeout_ms", g.timeout_ms.map(|v| v.to_string())),
+                ("cancellable", g.cancellable.map(|v| v.to_string())),
+                (
+                    "max_result_bytes",
+                    g.max_result_bytes.map(|v| v.to_string()),
+                ),
+            ],
+        );
+    }
+    if let Some(g) = &args.security {
+        push(
+            &mut lines,
+            "security",
+            [
+                (
+                    "permission",
+                    g.permission.as_ref().map(|v| format!("{v:?}")),
+                ),
+                (
+                    "sensitive_output",
+                    g.sensitive_output.map(|v| v.to_string()),
+                ),
+            ],
+        );
+    }
+    if let Some(g) = &args.plan {
+        push(
+            &mut lines,
+            "plan",
+            [
+                ("settle_delay_ms", g.settle_delay_ms.map(|v| v.to_string())),
+                ("screenshot", g.screenshot.map(|v| v.name().to_string())),
+                ("changes_ui", g.changes_ui.map(|v| v.to_string())),
+                ("save_point", g.save_point.map(|v| v.name().to_string())),
+                ("uses_input", g.uses_input.map(|v| v.to_string())),
+                ("needs_focus", g.needs_focus.map(|v| v.to_string())),
+                ("human_ix", g.human_ix.map(|v| v.name().to_string())),
+            ],
+        );
+    }
+    lines
+}
+
+/// Adds `name: {member: value, ...}` when any member is set.
+fn push<const N: usize>(lines: &mut Vec<String>, name: &str, members: [(&str, Option<String>); N]) {
+    let set: Vec<String> = members
+        .into_iter()
+        .filter_map(|(m, v)| v.map(|v| format!("{m}: {v}")))
+        .collect();
+    if !set.is_empty() {
+        lines.push(format!("{name}: {{{}}}", set.join(", ")));
+    }
+}
+
+#[cfg(test)]
+#[path = "step_doc_tests.rs"]
+mod tests;
