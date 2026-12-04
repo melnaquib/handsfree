@@ -13,3 +13,11 @@ pub fn step_tool(args: &StepProcArgs, item: TokenStream) -> TokenStream {
     let item = step_doc::step_doc(args, item);
     mcp_tool::mcp_tool(args, item)
 }
+
+/// As [`step_tool`], for a method of a `#[driver]` block (see `mcp_tool::mcp_tool_method`), with
+/// the tool's name when it is not the method's (a driver's prefix).
+pub fn step_tool_method(args: &StepProcArgs, item: TokenStream, name: Option<&str>) -> TokenStream {
+    let item = step_coord::step_coord(args, item);
+    let item = step_doc::step_doc(args, item);
+    mcp_tool::mcp_tool_method(args, item, name)
+}
