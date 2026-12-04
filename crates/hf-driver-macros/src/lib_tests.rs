@@ -33,7 +33,7 @@ fn writing_read_only_is_an_error_and_the_item_stays_after_the_errors() {
 }
 
 #[test]
-fn the_chain_wraps_the_parameters_adds_the_doc_and_the_pmcp_tool() {
+fn the_chain_adds_the_doc_and_the_pmcp_tool() {
     let item = tokens("/// doc\npub fn f(a: u8) -> u8 { a }");
     let args = parse(tokens("safety(idempotent = true)"), true).unwrap();
     let out = step_tool::step_tool(&args, item).to_string();
@@ -43,12 +43,7 @@ fn the_chain_wraps_the_parameters_adds_the_doc_and_the_pmcp_tool() {
         ),
         "{out}"
     );
-    for part in [
-        "# [doc = ",
-        ":: hf_core :: OrExpr < u8 >",
-        "run_cxt",
-        "pub fn f",
-    ] {
+    for part in ["# [doc = ", "pub fn f (a : u8)"] {
         assert!(out.contains(part), "{part} in {out}");
     }
     assert_eq!(

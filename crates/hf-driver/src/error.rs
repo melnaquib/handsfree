@@ -36,6 +36,19 @@ impl StepError {
     }
 }
 
+/// pmcp wants a tool's error to convert into its own: a bad argument is an invalid-params error,
+/// anything else an internal one.
+impl From<StepError> for pmcp::Error {
+    fn from(e: StepError) -> Self {
+        match e {
+            StepError::BadArgs(_) | StepError::MissingTarget | StepError::BadTarget(_) => {
+                pmcp::Error::invalid_params(e.to_string())
+            }
+            _ => pmcp::Error::internal(e.to_string()),
+        }
+    }
+}
+
 /// The result of a step: JSON, as the plan gets it.
 pub type StepResult = Result<serde_json::Value, StepError>;
 

@@ -11,4 +11,6 @@ mod target;
 
 pub use driver::A11yDriver;
 pub use info::{Bounds, NodeInfo, WindowInfo, REDACTED};
+pub use steps_act::*;
+pub use steps_read::*;
 pub use target::Target;

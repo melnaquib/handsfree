@@ -1,5 +1,6 @@
 //! From xa11y element data to result records. A password element never yields its value.
 
+use schemars::JsonSchema;
 use serde::Serialize;
 use xa11y::capture::Capture;
 use xa11y::{ElementData, Toggled};
@@ -7,7 +8,7 @@ use xa11y::{ElementData, Toggled};
 /// Shown instead of a password value.
 pub const REDACTED: &str = "[redacted]";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct Bounds {
     pub x: i32,
     pub y: i32,
@@ -16,7 +17,7 @@ pub struct Bounds {
 }
 
 /// One node: what it is, what it shows and what can be done with it.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct NodeInfo {
     pub role: String,
     pub name: String,
@@ -31,7 +32,7 @@ pub struct NodeInfo {
 }
 
 /// One top-level window.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct WindowInfo {
     pub title: String,
     pub pid: Option<u32>,

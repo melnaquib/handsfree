@@ -1,9 +1,12 @@
 //! What a step acts on.
 
+use std::borrow::Cow;
 use std::str::FromStr;
 
 use hf_core::Expr;
 use hf_driver::StepError;
+use schemars::{JsonSchema, Schema, SchemaGenerator};
+use serde::{Deserialize, Deserializer};
 use xa11y::Element;
 
 /// An element itself, or an [`Expr`] that names one. Resolving an `Expr` is for
@@ -41,5 +44,22 @@ impl FromStr for Target {
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         serde_json::from_str(text).map(Target::Expr)
+    }
+}
+
+/// A target in a tool call is an [`Expr`]: an element handle cannot come over the wire.
+impl<'de> Deserialize<'de> for Target {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Expr::deserialize(deserializer).map(Target::Expr)
+    }
+}
+
+impl JsonSchema for Target {
+    fn schema_name() -> Cow<'static, str> {
+        Expr::schema_name()
+    }
+
+    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
+        Expr::json_schema(generator)
     }
 }

@@ -4,10 +4,11 @@
 //! something. Both parse their arguments with darling into [`step_args::StepProcArgs`] (the groups
 //! `safety`, `limits`, `security`, `plan`), set `safety.read_only` from the tag, and then call
 //! `step_tool` with the arguments and the item. `step_tool` chains, each in its own file:
-//! `step_coord_args` (parameters as `OrExpr`, plus `run_cxt`), `step_coord` (empty for now),
-//! `step_doc` and last `mcp_tool` (pmcp's macro, `safety` as its annotations). `step_tool`,
-//! `step_coord`, `step_coord_args` and `step_doc` are also macros of their own, for a function that is not a
-//! step. Design: `docs/drivers/step-macros.md`.
+//! `step_coord` (empty for now), `step_doc` and last `mcp_tool` (pmcp's macro, `safety` as its
+//! annotations). A step takes one `<Step>StepInput` struct and returns a `<Step>StepOutput`; those
+//! structs are tagged `step_read_input`, `step_read_output`, `step_act_input` and `step_act_output`
+//! (they do nothing yet). `step_tool`, `step_coord`, `step_coord_args` and `step_doc` are also
+//! macros of their own, for a function that is not a step. Design: `docs/drivers/step-macros.md`.
 
 mod driver;
 mod mcp_tool;
@@ -15,6 +16,7 @@ mod step_args;
 mod step_coord;
 mod step_coord_args;
 mod step_doc;
+mod step_io;
 mod step_tool;
 
 use darling::ast::NestedMeta;
@@ -58,6 +60,30 @@ pub fn step_doc(attr: TokenStream, item: TokenStream) -> TokenStream {
 #[proc_macro_attribute]
 pub fn driver(attr: TokenStream, item: TokenStream) -> TokenStream {
     driver::driver(attr.into(), item.into()).into()
+}
+
+/// Tags the input struct of a read step. Does nothing yet.
+#[proc_macro_attribute]
+pub fn step_read_input(attr: TokenStream, item: TokenStream) -> TokenStream {
+    step_io::step_io(attr.into(), item.into()).into()
+}
+
+/// Tags the output struct of a read step. Does nothing yet.
+#[proc_macro_attribute]
+pub fn step_read_output(attr: TokenStream, item: TokenStream) -> TokenStream {
+    step_io::step_io(attr.into(), item.into()).into()
+}
+
+/// Tags the input struct of an act step. Does nothing yet.
+#[proc_macro_attribute]
+pub fn step_act_input(attr: TokenStream, item: TokenStream) -> TokenStream {
+    step_io::step_io(attr.into(), item.into()).into()
+}
+
+/// Tags the output struct of an act step. Does nothing yet.
+#[proc_macro_attribute]
+pub fn step_act_output(attr: TokenStream, item: TokenStream) -> TokenStream {
+    step_io::step_io(attr.into(), item.into()).into()
 }
 
 /// Wraps every parameter `x: T` of the function as `x: OrExpr<T>` and appends
