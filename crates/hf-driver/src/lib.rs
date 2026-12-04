@@ -14,13 +14,15 @@ mod step_set;
 pub mod utils;
 
 use std::fmt::Display;
+use std::future::Future;
 use std::str::FromStr;
 use std::sync::Arc;
 
+use hf_core::RunContext;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 
-pub use coord_middleware::CoordMiddleware;
+pub use coord_middleware::{CoordMiddleware, StepTurn, RUN_CXT_KEY};
 pub use error::{BuildError, StepError, StepResult};
 pub use hf_driver_macros::{
     driver, step_act, step_act_input, step_act_output, step_read, step_read_input, step_read_output,
@@ -76,6 +78,13 @@ pub trait Driver {
     /// Sets the middleware that changes the params of this driver's tool requests. A driver
     /// holds it as a member; the default drops it.
     fn set_coord_middleware(&self, _middleware: Arc<CoordMiddleware>) {}
+
+    /// Awaited by the [`CoordMiddleware`] before a step's tool runs, with the call's `run_cxt` as
+    /// it came (none if the call had none). Empty for now.
+    fn step_turn(&self, run_cxt: Option<RunContext>) -> impl Future<Output = ()> + Send {
+        let _ = run_cxt;
+        async {}
+    }
 
     /// The registered steps and the description.
     fn steps(&self) -> &StepSet<Self::Run>;

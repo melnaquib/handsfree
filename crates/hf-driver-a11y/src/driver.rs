@@ -1,33 +1,48 @@
 //! The driver. Its steps are not registered yet.
 
-use std::sync::{Arc, OnceLock, RwLock};
+use std::sync::{Arc, OnceLock, RwLock, Weak};
 
-use hf_driver::{CoordMiddleware, Driver, DriverRunContext, StepSet};
+use hf_driver::{CoordMiddleware, Driver, DriverRunContext, StepSet, StepTurn};
 
 const DESCRIPTION: &str = "Accessibility driver (xa11y)";
 
 /// The accessibility driver. A step acts on the target it is given; the driver itself holds only
-/// its [`CoordMiddleware`].
-#[derive(Debug, Default)]
+/// its [`CoordMiddleware`]. A clone is the same driver: they share their state.
+#[derive(Debug, Default, Clone)]
 pub struct A11yDriver {
+    inner: Arc<Inner>,
+}
+
+#[derive(Debug, Default)]
+struct Inner {
     coord_middleware: RwLock<Option<Arc<CoordMiddleware>>>,
 }
 
 impl Driver for A11yDriver {
     type Run = ();
 
-    /// Sets this driver's [`CoordMiddleware`]. The server, which is not the driver, takes it from
-    /// [`Driver::coord_middleware`] and registers it.
+    /// Sets this driver's [`CoordMiddleware`], which waits for this driver's `step_turn`. The
+    /// server, which is not the driver, takes it from [`Driver::coord_middleware`] and registers
+    /// it. The middleware holds the driver's state weakly: the driver holds the middleware.
     fn init(&self) {
-        self.set_coord_middleware(Arc::new(CoordMiddleware::new()));
+        let inner: Weak<Inner> = Arc::downgrade(&self.inner);
+        let turn: StepTurn = Arc::new(move |run_cxt| {
+            let inner = inner.clone();
+            Box::pin(async move {
+                if let Some(inner) = inner.upgrade() {
+                    A11yDriver { inner }.step_turn(run_cxt).await;
+                }
+            })
+        });
+        self.set_coord_middleware(Arc::new(CoordMiddleware::new(turn)));
     }
 
     fn coord_middleware(&self) -> Option<Arc<CoordMiddleware>> {
-        self.coord_middleware.read().ok()?.clone()
+        self.inner.coord_middleware.read().ok()?.clone()
     }
 
     fn set_coord_middleware(&self, middleware: Arc<CoordMiddleware>) {
-        if let Ok(mut slot) = self.coord_middleware.write() {
+        if let Ok(mut slot) = self.inner.coord_middleware.write() {
             *slot = Some(middleware);
         }
     }
