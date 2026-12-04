@@ -152,8 +152,69 @@ pub struct OpenTargetStepOutput {
     pub dispatched: bool,
 }
 
+/// Input of `user_confirm`.
+#[step_act_input]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[schemars(transform = ::hf_core::add_run_cxt)]
+pub struct UserConfirmStepInput {
+    /// The question.
+    pub message: String,
+    /// The title of the box.
+    pub title: Option<String>,
+    /// How long to wait; none waits for ever.
+    pub timeout_ms: Option<u64>,
+}
+
+/// Output of `user_confirm`.
+#[step_act_output]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct UserConfirmStepOutput {
+    /// Only a press of Yes is a yes.
+    pub confirmed: bool,
+}
+
+/// Input of `user_notify`.
+#[step_act_input]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[schemars(transform = ::hf_core::add_run_cxt)]
+pub struct UserNotifyStepInput {
+    /// What to tell the human.
+    pub message: String,
+    /// The title of the box.
+    pub title: Option<String>,
+    /// How long to wait for OK.
+    pub timeout_ms: Option<u64>,
+}
+
+/// Output of `user_notify`.
+#[step_act_output]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct UserNotifyStepOutput {
+    pub acknowledged: bool,
+}
+
 #[driver]
 impl A11yDriver {
+    /// Asks the human a Yes/No question and waits.
+    #[step_act(plan(human_ix = "wait"))]
+    pub fn user_confirm(
+        &self,
+        input: UserConfirmStepInput,
+    ) -> Result<UserConfirmStepOutput, StepError> {
+        let _ = input;
+        Err(StepError::Unsupported("user_confirm"))
+    }
+
+    /// Tells the human something and waits for OK.
+    #[step_act(plan(human_ix = "notify"))]
+    pub fn user_notify(
+        &self,
+        input: UserNotifyStepInput,
+    ) -> Result<UserNotifyStepOutput, StepError> {
+        let _ = input;
+        Err(StepError::Unsupported("user_notify"))
+    }
+
     /// Brings a window to the front, or focuses a node.
     #[step_act]
     pub fn focus(&self, input: FocusStepInput) -> Result<FocusStepOutput, StepError> {

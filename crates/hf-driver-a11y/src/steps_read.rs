@@ -69,8 +69,60 @@ pub struct TreeStepOutput {
     pub tree: Option<NodeInfo>,
 }
 
+/// Input of `call_llm`.
+#[step_read_input]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[schemars(transform = ::hf_core::add_run_cxt)]
+pub struct CallLlmStepInput {
+    /// The prompt.
+    pub prompt: String,
+    /// Overrides the configured model.
+    pub model: Option<String>,
+}
+
+/// Output of `call_llm`.
+#[step_read_output]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct CallLlmStepOutput {
+    /// The model's answer.
+    pub text: String,
+}
+
+/// Input of `call_jev`.
+#[step_read_input]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[schemars(transform = ::hf_core::add_run_cxt)]
+pub struct CallJevStepInput {
+    /// The input.
+    pub input: String,
+    /// Overrides the configured model.
+    pub model: Option<String>,
+}
+
+/// Output of `call_jev`.
+#[step_read_output]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct CallJevStepOutput {
+    /// The endpoint's answer.
+    pub text: String,
+}
+
 #[driver]
 impl A11yDriver {
+    /// Asks the configured `llm` endpoint (see the `llm` settings).
+    #[step_read]
+    pub fn call_llm(&self, input: CallLlmStepInput) -> Result<CallLlmStepOutput, StepError> {
+        let _ = input;
+        Err(StepError::Unsupported("call_llm"))
+    }
+
+    /// Asks the configured `jev` endpoint (see the `jev` settings).
+    #[step_read]
+    pub fn call_jev(&self, input: CallJevStepInput) -> Result<CallJevStepOutput, StepError> {
+        let _ = input;
+        Err(StepError::Unsupported("call_jev"))
+    }
+
     /// Info about a window.
     #[step_read]
     pub fn window_info(

@@ -13,7 +13,6 @@ async-trait = { workspace = true }
 linkme = { workspace = true }
 hf-core = { path = "../hf-core" }
 hf-driver-macros = { path = "../hf-driver-macros" }
-schemars = { workspace = true }
 pmcp = { workspace = true, features = ["macros"] }
 serde = { workspace = true }
 serde_json = { workspace = true }

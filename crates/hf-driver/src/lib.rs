@@ -6,7 +6,6 @@
 //! per-run context ([`DriverRunContext`]). Finding things (`list_windows`, `search`) is not a step:
 //! it is discovery, a [`Driver`] method with a default that says "unsupported".
 
-pub mod common;
 mod coord_middleware;
 mod error;
 mod registry;
