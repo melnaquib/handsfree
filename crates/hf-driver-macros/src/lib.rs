@@ -56,7 +56,8 @@ pub fn step_doc(attr: TokenStream, item: TokenStream) -> TokenStream {
 }
 
 /// Tags the `impl` block of a driver: the steps in it are tagged with `step_read` and `step_act`.
-/// Empty for now: the block goes through as it came.
+/// `#[driver(prefix = "a11y")]` also defines `driver_prefix!()`, which expands into the prefix.
+/// Otherwise the block goes through as it came.
 #[proc_macro_attribute]
 pub fn driver(attr: TokenStream, item: TokenStream) -> TokenStream {
     driver::driver(attr.into(), item.into()).into()

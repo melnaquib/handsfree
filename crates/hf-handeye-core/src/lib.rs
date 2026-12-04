@@ -46,6 +46,7 @@ pub fn build_handeye_server() -> pmcp::Result<Server> {
         if let Some(middleware) = driver.coord_middleware() {
             builder = builder.tool_middleware(middleware);
         }
+        builder = driver.register(builder);
     }
     builder.build()
 }

@@ -1,18 +1,12 @@
-//! The read steps: associated functions of [`A11yDriver`] that look and change nothing. Each takes
-//! one `<Step>StepInput` and returns a `<Step>StepOutput`.
+//! The input and output structs of the read steps: each step takes one `<Step>StepInput` and
+//! returns a `<Step>StepOutput`. The steps are in `steps.rs`.
 
-use hf_driver::{driver, step_read, step_read_input, step_read_output, StepError};
+use hf_driver::{step_read_input, step_read_output};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use xa11y::capture::CaptureOptions;
 
-use crate::driver::A11yDriver;
 use crate::info::{NodeInfo, WindowInfo};
 use crate::target::Target;
-
-/// Tree limits when the caller gives none.
-const DEFAULT_DEPTH: usize = 8;
-const DEFAULT_NODES: usize = 500;
 
 /// Input of `window_info`.
 #[step_read_input]
@@ -105,57 +99,4 @@ pub struct CallJevStepInput {
 pub struct CallJevStepOutput {
     /// The endpoint's answer.
     pub text: String,
-}
-
-#[driver]
-impl A11yDriver {
-    /// Asks the configured `llm` endpoint (see the `llm` settings).
-    #[step_read]
-    pub fn call_llm(&self, input: CallLlmStepInput) -> Result<CallLlmStepOutput, StepError> {
-        let _ = input;
-        Err(StepError::Unsupported("call_llm"))
-    }
-
-    /// Asks the configured `jev` endpoint (see the `jev` settings).
-    #[step_read]
-    pub fn call_jev(&self, input: CallJevStepInput) -> Result<CallJevStepOutput, StepError> {
-        let _ = input;
-        Err(StepError::Unsupported("call_jev"))
-    }
-
-    /// Info about a window.
-    #[step_read]
-    pub fn window_info(
-        &self,
-        input: WindowInfoStepInput,
-    ) -> Result<WindowInfoStepOutput, StepError> {
-        let el = input.window.element()?;
-        Ok(WindowInfoStepOutput {
-            window: WindowInfo::of(el.data(), el.pid()),
-        })
-    }
-
-    /// Info about a node.
-    #[step_read]
-    pub fn node_info(&self, input: NodeInfoStepInput) -> Result<NodeInfoStepOutput, StepError> {
-        Ok(NodeInfoStepOutput {
-            node: NodeInfo::of(input.node.element()?.data()),
-        })
-    }
-
-    /// The tree of a window or node.
-    #[step_read]
-    pub fn tree(&self, input: TreeStepInput) -> Result<TreeStepOutput, StepError> {
-        let options = CaptureOptions::new()
-            .max_depth(input.depth.unwrap_or(DEFAULT_DEPTH))
-            .max_nodes(input.nodes.unwrap_or(DEFAULT_NODES));
-        let capture = input
-            .root
-            .element()?
-            .capture(&options)
-            .map_err(StepError::failed)?;
-        Ok(TreeStepOutput {
-            tree: NodeInfo::from_capture(&capture, 0),
-        })
-    }
 }

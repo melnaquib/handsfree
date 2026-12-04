@@ -11,15 +11,22 @@ pub trait ErasedDriver: Send + Sync {
     fn init(&self);
     /// See [`Driver::coord_middleware`].
     fn coord_middleware(&self) -> Option<Arc<CoordMiddleware>>;
+    /// Adds the driver's tools to the server being built. pmcp's `McpServer::register` takes the
+    /// driver by value, so this consumes it: take the middleware first.
+    fn register(self: Box<Self>, builder: pmcp::ServerBuilder) -> pmcp::ServerBuilder;
 }
 
-impl<D: Driver + Send + Sync> ErasedDriver for D {
+impl<D: Driver + pmcp::McpServer + Send + Sync> ErasedDriver for D {
     fn init(&self) {
         Driver::init(self);
     }
 
     fn coord_middleware(&self) -> Option<Arc<CoordMiddleware>> {
         Driver::coord_middleware(self)
+    }
+
+    fn register(self: Box<Self>, builder: pmcp::ServerBuilder) -> pmcp::ServerBuilder {
+        pmcp::McpServer::register(*self, builder)
     }
 }
 
