@@ -3,7 +3,7 @@
 
 use std::process::{Command, Stdio};
 
-use hf_driver::{driver, step_act, step_read, StepError};
+use hf_driver::{driver, StepError};
 use xa11y::capture::CaptureOptions;
 use xa11y::Role;
 

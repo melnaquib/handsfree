@@ -19,6 +19,10 @@ venial = { workspace = true }
 
 [dev-dependencies]
 hf-core = { path = "../hf-core" }
+pmcp = { workspace = true, features = ["macros"] }
+schemars = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 
 [lints]
 workspace = true

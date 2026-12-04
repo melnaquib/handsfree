@@ -2,18 +2,40 @@
 
 Status: partly built. What exists is marked **built**; the rest is design.
 
-A step is one thing a driver can do: click, set a value, read a node. It is a plain function that takes only the parameters it needs and can be called directly. Two attribute macros, `#[step_read]` and `#[step_act]` (crate `hf-driver-macros`, re-exported by `hf-driver`), tag it.
+A step is one thing a driver can do: click, set a value, read a node. It is a method of the driver that takes one `<Step>StepInput` struct and returns a `<Step>StepOutput`, and can be called directly. Two attribute macros, `#[step_read]` and `#[step_act]` (crate `hf-driver-macros`, re-exported by `hf-driver`), tag it. `#[driver]` on the `impl` block turns the tagged methods into MCP tools.
 
 ```rust
-#[step_act]
-/// Presses a button.
-pub fn click(node: Target) -> StepResult { … }
+/// Input of `click`.
+#[step_act_input]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[schemars(transform = ::hf_core::add_run_cxt)]
+pub struct ClickStepInput {
+    /// The node to click.
+    pub node: Target,
+}
+
+#[step_act_output]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct ClickStepOutput {
+    pub dispatched: bool,
+}
+
+#[driver(prefix = "a11y")]
+impl A11yDriver {
+    /// Presses a button.
+    #[step_act]
+    pub fn click(&self, input: ClickStepInput) -> Result<ClickStepOutput, StepError> { … }
+}
 ```
+
+One input struct and one output struct per step, because pmcp's `#[mcp_tool]` takes at most one argument parameter. The four tags `step_read_input`, `step_read_output`, `step_act_input` and `step_act_output` mark those structs; they do nothing yet.
 
 ## The tags (built)
 
 - `#[step_read]` marks a step that only looks, `#[step_act]` one that can change something. The tag, not an argument, decides `read_only`; writing `read_only` is a compile error.
-- Both parse their arguments with darling and check them (an unknown group, member or value is a compile error), set `safety.read_only` from the tag, and then chain three macros in this order, each in its own file (`crates/hf-driver-macros/src/`) and each given the arguments and the item: `step_params_expr` (a parameter given as an expression), `step_run_cxt` (the run context) and `step_doc` (the doc paragraph). They are empty for now and leave the function as written. Nothing reads the arguments yet, and the tags do not register the step: registration (`StepSet::add_read` and `add_act` by hand today) is for the tags later.
+- Both parse their arguments with darling and check them (an unknown group, member or value is a compile error), set `safety.read_only` from the tag, and then run the chain `step_tool`, each link in its own file (`crates/hf-driver-macros/src/`) and given the arguments and the item: `step_coord` (empty for now), `step_doc` (a doc paragraph that tells the caller how plans and `Expr` work) and last `mcp_tool` (pmcp's `#[mcp_tool]`, with the `safety` members that are set as its `annotations`). `step_coord_args`, which wrapped each parameter as `OrExpr<T>` and added `run_cxt`, is no longer in the chain: the input struct takes its place. Nothing else reads the arguments yet, and the tags do not register the step.
+- Tool description: pmcp takes it from the method's rustdoc, which starts with the `step_doc` paragraph.
+- `#[driver]` runs the chain itself on each tagged method, because pmcp's `#[mcp_server]` on the block expands first and would never see the tags. It then puts `#[::pmcp::mcp_server]` on the block. `#[driver(prefix = "a11y")]` names the tools `a11y_<method>` and defines a `driver_prefix!()` macro that expands into the prefix. A type can have only one `#[driver]` block, because `#[mcp_server]` implements `pmcp::McpServer` for it.
 - The arguments are `StepProcArgs` in `crates/hf-driver-macros/src/step_args.rs`: four groups, each optional, each member optional. A member left out takes the default of the step's kind.
 
 | Group | Members | Used for |
@@ -57,4 +79,4 @@ Everything in these groups is a hint. Whether a step may run is not decided here
 - Registration by the tags (and the shape the registry calls: `fn(target, args, ctx)` today).
 - Letting any argument be given as an `Expr` computed when the step runs (CEL), which would replace the `$call[N]` references of `run_sequence`.
 - The plan wrapper: policy, approval, audit and ids belong there, not in a step. It is designed separately.
-- A run context for a step (`driver_id`, `plan_id`, `run_id`, `step_id`), injected and kept out of the tool schema.
+- What the run context (`run_cxt`: `driver_id`, `plan_id`, `run_id`, `step_id`) is used for. It is an optional last property of every input schema (`hf_core::add_run_cxt`); the coordinating middleware (`CoordMiddleware`) is to fill it in.

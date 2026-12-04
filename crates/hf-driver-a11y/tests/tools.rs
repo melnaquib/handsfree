@@ -1,0 +1,61 @@
+//! What the server offers for the driver: tool names, descriptions and schemas.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+use hf_driver_a11y::A11yDriver;
+use pmcp::types::capabilities::ServerCapabilities;
+use pmcp::Server;
+
+fn server() -> Server {
+    Server::builder()
+        .name("t")
+        .version("0")
+        .capabilities(ServerCapabilities::tools_only())
+        .mcp_server(A11yDriver::default())
+        .build()
+        .unwrap()
+}
+
+const STEPS: [&str; 15] = [
+    "call_llm",
+    "call_jev",
+    "window_info",
+    "node_info",
+    "tree",
+    "user_confirm",
+    "user_notify",
+    "focus",
+    "close_window",
+    "invoke",
+    "click",
+    "set_value",
+    "type_text",
+    "launch_program",
+    "open_target",
+];
+
+#[test]
+fn every_step_is_a_tool_named_with_the_prefix() {
+    let server = server();
+    for step in STEPS {
+        assert!(
+            server.get_tool(&format!("a11y_{step}")).is_some(),
+            "a11y_{step}"
+        );
+        assert!(server.get_tool(step).is_none(), "{step} has no prefix");
+    }
+}
+
+#[test]
+fn a_tool_has_a_description_annotations_and_a_schema_with_run_cxt_last() {
+    let server = server();
+    let info = server
+        .get_tool("a11y_tree")
+        .unwrap()
+        .metadata()
+        .expect("metadata");
+    println!("{}", serde_json::to_string_pretty(&info).unwrap());
+    let schema = &info.input_schema;
+    let props: Vec<_> = schema["properties"].as_object().unwrap().keys().collect();
+    assert_eq!(props, ["root", "depth", "nodes", "run_cxt"]);
+    assert_eq!(schema["required"], serde_json::json!(["root"]));
+    assert!(info.description.as_deref().is_some_and(|d| !d.is_empty()));
+}
