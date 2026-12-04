@@ -21,6 +21,8 @@ serde_json = { workspace = true }
 xa11y = { version = "=0.16.1", default-features = false }
 
 [dev-dependencies]
+tokio = { workspace = true }
+async-trait = { workspace = true }
 # In-memory mock provider for tests that need no display.
 xa11y = { version = "=0.16.1", default-features = false, features = ["test-support"] }
 
