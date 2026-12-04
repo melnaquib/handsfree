@@ -53,6 +53,8 @@ Library first: a row's example link is where the code starts and whose shape it 
 | Standard dirs  | [directories](https://crates.io/crates/directories) (config, cache, data paths) | per-platform locations |
 | Config         | [confy](https://crates.io/crates/confy) only (figment parked) |        |
 | Proc-macros    | [rsmack](https://rsmack.vercel.app/) (parked; [GitHub](https://github.com/elcoosp/rsmack)) | factory for attribute macros; an alternative to the hand-written `hf-driver-macros` (darling): [step macros](../drivers/step-macros.md). License and version unchecked; needs Rust 1.94+ |
+| Registration   | [linkme](https://github.com/dtolnay/linkme) (distributed slices) | drivers register at link time; nothing runs before `main` (`inventory` runs a constructor per entry at load) |
+| Async traits   | [async-trait](https://crates.io/crates/async-trait) | pmcp's `ToolMiddleware` is an async trait: `CoordMiddleware` implements it |
 | CLI            | clap                                       |                                        |
 | Errors         | thiserror 2 (libraries), anyhow (binaries) | charter                                |
 | MCP testing    | mcp-tester, cargo-pmcp scenarios           | [pmcp ref](pmcp-ref/README.md) |

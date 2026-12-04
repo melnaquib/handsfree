@@ -15,14 +15,14 @@ Plans are more automatic, efficent, fast, interactive, user engaing.
 2. Then call this tool, and other tools in plan together.
 
 # Arguments
-All Function arguments are Replaceable with Expr{scheme, type,body}, and can be set in the plan, or in the step call.
-* `RunContext` - Only set when part of plan: {PlanId, run_id, step_id},
+All Function arguments are Replaceable with Expr{scheme, kind, body}, and can be set in the plan, or in the step call.
+* `RunContext` - Only set when part of plan: {driver_id, plan_id, run_id, step_id},
 ";
 
 const STEP_DOC: &str = "Can be called directly. Or much more efficiently, as part of multi step plan.
 # Arguments
-All Function arguments are Replaceable with Expr{scheme, type,body}, and can be set in the plan, or in the step call.
-* `RunContext` - Only set when part of plan: {PlanId, run_id, step_id},
+All Function arguments are Replaceable with Expr{scheme, kind, body}, and can be set in the plan, or in the step call.
+* `RunContext` - Only set when part of plan: {driver_id, plan_id, run_id, step_id},
 ";
 
 /// Chained from `step_read` and `step_act` with the parsed arguments and the item: puts the constant

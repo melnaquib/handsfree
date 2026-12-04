@@ -7,14 +7,13 @@
 //! `step_coord` (empty for now), `step_doc` and last `mcp_tool` (pmcp's macro, `safety` as its
 //! annotations). A step takes one `<Step>StepInput` struct and returns a `<Step>StepOutput`; those
 //! structs are tagged `step_read_input`, `step_read_output`, `step_act_input` and `step_act_output`
-//! (they do nothing yet). `step_tool`, `step_coord`, `step_coord_args` and `step_doc` are also
+//! (they do nothing yet). `step_tool`, `step_coord` and `step_doc` are also
 //! macros of their own, for a function that is not a step. Design: `docs/drivers/step-macros.md`.
 
 mod driver;
 mod mcp_tool;
 mod step_args;
 mod step_coord;
-mod step_coord_args;
 mod step_doc;
 mod step_io;
 mod step_tool;
@@ -85,13 +84,6 @@ pub fn step_act_input(attr: TokenStream, item: TokenStream) -> TokenStream {
 #[proc_macro_attribute]
 pub fn step_act_output(attr: TokenStream, item: TokenStream) -> TokenStream {
     step_io::step_io(attr.into(), item.into()).into()
-}
-
-/// Wraps every parameter `x: T` of the function as `x: OrExpr<T>` and appends
-/// `run_cxt: Option<RunContext>`, both from `::hf_core`.
-#[proc_macro_attribute]
-pub fn step_coord_args(_attr: TokenStream, item: TokenStream) -> TokenStream {
-    step_coord_args::step_coord_args(item.into()).into()
 }
 
 /// Parses the arguments for a chained macro used by itself, then runs it. A bad argument is a
