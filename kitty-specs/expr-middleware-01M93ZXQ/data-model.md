@@ -1,28 +1,21 @@
 # Data Model: Expr evaluator and args_overrides middleware
 
-## ExprEvaluator (`hf-driver`)
+## DriverHooks (`hf-driver`, built)
 
 | Member | Type | Rule |
 |--------|------|------|
-| `evaluate(&self, expr: &Expr)` | async, `Result<Value, EvalError>` | pure for the xa11y schemes; the scheme of `expr` is the one the evaluator was registered for |
+| `id` | string | equals `Driver::id()`; a request's `run_cxt.driver_id` selects it |
+| `step_turn` | async fn of `Option<Value>` | awaited first |
+| `eval_overrides` | optional async fn of `(args, run_cxt)` giving `Result<Value, StepError>` | replaces the args; an error rejects the call |
+| `report_progress` | optional fn of `(Option<i8>, Option<String>)` | called with 0 and "step received", "step turn", "step ready" |
 
-`EvalError`: `UnknownScheme(scheme)`, `UnsupportedKind{scheme, kind}`, `Failed{scheme, message}`.
-
-## ExprRegistry (`hf-driver`)
-
-| Member | Rule |
-|--------|------|
-| `register(scheme, Arc<dyn ExprEvaluator>)` | error if the scheme already has an evaluator |
-| `get(scheme)` | `Option`; the middleware turns `None` into `UnknownScheme` |
-| `merge(other)` | error on a scheme in both |
-
-## ArgNames (`hf-driver`)
-
-Shared cell: tool name to set of argument names (the input schema's `properties` minus `run_cxt`). Filled by the installer after the server is built.
-
-## Override (in the call JSON, from the prerequisite mission)
+## Override (in the call JSON)
 
 `run_cxt.args_overrides`: map from argument name to `Expr {scheme, kind, body}`. Absent, null and empty are the same.
+
+## Override error (new)
+
+An error that names `argument`, `scheme` and `kind` and the reason: unknown key, key `run_cxt`, unsupported scheme, failed evaluation, value that does not fit the kind, malformed Expr.
 
 ## Kind check
 
@@ -31,7 +24,15 @@ Shared cell: tool name to set of argument names (the input schema's `properties`
 | `desktop`, `window`, `element`, `string` | JSON string |
 | `bool` | JSON boolean |
 | `json` | any JSON value |
-| anything else | rejected: unknown kind |
+| other | rejected: unknown kind |
+
+## Schemes of the xa11y driver
+
+| scheme | kind | value | status |
+|--------|------|-------|--------|
+| `xa11y_selector` | `element` | the body, a valid xa11y selector | planned |
+| `xa11y_stable_id` | `element` | `[stable_id="<escaped body>"]` | planned |
+| `xa11y_app`, `xa11y_pid`, `cel` | | | follow-up |
 
 ## State and transitions
 

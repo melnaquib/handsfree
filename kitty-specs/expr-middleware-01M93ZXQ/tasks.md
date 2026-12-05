@@ -2,7 +2,9 @@
 
 Mission `expr-middleware-01M93ZXQ`. Branch `feat/expr-middleware`. Subtask rows are reference rows; completion is recorded with `spec-kitty agent tasks mark-status`.
 
-Gate: implementation starts only when mission `step-args-or-expr-01M91XBS` (hf-coy.4) is on `feat/step-args-or-expr` and this branch is rebased on it (`RunContext.args_overrides` exists).
+## Done: first slice (not work packages)
+
+The coordination skeleton was built before these work packages were written, in commits `dce0dde` (progress, `step_turn`, `eval_overrides`), `75bedfd` (one `CoordMiddleware` for all drivers, found by `run_cxt.driver_id`; `Driver::id`, `descr`, `report_progress`, `coord_hooks`; ADR 0007 and `docs/drivers/architecture.md`) and `2db006c` (cleanup). It covers FR-001 to FR-005. The earlier plan with an evaluator registry, a per-scheme trait and a separate override middleware is dropped.
 
 ## Subtask Index
 
@@ -17,58 +19,48 @@ Gate: implementation starts only when mission `step-args-or-expr-01M91XBS` (hf-c
 | T007 | WP02 |
 | T008 | WP02 |
 | T009 | WP02 |
-| T010 | WP02 |
-| T011 | WP02 |
+| T010 | WP03 |
+| T011 | WP03 |
 | T012 | WP03 |
 | T013 | WP03 |
-| T014 | WP03 |
-| T015 | WP03 |
+| T014 | WP04 |
+| T015 | WP04 |
 | T016 | WP04 |
-| T017 | WP04 |
-| T018 | WP04 |
-| T019 | WP04 |
-| T020 | WP04 |
-| T021 | WP05 |
-| T022 | WP05 |
-| T023 | WP05 |
 
 ## Work Packages
 
-### WP01 – Evaluator trait and registry (priority P1)
-- Goal: Add `ExprEvaluator`, `EvalError` and `ExprRegistry` (one evaluator per scheme) to `hf-driver`, and `Driver::expr_registry()` with an empty default.
+### WP01 – Override evaluation in the xa11y driver (priority P1)
+- Goal: The xa11y driver's `eval_overrides` reads `run_cxt.args_overrides`, evaluates each `Expr` by scheme, checks the value against the kind, replaces the arguments all or none, and fails with an error that names argument, scheme and kind.
 - Included subtasks: T001 T002 T003 T004 T005
-- Prompt: `tasks/WP01-evaluator-trait-and-registry.md`
+- Prompt: `tasks/WP01-override-evaluation-in-the-xa11y-driver.md`
 - Dependencies: none
-- Requirements: FR-001, FR-002
+- Requirements: FR-006, FR-008, FR-009
 
-### WP02 – The args_overrides middleware (priority P1)
-- Goal: Add `ArgsOverridesMiddleware`: parse, validate keys, evaluate, check kinds, apply all or none; tested with fake evaluators.
-- Included subtasks: T006 T007 T008 T009 T010 T011
-- Prompt: `tasks/WP02-the-args_overrides-middleware.md`
+### WP02 – Key validation (priority P1, blocked on an open decision)
+- Goal: Reject an override key that is not an argument of the step or is `run_cxt`, listing the valid arguments; the argument names come from the tool's input schema. Where it lives (shared helper or driver `eval_expr` hook) is the deferred decision 01M944TSZBXS4S0KZWJCQ442XT.
+- Included subtasks: T006 T007 T008 T009
+- Prompt: `tasks/WP02-key-validation.md`
 - Dependencies: WP01
-- Requirements: FR-003, FR-005, FR-006, FR-007, FR-008, FR-009
+- Requirements: FR-007
 
-### WP03 – Install the middleware and test it through a server (priority P1)
-- Goal: Install the middleware after `CoordMiddleware` in `build_handeye_server`, fill `ArgNames` from the registered tools, and prove the behaviour through a real pmcp server.
-- Included subtasks: T012 T013 T014 T015
-- Prompt: `tasks/WP03-install-the-middleware-and-test-it-through-a-server.md`
-- Dependencies: WP02
-- Requirements: FR-004, FR-012
+### WP03 – The xa11y schemes (priority P2)
+- Goal: `xa11y_selector` and `xa11y_stable_id` (kind `element`) produce selector strings for `Target` arguments.
+- Included subtasks: T010 T011 T012 T013
+- Prompt: `tasks/WP03-the-xa11y-schemes.md`
+- Dependencies: WP01
+- Requirements: FR-010, FR-011
 
-### WP04 – The xa11y evaluators (priority P2)
-- Goal: Add `xa11y_selector` and `xa11y_stable_id` evaluators (kind `element`) to `hf-driver-a11y`, supply them from the a11y driver, and test an override through the a11y server.
-- Included subtasks: T016 T017 T018 T019 T020
-- Prompt: `tasks/WP04-the-xa11y-evaluators.md`
-- Dependencies: WP01, WP03
-- Requirements: FR-010, FR-011, FR-012
-
-### WP05 – Docs for applied overrides (priority P2)
-- Goal: Make `docs/drivers/step-macros.md` and the step docs say that overrides are applied, which schemes exist and which are follow-ups.
-- Included subtasks: T021 T022 T023
-- Prompt: `tasks/WP05-docs-for-applied-overrides.md`
-- Dependencies: WP03, WP04
-- Requirements: FR-013
+### WP04 – Docs and regression run (priority P2)
+- Goal: `docs/drivers/step-macros.md` and the step docs say overrides are applied by the driver's `eval_overrides`, list the schemes that exist and the follow-ups; the whole workspace passes.
+- Included subtasks: T014 T015 T016
+- Prompt: `tasks/WP04-docs-and-regression-run.md`
+- Dependencies: WP02, WP03
+- Requirements: FR-012
 
 ## Parallelization
 
-WP01 first, then WP02, then WP03. WP04 can start after WP01 (its unit tests) but its server test needs WP03. WP05 last. MVP: WP01, WP02, WP03. Follow-ups, not in this mission: `cel`, `xa11y_app`, `xa11y_pid`, kinds `window` and `desktop` for xa11y, batch steps `nodes_trees` and `nodes_infos`, evaluator timeouts.
+WP01 first. WP02 and WP03 can run together after it (WP02 only after the owner answers the open decision). WP04 last. MVP: WP01 and WP03.
+
+## Follow-ups (not planned here)
+
+`cel` scheme (variables undefined in ADR 0002), `xa11y_app` and `xa11y_pid` schemes, kinds `window` and `desktop` for the xa11y schemes, batch steps `nodes_trees` and `nodes_infos`, replacing the 5 s `step_turn` stub and the `report_progress` stub (when the owner says), removing the unused `hf_core::OrExpr`.
