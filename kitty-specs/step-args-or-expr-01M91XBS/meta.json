@@ -1,0 +1,15 @@
+{
+  "coordination_branch": "kitty/mission-step-args-or-expr-01M91XBS",
+  "created_at": "2026-12-05T01:33:41.525834+00:00",
+  "flattened": false,
+  "friendly_name": "Step arguments accept a value or an Expr",
+  "mission_id": "01M91XBSQ4W74B2DGF7HK6DC08",
+  "mission_number": null,
+  "mission_slug": "step-args-or-expr-01M91XBS",
+  "mission_type": "software-dev",
+  "purpose_context": "The generated step docs already promise that every step argument can be replaced by an Expr, but OrExpr exists only in hf-core and no step signature uses it. This mission makes the promise true for driver steps, tracked by bead hf-coy.4.",
+  "purpose_tldr": "Step method arguments can be given either as a plain value or as an Expr that is resolved at run time.",
+  "slug": "step-args-or-expr-01M91XBS",
+  "target_branch": "feat/step-args-or-expr",
+  "topology": "coord"
+}
