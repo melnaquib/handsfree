@@ -76,12 +76,12 @@ Built (`hf-core`):
   - `scheme` says who reads `body`. Only the schemes that exist today are listed: `xa11y_stable_id` and `xa11y_selector` look an element up (the first by an element's `stable_id`, see xa11y, the second by a selector); `cel` computes a value.
   - `kind` is a free `String` saying what comes out. Documented values: `element`, `window`, `string`, `bool`, `json`. Nothing checks the value.
 - `RunContext` is `{driver_id, plan_id, run_id, step_id, args_overrides}`. `args_overrides` is optional: a map of argument name to `Expr`. It says that the plan replaces that argument with the result of the `Expr`. Contract: `kitty-specs/step-args-or-expr-01M91XBS/contracts/run-context.schema.md`.
-- Step inputs are plain JSON types: no `Expr`, `OrExpr` or marker inside them. An argument is replaced only through `run_cxt.args_overrides`, not by giving an `Expr` in its place in the step call.
 
 Design (WP03 and WP04 of the mission `step-args-or-expr`, landing in other lanes):
 
 - `Target` is an xa11y selector string, not an `Element` or an `Expr`. A step that works on a node takes it as that string.
 - The hand-written inputs lose their own `run_cxt` field; `step_input` adds it.
+- Step inputs are plain JSON types: no `Expr`, `OrExpr` or marker inside them. An argument is replaced only through `run_cxt.args_overrides`, not by giving an `Expr` in its place in the step call.
 
 Not built: nothing reads `args_overrides`. A step ignores it, and a call that carries overrides runs with the arguments it was given. The middleware that checks the keys and evaluates the `Expr`s is bead hf-coy.5; until it exists the docs of every step say that overrides are ignored.
 
