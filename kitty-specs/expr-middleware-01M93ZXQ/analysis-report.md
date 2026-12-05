@@ -4,103 +4,88 @@ artifact_type: spec-kitty.analysis-report
 command: /spec-kitty.analyze
 mission_slug: expr-middleware-01M93ZXQ
 mission_id: 01M93ZXQAH8YQ5NAHCCTKD6BZT
-generated_at: '2026-12-05T21:06:05.371121+00:00'
+generated_at: '2026-12-05T22:26:03.706787+00:00'
 analyzer_agent: claude
 input_artifacts:
   spec.md:
     path: kitty-specs/expr-middleware-01M93ZXQ/spec.md
-    sha256: 13a5c85d553e87c8a82da21e6ea6fc4e3543d140f805e2d98ca6c20a7e640917
+    sha256: d7a60970140dbca469526b33913dc066f35c7a82f7a7011f43888ddc473247ff
   plan.md:
     path: kitty-specs/expr-middleware-01M93ZXQ/plan.md
-    sha256: 3ae076cd16676174684b2f5e7f29a4e5d0e76f26a01932341dd6660464dac96a
+    sha256: c9001edfd7705d2882bb4f7fc31e326811d901f2a834ce1512938bb9f43d7aab
   tasks.md:
     path: kitty-specs/expr-middleware-01M93ZXQ/tasks.md
-    sha256: ab2d5dcdd4f4ca0ec2a3f061b2042fe86985aa931ff8cd382e90d274d3f617cb
+    sha256: 53da8fbd9d9102433e3fa5b7c2ddf244a5e1895dba078a073c6359c96bce7289
   charter:
     path: .kittify/charter/charter.yaml
     sha256: 6a0aed7361738625bc64f10d926dc48cd58b689a74ca20ed559e313788bfaaca
 verdict: ready
 issue_counts:
-  low: 4
-  high: 0
-  medium: 2
+  low: 3
   critical: 0
+  medium: 1
+  high: 0
   info: 0
 findings:
 - id: A1
   severity: medium
   category: underspecification
-  summary: The xa11y server test (WP04 T019) depends on the prerequisite mission and the unresolved xa11y root.
+  summary: Key validation (FR-002, WP02) depends on a deferred owner decision; eval_overrides gets no tool name, so the argument names cannot reach it today.
 - id: A2
-  severity: medium
-  category: underspecification
-  summary: How to list the tool names of a built pmcp Server to fill ArgNames is not verified.
+  severity: low
+  category: coverage
+  summary: WP01 server tests pay the 5 s step_turn stub per coordinated call; keep them few.
 - id: A3
   severity: low
-  category: coverage
-  summary: Null override for an optional argument had no test; folded into WP02 T006.
+  category: inconsistency
+  summary: Earlier ledger decisions (placement, order, argument names, evaluator registry) are superseded by the built-design decision; the ledger keeps them as history.
 - id: A4
   severity: low
-  category: inconsistency
-  summary: The middleware accepts kinds window and desktop but the xa11y evaluators reject them; intended, tied to the deferred decision.
-- id: A5
-  severity: low
   category: coverage
-  summary: Workspace-wide regression run only per crate; folded into WP05 T023.
-- id: A6
-  severity: low
-  category: process
-  summary: hf-driver lib.rs is edited by WP01, WP02 and WP03; one-line edits allowed.
+  summary: Built work is numbered B-001 to B-005 so finalize-tasks maps every FR to a work package; the code has tests, not tasks.
 ---
 
 ## Specification Analysis Report
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| A1 | Underspecification | MEDIUM | spec.md US3 scenario 5; WP04 T019 | The server test of an xa11y override depends on the prerequisite mission (Target is a string) and on which xa11y root the step uses, both unfinished | Keep T016 to T018 independent of that; for T019 fall back to asserting the selector in the step's error text if the mock tree cannot be used; do not start WP04 before hf-coy.4 is merged |
-| A2 | Underspecification | MEDIUM | research.md R4; WP03 T013 | How to list the tool names of a built pmcp `Server` to fill `ArgNames` is not verified (`Server::get_tool(name)` exists, a list is not confirmed) | T013 checks this first; fallback is `ErasedDriver` returning the tool infos it registers; a test must show a call with overrides is rejected while the cell is empty |
-| A3 | Coverage | LOW | spec.md edge case "null for an optional argument" | No explicit task test | Add one case to WP02 T006: an override returning JSON null sets the argument to null |
-| A4 | Inconsistency | LOW | spec.md FR-007 vs FR-010/011 | The middleware accepts kinds `window` and `desktop` (strings) but the xa11y evaluators reject them | Intended and documented in Assumptions; the deferred decision closes it |
-| A5 | Coverage | LOW | NFR-001 | The whole-workspace regression run is only in WP03 T015 and WP04 T020 per crates | WP05 runs `cargo test --workspace` and clippy as its last step |
-| A6 | Process | LOW | tasks/WP01 to WP03 | `lib.rs` of `hf-driver` is touched by WP01 (owned) and one-line edits of WP02 and WP03 | Allowed by the prompt rule (one line, note in Activity Log); lanes run in sequence, so no merge conflict is expected |
+| A1 | Underspecification | MEDIUM | spec.md FR-002; WP02; research.md R4 | Who validates override keys, and how argument names reach `eval_overrides`, is a deferred decision | Owner chooses option A (shared helper) or B (driver `eval_expr` hook); WP02 stays blocked until then, WP01 and WP03 do not depend on it |
+| A2 | Coverage | LOW | WP01 T005 | Each coordinated call waits 5 s in `step_turn` | Prefer unit tests; one or two server tests |
+| A3 | Inconsistency | LOW | decisions/ | Earlier decisions on placement, order, names and the registry are superseded | The built-design decision records the supersession; nothing to change |
+| A4 | Coverage | LOW | spec.md B-001..B-005 | Done work has no tasks | Evidence is in commits dce0dde, 75bedfd, 2db006c and their tests |
 
 **Coverage Summary Table:**
 
 | Requirement Key | Has Task? | Task IDs | Notes |
 |-----------------|-----------|----------|-------|
-| FR-001 evaluator trait | yes | T001, T002 | |
-| FR-002 registry | yes | T001, T003, T004 | |
-| FR-003 override middleware | yes | T006, T009 | |
-| FR-004 runs after coordination | yes | T011, T012, T014 | |
-| FR-005 key validation | yes | T007, T008, T009 | |
-| FR-006 fail closed, all or none | yes | T007, T009 | |
-| FR-007 kind check | yes | T007, T009 | |
-| FR-008 clear errors | yes | T007, T012 | |
-| FR-009 empty means none | yes | T006 | |
-| FR-010 xa11y_selector | yes | T016, T017 | |
-| FR-011 xa11y_stable_id | yes | T016, T017 | |
-| FR-012 installed by the a11y driver | yes | T014, T018, T019 | |
-| FR-013 docs | yes | T021, T022, T023 | |
-| NFR-001 no regression | yes | T015, T020, A5 | |
-| NFR-002 tested through a server | yes | T012 | |
-| NFR-003 platform neutral core | yes | WP01 placement | no xa11y in `hf-driver` |
+| B-001..B-005 first slice | built | | commits dce0dde, 75bedfd, 2db006c |
+| FR-001 override evaluation | yes | T001, T002, T003, T004, T005 | |
+| FR-002 key validation | yes | T006 to T009 | blocked on decision |
+| FR-003 value check by kind | yes | T001, T002, T003 | |
+| FR-004 clear errors, fail closed | yes | T002, T003, T005 | |
+| FR-005 xa11y_selector | yes | T010, T011, T012 | |
+| FR-006 xa11y_stable_id | yes | T010, T011, T012 | |
+| FR-007 docs | yes | T014, T015 | |
+| NFR-001 no regression | yes | T013, T016 | |
+| NFR-002 tested through a server | yes | T005, T009 | |
+| NFR-003 platform neutral core | yes | WP01 and WP03 touch only hf-driver-a11y | WP02 option A adds a helper without xa11y |
 | NFR-004 no panics | yes | project rules in every WP | |
 
-**Charter Alignment Issues:** none. Test-first (034), single sources of truth (024, 032), living documentation (037) and targeted staging are in the WP prompts.
+**Charter Alignment Issues:** none.
 
 **Unmapped Tasks:** none.
 
-**Open decisions:** two deferred (window and desktop selectors; cel variables), both marked in spec.md and neither blocks WP01 to WP03 or the `element` kind.
+**Open decisions:** three deferred (key validation owner; window and desktop selectors; cel variables), each marked in spec.md.
 
 **Metrics:**
 
-- Total Requirements: 13 FR, 4 NFR, 6 C
-- Total Tasks: 23 in 5 work packages
+- Total Requirements: 7 FR (+5 built), 4 NFR, 6 C
+- Total Tasks: 16 in 4 work packages
 - Coverage %: 100% of FR and NFR
-- Ambiguity Count: 2
+- Ambiguity Count: 1
 - Duplication Count: 0
 - Critical Issues Count: 0
 
 ## Next Actions
 
-No critical or high findings; the verdict is ready. Implementation may start once mission step-args-or-expr is merged. Fold A3 into WP02 T006 and A5 into WP05 while implementing.
+No critical or high findings; the verdict is ready. WP01 and WP03 can start. WP02 waits for the owner's choice on the key validation decision.
