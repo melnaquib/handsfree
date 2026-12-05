@@ -48,10 +48,10 @@
       "criterion_id": "FR-005",
       "description": "Verify FR-005 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "hf-driver-a11y tests/run_cxt.rs: a11y_tree with args_overrides gives the same result as without; WP04 approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-05T21:11:12.302960+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
