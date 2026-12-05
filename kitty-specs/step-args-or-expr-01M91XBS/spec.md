@@ -15,7 +15,7 @@
 
 ## Design Decision (recorded)
 
-The owner chose an override map over wrapping every argument. A step's input keeps plain argument types. The run context carries a map from argument name to `Expr`. A middleware, built in a later mission, evaluates the map and replaces the arguments before the input is read. Until then, a step that receives a non-empty map says so and does not run. There is no marker and no second Expr type.
+The owner chose an override map over wrapping every argument. A step's input keeps plain argument types. The run context carries a map from argument name to `Expr`. A middleware, built in a later mission, evaluates the map and replaces the arguments before the input is read. Until then, a step ignores the map and runs with the arguments as sent. There is no marker and no second Expr type.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -30,7 +30,7 @@ A plan author or MCP caller calls a driver step with a run context that includes
 **Acceptance Scenarios**:
 
 1. **Given** a step with a `depth` argument, **When** the caller sends `depth` as `3` and no overrides, **Then** the step runs with `depth` equal to 3.
-2. **Given** the same step, **When** the caller sends `run_cxt` with `args_overrides` holding an Expr for `depth`, **Then** the step returns an `Unsupported` error that says overrides are resolved by a middleware that does not exist yet, and the step body does not run.
+2. **Given** the same step, **When** the caller sends `run_cxt` with `args_overrides` holding an Expr for `depth`, **Then** the step ignores the override and runs with `depth` as sent in the call, because the middleware that evaluates overrides does not exist yet.
 3. **Given** any step, **When** its tool schema is read, **Then** `run_cxt` is the last property and its `args_overrides` entry is described as "argument name to Expr; replaces that argument".
 
 ---
@@ -62,7 +62,7 @@ The element argument of a step (`Target`) is a plain string, like every other ar
 **Acceptance Scenarios**:
 
 1. **Given** a step that acts on an element, **When** the caller sends the target as a string, **Then** the step accepts it.
-2. **Given** the same step, **When** the caller sends an override for the target, **Then** the step returns `Unsupported` without running the body.
+2. **Given** the same step, **When** the caller sends an override for the target, **Then** the step ignores the override and runs with the target as sent.
 
 ---
 
@@ -71,7 +71,7 @@ The element argument of a step (`Target`) is a plain string, like every other ar
 - `args_overrides` is present but empty: treated as absent; the step runs.
 - An override has an Expr with a missing member (`scheme`, `kind` or `body`): the call is rejected as an invalid argument, not as `Unsupported`.
 - An override key that is not an argument of the step, or is `run_cxt`: the call is rejected as an invalid argument.
-- Several overrides in one call: the step returns `Unsupported` once.
+- Several overrides in one call: all are ignored until the middleware exists.
 - A step input with no arguments except `run_cxt`: it still gets `run_cxt` last.
 - A caller sends an Expr as a direct argument value, not through the map: rejected as an invalid argument. Only the map carries Exprs.
 
@@ -85,7 +85,8 @@ The element argument of a step (`Target`) is a plain string, like every other ar
 | FR-002 | run_cxt added automatically | As a step author, I want `run_cxt: Option<RunContext>` added as the last field of every tagged input so that I do not write it by hand. | High | Open |
 | FR-003 | Override map in the run context | As a plan runner, I want `RunContext` to carry an optional `args_overrides` map from argument name to `Expr` so that any argument can be replaced. | High | Open |
 | FR-004 | Schema shows overrides | As an MCP client, I want the tool schema to describe `run_cxt.args_overrides` as "argument name to Expr; replaces that argument", with `run_cxt` last. | High | Open |
-| FR-005 | Non-empty overrides are refused for now | As a caller, I want a step that receives a non-empty `args_overrides` to return `Unsupported` before its body runs, so an override is never silently ignored. | High | Open |
+| FR-005 | Overrides are ignored for now | As a plan runner, I want a step that receives `args_overrides` to ignore it until the middleware exists, so steps keep working with plain arguments. | High | Open |
+| FR-010 | More Expr kinds | As a plan author, I want the `kind` of an `Expr` to include `bool` and `json` besides `element`, `window` and `string`, so any argument type can be replaced. | High | Open |
 | FR-006 | Override validation | As a caller, I want an override with a missing Expr member, an unknown key or the key `run_cxt` rejected as an invalid argument. | Medium | Open |
 | FR-007 | Target is a string | As a caller, I want an element target to be a plain string, replaceable like any other argument. | Medium | Open |
 | FR-008 | Existing steps converted | As a maintainer, I want all existing a11y step inputs and their tests moved to the new tags with no hand-written `run_cxt`. | High | Open |
@@ -111,17 +112,16 @@ The element argument of a step (`Target`) is a plain string, like every other ar
 ### Key Entities
 
 - **Step input**: the struct of a step's arguments, plus `run_cxt` last.
-- **Expr**: `{scheme, kind, body}`, all three given.
+- **Expr**: `{scheme, kind, body}`, all three given. `kind` is one of `element`, `window`, `string`, `bool`, `json`.
 - **RunContext**: where in a plan the step runs, plus the optional argument overrides.
 - **Argument override**: argument name to `Expr`.
 - **Target**: the string that names the element a step acts on.
 
 ## Assumptions
 
-- Refusing a non-empty override map with `Unsupported` is the safe behaviour until the middleware exists, because ignoring it would run the step with a value the plan did not intend.
+- Ignoring the override map until the middleware exists is the owner's choice. The step runs with the arguments as sent, so a caller must not rely on an override yet.
 - A target string names an element the way a stable id or a selector does. The exact grammar is a planning decision.
-- `Unsupported` is the existing step error for a feature that is not built yet.
-- The `kind` values today are `element`, `window` and `string`. A computed argument such as a count needs more kinds (for example `integer`); adding them belongs to the mission that builds the evaluator.
+- The kinds `bool` and `json` are added here; `json` covers numbers, arrays and objects, such as a count or a list. The evaluator that produces them is a later mission.
 
 ## Success Criteria *(mandatory)*
 
@@ -129,5 +129,5 @@ The element argument of a step (`Target`) is a plain string, like every other ar
 
 - **SC-001**: 100% of existing step inputs have no hand-written `run_cxt`.
 - **SC-002**: 100% of step tool schemas show `run_cxt.args_overrides` and list `run_cxt` last.
-- **SC-003**: A call with a non-empty `args_overrides` returns `Unsupported` and runs no step body, in 100% of the steps tested.
+- **SC-003**: A call with `args_overrides` runs the step with the arguments as sent, in 100% of the steps tested.
 - **SC-004**: Zero `OrExpr` or `PlanExpr` mentions in step inputs and step bodies.
