@@ -86,9 +86,9 @@ An owner wants to be sure the clipboard steps cannot run without approval, and t
 - Text over the size limit (NFR-003): the step is rejected as an invalid argument before the clipboard is touched.
 - The previous contents are not text (an image or files): they are not restored in this mission; the step reports `restored: false` (see Assumptions).
 - The previous contents cannot be read: the step proceeds, does not restore, and reports `restored: false`.
-- Restore itself fails: the step still returns success for the paste, with `restored: false`, and the failure is logged.
+- Restore itself fails: the step still returns success for the paste, with `restored: false`.
 - No element has focus: the chord goes nowhere useful; the step returns `dispatched: true` only for the chord, and does not claim the text arrived (the step cannot see it).
-- Terminals: the plain paste chord may not paste there (see the deferred question on the chord).
+- Terminals: the plain paste chord may not paste there (the caller passes `chord`, FR-015).
 - Two clipboard steps run at the same time: they are serialised, so one step's restore never undoes another's write.
 - The caller cancels or the timeout fires mid-step: the previous contents are still restored.
 - Clipboard managers that keep a history will record the pasted text; this is documented, not prevented.
@@ -103,7 +103,7 @@ An owner wants to be sure the clipboard steps cannot run without approval, and t
 | FR-002 | clipboard_paste step | As a caller, I want a step `clipboard_paste` that takes `text`, puts it on the clipboard, sends the paste chord to the focused element and restores the previous contents so that I can enter long text fast. | High | Open |
 | FR-003 | Act steps | As an owner, I want both steps tagged `step_act`, never `step_read`, so that they go through the approval flow. | High | Open |
 | FR-004 | Input and output structs | As a driver author, I want `ClipboardCopyStepInput`, `ClipboardCopyStepOutput`, `ClipboardPasteStepInput` and `ClipboardPasteStepOutput` tagged `step_act_input` and `step_act_output`, with no hand-written `OrExpr` and no hand-written `run_cxt` beyond the pattern the other a11y steps use at the time. | High | Open |
-| FR-005 | Paste output | As a caller, I want `clipboard_paste` to return `dispatched` (the chord was sent) and `restored` (the previous text is back, or there was none to restore) so that I know what happened. | Medium | Open |
+| FR-005 | Paste output | As a caller, I want `clipboard_paste` to return `dispatched` (the chord was sent) and `restored` (true only when the previous text was written back; false when there was none, it was not text, or the clipboard was changed by someone else) so that I know what happened. | Medium | Open |
 | FR-006 | Restore only if unchanged | As a user, I want the restore to happen only if the clipboard still holds the text the step put there, so that a newer copy is never lost. | High | Open |
 | FR-007 | Restore on failure | As a user, I want the previous contents restored when the chord fails or the step is cancelled or times out. | High | Open |
 | FR-008 | Restore delay | As a caller, I want the step to wait before restoring so that the target app has read the clipboard; the wait grows with the text length and has a minimum and a maximum. | Medium | Open |
@@ -112,6 +112,7 @@ An owner wants to be sure the clipboard steps cannot run without approval, and t
 | FR-011 | Plan hints | As a plan runner, I want `clipboard_paste` marked `changes_ui`, `uses_input` and `needs_focus`, and `clipboard_copy` marked `changes_ui` false, `uses_input` false and `needs_focus` false, so that the runner schedules them correctly. | Medium | Open |
 | FR-012 | Sensitive text kept out of logs | As an owner, I want the clipboard text never written to logs or tool descriptions, only its length. | High | Open |
 | FR-013 | Platform limits documented | As a reader, I want `docs/drivers/a11y` and the step docs to list what works where (X11, Wayland with data-control, GNOME on Wayland, macOS, Windows) so that failures are expected. | Medium | Open |
+| FR-015 | Chord argument | As a caller, I want an optional `chord` string on `clipboard_paste` (default `ctrl+v`) so that terminals can use `ctrl+shift+v`. An unknown chord is an invalid argument and nothing is touched. | Medium | Open |
 | FR-014 | Docs updated | As a reader, I want the new steps added to the driver docs, `docs/tech-stack/README.md` (arboard row) and `docs/security/permissions.md` (a clipboard row, subject to the deferred question). | Medium | Open |
 
 ### Non-Functional Requirements
@@ -120,7 +121,7 @@ An owner wants to be sure the clipboard steps cannot run without approval, and t
 |----|-------|-------------|----------|----------|--------|
 | NFR-001 | Latency | `clipboard_copy` returns within 500 ms on a working backend; `clipboard_paste` returns within the restore delay plus 500 ms. | Performance | Medium | Open |
 | NFR-002 | Failure speed | A missing or refusing backend gives an error within 5 seconds in 100% of the tested cases. | Reliability | High | Open |
-| NFR-003 | Size limit | Text up to 1 MiB (provisional, see the deferred question) is accepted; larger text is rejected before the clipboard is touched in 100% of the tested cases. | Safety | Medium | Open |
+| NFR-003 | Size limit | Text up to 1 MiB is accepted; larger text is rejected before the clipboard is touched in 100% of the tested cases. | Safety | Medium | Open |
 | NFR-004 | No regression | All existing tests of `hf-core`, `hf-driver`, `hf-driver-macros` and `hf-driver-a11y` pass; the new steps add tests for every acceptance scenario that can run without a display. | Reliability | High | Open |
 | NFR-005 | Restore fidelity | In the tests, the previous text is restored byte for byte in 100% of the cases where the clipboard was unchanged by others. | Reliability | High | Open |
 | NFR-006 | Privacy | Zero occurrences of the clipboard text in log output and in the tool description, checked by a test. | Security | High | Open |
@@ -159,13 +160,13 @@ An owner wants to be sure the clipboard steps cannot run without approval, and t
 9. Wayland without data-control (GNOME) is documented as a limit and reported as an error; no workaround. (Decision: resolved.)
 10. On Linux the clipboard text is only kept while the owning process runs, so the driver process keeps the clipboard owner alive until the restore is done.
 11. `Unsupported` and `Failed` are the existing `StepError` kinds; no new error kind is added.
-12. The paste chord and permission row are open questions (see below); until they are answered, the plan may assume Ctrl+V sent through the key input of hf-vfj.4.
+12. Until the key step of hf-vfj.4 exists, the chord is sent through a small key-sender trait with a fake for tests (see FR-015 and C-007).
 
-## Open Questions for the Owner
+## Resolved Questions
 
-1. [NEEDS CLARIFICATION: paste chord] <!-- decision_id: 01M934S4H0C5T6AJE3B4HCJDHX --> How does `clipboard_paste` send the paste chord, and which one? It depends on the key step of hf-vfj.4, which is not built yet. Terminals need Ctrl+Shift+V. Options: Ctrl+V only; Ctrl+V with an optional `chord` argument; detect terminals from the focused window. (Decision `01M934S4H0C5T6AJE3B4HCJDHX`, deferred.)
-2. [NEEDS CLARIFICATION: permission row] <!-- decision_id: 01M934S663Z1DGX8G0WF93GEGH --> Do the clipboard steps get their own row in `docs/security/permissions.md` (default deny, confirm, log), and does the approval dialog show the text or only its length? The text may be a secret; the user needs to know what is pasted. (Decision `01M934S663Z1DGX8G0WF93GEGH`, deferred.)
-3. [NEEDS CLARIFICATION: size limit] <!-- decision_id: 01M934S7T1Z9H7EH4DFY3DZGWK --> What is the maximum text size? The spec assumes 1 MiB provisionally. (Decision `01M934S7T1Z9H7EH4DFY3DZGWK`, deferred.)
+1. Paste chord: `clipboard_paste` takes an optional `chord` string, default `ctrl+v`; terminals pass `ctrl+shift+v`. (Decision `01M934S4H0C5T6AJE3B4HCJDHX`, resolved with the owner's defaults.)
+2. Permission row: the clipboard steps get their own row in `docs/security/permissions.md`; the approval dialog shows only the text length, never the text. (Decision `01M934S663Z1DGX8G0WF93GEGH`, resolved.)
+3. Size limit: 1 MiB; larger text is an error. (Decision `01M934S7T1Z9H7EH4DFY3DZGWK`, resolved.)
 
 ## Follow-ups (not in this mission)
 

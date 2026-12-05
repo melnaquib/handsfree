@@ -4,9 +4,9 @@
 - **Origin flow:** `specify`
 - **Slot key:** `size_limit`
 - **Input key:** `size_limit`
-- **Status:** `deferred`
+- **Status:** `resolved`
 - **Created:** `2026-12-05T13:02:36.353084+00:00`
-- **Resolved:** `2026-12-05T13:03:03.694636+00:00`
+- **Resolved:** `2026-12-05T20:45:36.170392+00:00`
 - **Opened by:** `claude`
 - **Other answer:** `false`
 
@@ -20,13 +20,13 @@ _(none)_
 
 ## Final answer
 
-_(none)_
+1 MiB, error above it
 
 ## Rationale
 
-Needs the owner: the number is a product choice; spec uses a provisional 1 MiB.
+Owner defaults via coordinator.
 
 ## Change log
 
 - `2026-12-05T13:02:36.353084+00:00` — opened
-- `2026-12-05T13:03:03.694636+00:00` — deferred
+- `2026-12-05T20:45:36.170392+00:00` — resolved (final_answer="1 MiB, error above it")

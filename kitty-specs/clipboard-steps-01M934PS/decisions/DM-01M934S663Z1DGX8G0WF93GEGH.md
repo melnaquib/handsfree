@@ -4,9 +4,9 @@
 - **Origin flow:** `specify`
 - **Slot key:** `permission_row`
 - **Input key:** `permission_row`
-- **Status:** `deferred`
+- **Status:** `resolved`
 - **Created:** `2026-12-05T13:02:34.691274+00:00`
-- **Resolved:** `2026-12-05T13:03:02.003956+00:00`
+- **Resolved:** `2026-12-05T20:45:34.495965+00:00`
 - **Opened by:** `claude`
 - **Other answer:** `false`
 
@@ -20,13 +20,13 @@ _(none)_
 
 ## Final answer
 
-_(none)_
+own permissions row; approval dialog shows only the text length
 
 ## Rationale
 
-Needs the owner: permissions.md is a draft and the approval text is a security choice.
+Owner defaults via coordinator.
 
 ## Change log
 
 - `2026-12-05T13:02:34.691274+00:00` — opened
-- `2026-12-05T13:03:02.003956+00:00` — deferred
+- `2026-12-05T20:45:34.495965+00:00` — resolved (final_answer="own permissions row; approval dialog shows only the text length")
