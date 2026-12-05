@@ -1,0 +1,14 @@
+{
+  "created_at": "2026-12-05T20:56:54.918419+00:00",
+  "flattened": false,
+  "friendly_name": "Expr evaluator and args_overrides middleware",
+  "mission_id": "01M93ZXQAH8YQ5NAHCCTKD6BZT",
+  "mission_number": null,
+  "mission_slug": "expr-middleware-01M93ZXQ",
+  "mission_type": "software-dev",
+  "purpose_context": "Mission step-args-or-expr (hf-coy.4) added RunContext.args_overrides but steps ignore it. This mission, bead hf-coy.5, adds the evaluator registry, the middleware that applies the overrides, key validation, and the xa11y evaluators.",
+  "purpose_tldr": "A middleware evaluates a call's args_overrides with one evaluator per scheme and replaces the step arguments before the input is read.",
+  "slug": "expr-middleware-01M93ZXQ",
+  "target_branch": "feat/expr-middleware",
+  "topology": "single_branch"
+}
