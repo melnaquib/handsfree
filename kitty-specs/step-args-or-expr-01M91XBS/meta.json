@@ -1,4 +1,16 @@
 {
+  "acceptance_history": [
+    {
+      "acceptance_mode": "local",
+      "accepted_at": "2026-12-05T21:11:29.363381+00:00",
+      "accepted_by": "melnaquib",
+      "accepted_from_commit": "9a27a85e03d5853972cbbfb2936211d09746169b"
+    }
+  ],
+  "acceptance_mode": "local",
+  "accepted_at": "2026-12-05T21:11:29.363381+00:00",
+  "accepted_by": "melnaquib",
+  "accepted_from_commit": "9a27a85e03d5853972cbbfb2936211d09746169b",
   "coordination_branch": "kitty/mission-step-args-or-expr-01M91XBS",
   "created_at": "2026-12-05T01:33:41.525834+00:00",
   "flattened": false,
