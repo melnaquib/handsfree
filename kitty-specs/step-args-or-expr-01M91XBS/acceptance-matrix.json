@@ -18,10 +18,10 @@
       "criterion_id": "FR-002",
       "description": "Verify FR-002 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "step_input appends run_cxt last (step_input_tests.rs token tests, tests/step_input.rs schema); WP02 approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-05T21:11:03.591640+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
