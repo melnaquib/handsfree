@@ -3,6 +3,7 @@
 //! registered with `hf_driver` yet. Nothing here decides whether a step
 //! may run: that belongs to whatever calls it inside a plan.
 
+mod clipboard;
 mod driver;
 mod info;
 mod steps;
@@ -10,6 +11,10 @@ mod steps_act;
 mod steps_read;
 mod target;
 
+pub use clipboard::{
+    restore_delay, ArboardClipboard, Chord, ClipError, Clipboard, ClipboardPort, KeySender, NoKeys,
+    PasteOutcome, DEFAULT_CHORD, MAX_TEXT_BYTES,
+};
 pub use driver::A11yDriver;
 pub use info::{Bounds, NodeInfo, WindowInfo, REDACTED};
 pub use steps_act::*;

@@ -53,5 +53,5 @@ client tools/call a11y_tree {root, depth, run_cxt?}
 - Tool-name collisions across drivers on one server are not checked.
 - `call_llm`, `call_jev`, `user_confirm`, `user_notify` are `Unsupported` stubs.
 - Parsing a `# Arguments` doc section into field descriptions.
-- No approval layer on act steps such as `a11y_launch_program` and `a11y_open_target`.
+- No approval layer on act steps such as `a11y_launch_program`, `a11y_open_target`, `a11y_clipboard_copy` and `a11y_clipboard_paste` (permissions: [clipboard row](../security/permissions.md)).
 - stdio authentication (the owner's call, later).

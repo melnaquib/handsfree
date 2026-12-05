@@ -175,3 +175,38 @@ pub struct UserNotifyStepInput {
 pub struct UserNotifyStepOutput {
     pub acknowledged: bool,
 }
+
+/// Input of `clipboard_copy`.
+#[step_act_input]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct ClipboardCopyStepInput {
+    /// The text to put on the clipboard, at most 1 MiB. It is never logged.
+    pub text: String,
+}
+
+/// Output of `clipboard_copy`: the clipboard was set.
+#[step_act_output]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct ClipboardCopyStepOutput {
+    pub dispatched: bool,
+}
+
+/// Input of `clipboard_paste`.
+#[step_act_input]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct ClipboardPasteStepInput {
+    /// The text to paste, at most 1 MiB. It is never logged.
+    pub text: String,
+    /// The paste chord, such as `ctrl+v` (the default) or `ctrl+shift+v` for terminals.
+    pub chord: Option<String>,
+}
+
+/// Output of `clipboard_paste`.
+#[step_act_output]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct ClipboardPasteStepOutput {
+    /// The paste chord was sent. Whether the app took the text is not known.
+    pub dispatched: bool,
+    /// The previous clipboard text was written back.
+    pub restored: bool,
+}
