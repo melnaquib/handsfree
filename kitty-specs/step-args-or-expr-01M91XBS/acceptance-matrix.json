@@ -8,10 +8,10 @@
       "criterion_id": "FR-001",
       "description": "Verify FR-001 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "hf-driver-macros/src/step_input.rs; step_read_input and step_act_input call step_io_input (step_io.rs); tests/step_input.rs; WP02 approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-05T21:11:00.785042+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
