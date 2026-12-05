@@ -11,5 +11,7 @@
   "purpose_tldr": "Step method arguments can be given either as a plain value or as an Expr that is resolved at run time.",
   "slug": "step-args-or-expr-01M91XBS",
   "target_branch": "feat/step-args-or-expr",
-  "topology": "coord"
+  "topology": "coord",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-05T20:47:39.922323+00:00"
 }
