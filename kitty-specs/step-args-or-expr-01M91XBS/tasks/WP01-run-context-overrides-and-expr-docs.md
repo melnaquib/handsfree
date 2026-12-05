@@ -6,6 +6,7 @@ requirement_refs:
 - FR-003
 - FR-006
 - FR-009
+- FR-010
 planning_base_branch: feat/step-args-or-expr
 merge_target_branch: feat/step-args-or-expr
 branch_strategy: Planning artifacts for this mission were generated on feat/step-args-or-expr. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/step-args-or-expr unless the human explicitly redirects the landing branch.
