@@ -122,7 +122,8 @@
       "last_transition_at": "2026-12-05T21:10:13.514105+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Ready for review"
+        "Ready for review",
+        "Review passed: 15 inputs migrated, run_cxt last in all schemas (typed [&str;15]), override ignored test via real server, workspace tests pass; clippy failure in hf-server-common is pre-existing"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
