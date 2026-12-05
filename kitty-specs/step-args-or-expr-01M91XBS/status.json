@@ -147,7 +147,8 @@
       "model": "__resolved_model_absent__",
       "notes": [
         "Ready for review",
-        "Ready for review"
+        "Ready for review",
+        "Review passed (cycle 2): step docs explain overrides, scheme and kind; design statements kept out of the Built list"
       ],
       "provider": "__resolved_provider_absent__",
       "review": null,
