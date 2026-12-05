@@ -128,7 +128,7 @@
     },
     "WP05": {
       "actor": "user",
-      "agent": "claude",
+      "agent": null,
       "agent_profile": "reviewer-renata",
       "agent_profile_version": "1.0",
       "force_count": 1,
@@ -140,6 +140,7 @@
         "Ready for review"
       ],
       "provider": "__resolved_provider_absent__",
+      "review": null,
       "review_result": {
         "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/step-args-or-expr-01M91XBS/tasks/WP05-docs-for-overrides-and-expressions/review-cycle-1.md",
         "reference": "review-cycle://step-args-or-expr-01M91XBS/WP05-docs-for-overrides-and-expressions/review-cycle-1.md",
@@ -147,12 +148,12 @@
         "verdict": "changes_requested"
       },
       "role": "reviewer",
-      "shell_pid": 3136695,
-      "shell_pid_created_at": "1796504726.27",
+      "shell_pid": null,
+      "shell_pid_created_at": null,
       "subtasks": {
-        "T018": "done",
-        "T019": "done",
-        "T020": "done"
+        "T018": "planned",
+        "T019": "planned",
+        "T020": "planned"
       }
     }
   }
