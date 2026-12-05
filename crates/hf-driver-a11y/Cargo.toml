@@ -16,6 +16,8 @@ pmcp = { workspace = true, features = ["macros"] }
 schemars = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+# For the timer of `step_turn`; already a workspace dependency (hf-driver uses it).
+tokio = { workspace = true, features = ["time"] }
 # Cross-platform accessibility library (exact pin, tech stack). Selectors, matching and tree capture
 # are xa11y's; this crate is a thin layer over its Element.
 xa11y = { version = "=0.16.1", default-features = false }

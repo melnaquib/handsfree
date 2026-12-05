@@ -2,11 +2,18 @@
 
 use std::fmt;
 use std::sync::{Arc, OnceLock, RwLock, Weak};
+use std::time::Duration;
 
-use hf_driver::{CoordMiddleware, Driver, DriverRunContext, StepError, StepSet, StepTurn};
+use hf_driver::{
+    CoordMiddleware, Driver, DriverRunContext, EvalOverrides, ReportProgress, StepError, StepSet,
+    StepTurn,
+};
 use xa11y::Provider;
 
 const DESCRIPTION: &str = "Accessibility driver (xa11y)";
+
+/// How long `step_turn` takes, for now.
+const STEP_TURN_DELAY: Duration = Duration::from_secs(5);
 
 /// The accessibility driver. A step acts on the target it is given; the driver itself holds only
 /// its [`CoordMiddleware`]. A clone is the same driver: they share their state.
@@ -66,7 +73,41 @@ impl Driver for A11yDriver {
                 }
             })
         });
-        self.set_coord_middleware(Arc::new(CoordMiddleware::new(turn)));
+        let eval_inner: Weak<Inner> = Arc::downgrade(&self.inner);
+        let eval: EvalOverrides = Arc::new(move |args, run_cxt| {
+            let inner = eval_inner.clone();
+            Box::pin(async move {
+                match inner.upgrade() {
+                    Some(inner) => A11yDriver { inner }.eval_overrides(args, run_cxt).await,
+                    None => Ok(args),
+                }
+            })
+        });
+        let progress_inner: Weak<Inner> = Arc::downgrade(&self.inner);
+        let progress: ReportProgress = Arc::new(move |progress, msg| {
+            if let Some(inner) = progress_inner.upgrade() {
+                A11yDriver { inner }.report_progress(progress, msg);
+            }
+        });
+        self.set_coord_middleware(Arc::new(
+            CoordMiddleware::new(turn)
+                .with_eval_overrides(eval)
+                .with_report_progress(progress),
+        ));
+    }
+
+    fn id(&self) -> &str {
+        "xa11y"
+    }
+
+    fn descr(&self) -> &str {
+        ""
+    }
+
+    /// Returns after [`STEP_TURN_DELAY`], whatever the run context.
+    async fn step_turn(&self, run_cxt: Option<serde_json::Value>) {
+        let _ = run_cxt;
+        tokio::time::sleep(STEP_TURN_DELAY).await;
     }
 
     fn coord_middleware(&self) -> Option<Arc<CoordMiddleware>> {

@@ -21,7 +21,7 @@ use std::sync::Arc;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 
-pub use coord_middleware::{CoordMiddleware, StepTurn};
+pub use coord_middleware::{CoordMiddleware, EvalOverrides, ReportProgress, StepTurn};
 pub use error::{BuildError, StepError, StepResult};
 pub use hf_driver_macros::{
     driver, step_act, step_act_input, step_act_output, step_read, step_read_input, step_read_output,
@@ -77,6 +77,37 @@ pub trait Driver {
     /// Sets the middleware that changes the params of this driver's tool requests. A driver
     /// holds it as a member; the default drops it.
     fn set_coord_middleware(&self, _middleware: Arc<CoordMiddleware>) {}
+
+    /// The driver's id, `"xa11y"` for the accessibility driver. Empty for now.
+    fn id(&self) -> &str {
+        ""
+    }
+
+    /// A description of the driver. Empty for now.
+    fn descr(&self) -> &str {
+        ""
+    }
+
+    /// Told by the [`CoordMiddleware`] where a request is: `progress` (none if unknown) and a
+    /// message. Empty for now.
+    fn report_progress(&self, progress: Option<i8>, msg: Option<String>) {
+        let _ = (progress, msg);
+    }
+
+    /// Awaited by the [`CoordMiddleware`] after `step_turn`, with the call's args and its `run_cxt`
+    /// as the JSON they came in. Returns the args the tool will run with: the default returns them
+    /// as they are. A driver that evaluates `run_cxt.args_overrides` does it here.
+    ///
+    /// # Errors
+    /// An error rejects the call before the step runs.
+    fn eval_overrides(
+        &self,
+        args: serde_json::Value,
+        run_cxt: Option<serde_json::Value>,
+    ) -> impl Future<Output = Result<serde_json::Value, StepError>> + Send {
+        let _ = run_cxt;
+        async { Ok(args) }
+    }
 
     /// Awaited by the [`CoordMiddleware`] before a step's tool runs, with the call's `run_cxt` as
     /// the JSON it came in (none if the call had none). Empty for now.
