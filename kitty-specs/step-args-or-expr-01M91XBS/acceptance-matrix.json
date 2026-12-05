@@ -1,0 +1,109 @@
+{
+  "mission_slug": "step-args-or-expr-01M91XBS",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Verify FR-001 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "hf-driver-macros/src/step_input.rs; step_read_input and step_act_input call step_io_input (step_io.rs); tests/step_input.rs; WP02 approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-05T21:11:00.785042+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Verify FR-002 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "step_input appends run_cxt last (step_input_tests.rs token tests, tests/step_input.rs schema); WP02 approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-05T21:11:03.591640+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Verify FR-003 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "RunContext.args_overrides Option<BTreeMap<String, Expr>> (hf-core run_context.rs, run_context_tests.rs); WP01 approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-05T21:11:06.470319+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Verify FR-004 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/run_cxt.rs: run_cxt has args_overrides in schema for the tools; hf-core schema test with description; WP01, WP04 approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-05T21:11:09.415240+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Verify FR-005 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "hf-driver-a11y tests/run_cxt.rs: a11y_tree with args_overrides gives the same result as without; WP04 approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-05T21:11:12.302960+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Verify FR-006 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "hf-core run_context_tests.rs: entry with missing or extra Expr member fails; tests/run_cxt.rs: Expr object as plain argument is an invalid argument; key validation is middleware work (hf-coy.5)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-05T21:11:15.196182+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "Verify FR-007 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "hf-driver-a11y tests/target.rs: Target is a string, schema string, Expr object rejected, selector resolved via xa11y mock tree; WP03 approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-05T21:11:17.994094+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "Verify FR-008 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "steps_read.rs and steps_act.rs have zero run_cxt declarations; tests/run_cxt.rs over all 15 tools; cargo test --workspace passes in lane-d; WP04 approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-05T21:11:20.675635+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-009",
+      "description": "Verify FR-009 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "step_doc.rs STEP_DOC wording tests; docs/drivers/step-macros.md; Expr docs in hf-core expr.rs; WP05 (2 cycles) and WP01 approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-05T21:11:23.486960+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-010",
+      "description": "Verify FR-010 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "hf-core expr_tests.rs: kind json and bool deserialize; Expr docs list kinds element, window, string, bool, json; WP01 approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-05T21:11:26.437076+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    }
+  ],
+  "negative_invariants": []
+}
