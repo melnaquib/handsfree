@@ -38,10 +38,10 @@
       "criterion_id": "FR-004",
       "description": "Verify FR-004 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "tests/run_cxt.rs: run_cxt has args_overrides in schema for the tools; hf-core schema test with description; WP01, WP04 approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-05T21:11:09.415240+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
