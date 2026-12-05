@@ -28,7 +28,7 @@ An input struct is its author's fields followed by one added field:
 
 ## Target (`hf-driver-a11y`)
 
-`Element(Box<Element>)` (in-process) or `Id(String)` (read from a JSON string). Its schema is a string.
+A plain string: an xa11y selector, such as a stable id selector. Its schema is a string. The step gives it to xa11y to find the element.
 
 ## State and transitions
 

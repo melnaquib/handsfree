@@ -95,11 +95,11 @@ No Charter Check violations.
 
 ### IC-03 — Migrate the a11y steps and `Target`
 
-- **Purpose**: remove the hand-written `run_cxt` from all 15 inputs; `Target` is a plain string on the wire (`Element` stays for in-process use).
+- **Purpose**: remove the hand-written `run_cxt` from all 15 inputs; `Target` is a plain string, an xa11y selector, that the step passes to xa11y (the `Element` and `Expr` variants go).
 - **Relevant requirements**: FR-007, FR-008, FR-005, NFR-001
 - **Affected surfaces**: `steps_read.rs`, `steps_act.rs`, `target.rs`, `hf-driver-a11y/tests/*`
 - **Sequencing/depends-on**: IC-02
-- **Risks**: tests build inputs with `run_cxt: None`; they keep compiling because the field is added, not removed.
+- **Risks**: tests build inputs with `run_cxt: None`; they keep compiling because the field is added, not removed. Tests that build a `Target` from a live element switch to selector strings over xa11y's mock tree; which root the step calls `locator` on is checked first.
 
 ### IC-04 — Docs and schema text
 

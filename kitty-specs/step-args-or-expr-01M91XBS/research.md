@@ -32,9 +32,10 @@
 
 ## R6 — What is `Target` on the wire?
 
-- **Decision**: a plain string. In code, `Target` is `Element(Box<Element>)` (in-process) or `Id(String)` (from the wire). `element()` returns `Unsupported` for `Id`: nothing resolves an id to an element yet.
-- **Rationale**: the owner wants the target to be a string, not an `Expr`. Resolution is the same gap the `Expr` variant has today.
-- **Alternatives considered**: `Target` as a newtype over `String` only (loses the in-process `Element` used by tests).
+- **Decision**: a plain string, an xa11y selector (a stable id is a selector). `Target` holds only the string; the `Element` and `Expr` variants go. The step passes the string to xa11y (`locator(selector)`), which finds the element.
+- **Rationale**: every step argument is JSON in both directions, so an element handle cannot be an argument, and the lookup is xa11y's job (owner decision). The a11y tests switch from live elements to selector strings over xa11y's mock tree (`test-support`).
+- **Alternatives considered**: keeping an in-process `Element` variant (not JSON); a separate lookup in the driver (xa11y already does it).
+- **To check in implementation**: which xa11y root the step calls `locator` on (application, window or desktop).
 
 ## R7 — Key validation
 

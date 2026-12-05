@@ -63,6 +63,7 @@ The element argument of a step (`Target`) is a plain string, like every other ar
 
 1. **Given** a step that acts on an element, **When** the caller sends the target as a string, **Then** the step accepts it.
 2. **Given** the same step, **When** the caller sends an override for the target, **Then** the step ignores the override and runs with the target as sent.
+3. **Given** a target string, **When** the step runs, **Then** the step finds the element by calling xa11y with that string; the step argument itself is only JSON, never an element handle.
 
 ---
 
@@ -119,7 +120,7 @@ The element argument of a step (`Target`) is a plain string, like every other ar
 ## Assumptions
 
 - Ignoring the override map until the middleware exists is the owner's choice. The step runs with the arguments as sent, so a caller must not rely on an override yet.
-- A target string names an element the way a stable id or a selector does. The exact grammar is a planning decision.
+- A target string is an xa11y selector (a stable id is one: `[stable_id=".."]`). The step passes it to xa11y, which finds the element; no lookup is built here. Every step argument is plain JSON, so an element handle can never be an argument.
 - The kinds `bool` and `json` are added here; `json` covers numbers, arrays and objects, such as a count or a list. The evaluator that produces them is a later mission.
 
 ## Success Criteria *(mandatory)*
