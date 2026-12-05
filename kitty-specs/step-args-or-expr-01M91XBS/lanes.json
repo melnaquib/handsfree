@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "mission_slug": "step-args-or-expr-01M91XBS",
+  "mission_id": "01M91XBSQ4W74B2DGF7HK6DC08",
+  "mission_branch": "kitty/mission-step-args-or-expr-01M91XBS",
+  "target_branch": "feat/step-args-or-expr",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "crates/hf-core/src/expr.rs",
+        "crates/hf-core/src/expr_tests.rs",
+        "crates/hf-core/src/lib.rs",
+        "crates/hf-core/src/run_context.rs",
+        "crates/hf-core/src/run_context_tests.rs"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP03"
+      ],
+      "write_scope": [
+        "crates/hf-driver-a11y/src/steps.rs",
+        "crates/hf-driver-a11y/src/target.rs",
+        "crates/hf-driver-a11y/tests/common_steps.rs",
+        "crates/hf-driver-a11y/tests/steps.rs",
+        "crates/hf-driver-a11y/tests/target.rs"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "crates/hf-driver-macros/src/lib.rs",
+        "crates/hf-driver-macros/src/step_input.rs",
+        "crates/hf-driver-macros/src/step_input_tests.rs",
+        "crates/hf-driver-macros/src/step_io.rs",
+        "crates/hf-driver-macros/tests/step_input.rs",
+        "crates/hf-driver-macros/tests/tag.rs"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "tests"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    },
+    {
+      "lane_id": "lane-d",
+      "wp_ids": [
+        "WP04"
+      ],
+      "write_scope": [
+        "crates/hf-driver-a11y/src/steps_act.rs",
+        "crates/hf-driver-a11y/src/steps_read.rs",
+        "crates/hf-driver-a11y/tests/middleware_via_server.rs",
+        "crates/hf-driver-a11y/tests/run_cxt.rs",
+        "crates/hf-driver-a11y/tests/tools.rs"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup",
+        "workspace"
+      ],
+      "depends_on_lanes": [
+        "lane-a",
+        "lane-b",
+        "lane-c"
+      ],
+      "parallel_group": 2
+    },
+    {
+      "lane_id": "lane-e",
+      "wp_ids": [
+        "WP05"
+      ],
+      "write_scope": [
+        "crates/hf-driver-macros/src/step_doc.rs",
+        "crates/hf-driver-macros/src/step_doc_tests.rs",
+        "docs/drivers/step-macros.md"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [
+        "lane-b"
+      ],
+      "parallel_group": 2
+    }
+  ],
+  "computed_at": "2026-12-05T20:46:50.361037+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "af895ec2b58c3ff05d6ba92d75593326ceaafd04"
+}
