@@ -14,9 +14,8 @@
   "accepted_by": "melnaquib",
   "accepted_from_commit": "9a27a85e03d5853972cbbfb2936211d09746169b",
   "baseline_merge_commit": "483e3eb37e8c977e1cca228b8c419808b63d1442",
-  "coordination_branch": "kitty/mission-step-args-or-expr-01M91XBS",
   "created_at": "2026-12-05T01:33:41.525834+00:00",
-  "flattened": false,
+  "flattened": true,
   "friendly_name": "Step arguments accept a value or an Expr",
   "mission_id": "01M91XBSQ4W74B2DGF7HK6DC08",
   "mission_number": null,
@@ -27,7 +26,6 @@
   "slug": "step-args-or-expr-01M91XBS",
   "status_phase": "1",
   "target_branch": "feat/step-args-or-expr",
-  "topology": "coord",
   "vcs": "git",
   "vcs_locked_at": "2026-12-05T20:47:39.922323+00:00"
 }
