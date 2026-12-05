@@ -16,3 +16,12 @@ fn a_member_left_out_or_an_unknown_one_is_an_error() {
     let extra = r#"{"scheme":"cel","kind":"string","body":"1","more":1}"#;
     assert!(serde_json::from_str::<Expr>(extra).is_err());
 }
+
+#[test]
+fn the_kinds_json_and_bool_deserialize() {
+    for kind in ["json", "bool"] {
+        let json = format!(r#"{{"scheme":"cel","kind":"{kind}","body":"true"}}"#);
+        let e: Expr = serde_json::from_str(&json).unwrap();
+        assert_eq!(e.kind, kind);
+    }
+}

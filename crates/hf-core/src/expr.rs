@@ -3,8 +3,13 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-/// What `body` is and who resolves it is told by `scheme` (`xa11y_stable_id`, `xa11y_selector`,
-/// `cel`...) and `kind` (`element`, `window`, `string`...).
+/// What `body` is and who resolves it is told by `scheme` and `kind`.
+///
+/// `scheme` says who reads `body`. Today: `xa11y_stable_id` and `xa11y_selector` look an element
+/// up; `cel` computes a value.
+///
+/// `kind` is a free `String` saying what comes out. Documented values: `element`, `window`,
+/// `string`, `bool`, `json`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Expr {

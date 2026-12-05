@@ -1,36 +1,43 @@
 {
-  "event_count": 13,
-  "last_event_id": "01M93ZRFBRW6SC1BDTDTWN7NCA",
-  "materialized_at": "2026-12-05T20:54:02.872659+00:00",
+  "event_count": 35,
+  "last_event_id": "01M940P38AG52AJ04BF6HFJR58",
+  "materialized_at": "2026-12-05T21:10:13.514105+00:00",
   "mission_number": "",
   "mission_slug": "step-args-or-expr-01M91XBS",
   "mission_type": "software-dev",
   "summary": {
-    "approved": 0,
+    "approved": 5,
     "blocked": 0,
     "canceled": 0,
     "claimed": 0,
     "done": 0,
     "for_review": 0,
     "in_progress": 0,
-    "in_review": 2,
-    "planned": 3
+    "in_review": 0,
+    "planned": 0
   },
   "work_packages": {
     "WP01": {
-      "actor": "claude",
+      "actor": "user",
       "agent": "claude",
-      "agent_profile": "reviewer-renata",
-      "agent_profile_version": "1.0",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 0,
-      "lane": "in_review",
-      "last_event_id": "01M93ZQE08FYC71KSA3VW3K314",
-      "last_transition_at": "2026-12-05T20:53:28.712651+00:00",
+      "lane": "approved",
+      "last_event_id": "01M93ZS7491YGYNPB3M4E18R94",
+      "last_transition_at": "2026-12-05T20:54:27.209872+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Ready for review"
+        "Ready for review",
+        "Review passed: args_overrides optional BTreeMap, tests for absent/empty/order/bad members/schema, Expr docs list existing schemes, hf-core tests+clippy+fmt clean, no new dependency"
       ],
       "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/step-args-or-expr-01M91XBS/tasks/WP01-run-context-overrides-and-expr-docs/review-cycle-1.md",
+        "reference": "review-cycle://step-args-or-expr-01M91XBS/WP01-run-context-overrides-and-expr-docs/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
       "role": "reviewer",
       "shell_pid": 3098454,
       "shell_pid_created_at": "1796504005.24",
@@ -42,26 +49,58 @@
       }
     },
     "WP02": {
-      "actor": "finalize-tasks",
-      "force_count": 0,
-      "lane": "planned",
-      "last_event_id": "01M93ZB4RDT90B92MCCZB635XS",
-      "last_transition_at": "2026-12-05T20:46:46.029856+00:00"
-    },
-    "WP03": {
-      "actor": "claude",
+      "actor": "user",
       "agent": "claude",
-      "agent_profile": "reviewer-renata",
-      "agent_profile_version": "1.0",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 0,
-      "lane": "in_review",
-      "last_event_id": "01M93ZRFBRW6SC1BDTDTWN7NCA",
-      "last_transition_at": "2026-12-05T20:54:02.872659+00:00",
+      "lane": "approved",
+      "last_event_id": "01M94035EPSD6F822A7Y4H9CYH",
+      "last_transition_at": "2026-12-05T20:59:53.174943+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Ready for review"
+        "Ready for review",
+        "Review passed: step_input appends run_cxt last, errors for dup/tuple/unit/enum, shared by both input tags, token and integration tests, clippy/fmt clean"
       ],
       "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/step-args-or-expr-01M91XBS/tasks/WP02-the-step_input-macro/review-cycle-1.md",
+        "reference": "review-cycle://step-args-or-expr-01M91XBS/WP02-the-step_input-macro/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 3110175,
+      "shell_pid_created_at": "1796504332.91",
+      "subtasks": {
+        "T005": "done",
+        "T006": "done",
+        "T007": "done",
+        "T008": "done",
+        "T009": "done"
+      }
+    },
+    "WP03": {
+      "actor": "user",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "approved",
+      "last_event_id": "01M93ZWSW567KZY8JRD37HHZQK",
+      "last_transition_at": "2026-12-05T20:56:24.709185+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review",
+        "Review passed: Target is an xa11y selector string resolved via system-root Locator; errors on none/several/malformed; mock-tree tests; driver.rs with_provider seam accepted as minimal (xa11y has no provider override)"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/step-args-or-expr-01M91XBS/tasks/WP03-target-is-an-xa11y-selector-string/review-cycle-1.md",
+        "reference": "review-cycle://step-args-or-expr-01M91XBS/WP03-target-is-an-xa11y-selector-string/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
       "role": "reviewer",
       "shell_pid": 3099260,
       "shell_pid_created_at": "1796504039.51",
@@ -73,18 +112,67 @@
       }
     },
     "WP04": {
-      "actor": "finalize-tasks",
+      "actor": "user",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 0,
-      "lane": "planned",
-      "last_event_id": "01M93ZB6VD9J5M2X6FAWCGCCAV",
-      "last_transition_at": "2026-12-05T20:46:48.173059+00:00"
+      "lane": "approved",
+      "last_event_id": "01M940P38AG52AJ04BF6HFJR58",
+      "last_transition_at": "2026-12-05T21:10:13.514105+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review",
+        "Review passed: 15 inputs migrated, run_cxt last in all schemas (typed [&str;15]), override ignored test via real server, workspace tests pass; clippy failure in hf-server-common is pre-existing"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/step-args-or-expr-01M91XBS/tasks/WP04-migrate-a11y-step-inputs-to-the-tags/review-cycle-1.md",
+        "reference": "review-cycle://step-args-or-expr-01M91XBS/WP04-migrate-a11y-step-inputs-to-the-tags/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 3145806,
+      "shell_pid_created_at": "1796504937.59",
+      "subtasks": {
+        "T014": "done",
+        "T015": "done",
+        "T016": "done",
+        "T017": "done"
+      }
     },
     "WP05": {
-      "actor": "finalize-tasks",
-      "force_count": 0,
-      "lane": "planned",
-      "last_event_id": "01M93ZB7Y7PZA6BVYSCVDTEZ9F",
-      "last_transition_at": "2026-12-05T20:46:49.287828+00:00"
+      "actor": "user",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 1,
+      "lane": "approved",
+      "last_event_id": "01M940KHF0S94JKK0YZQM3BQF3",
+      "last_transition_at": "2026-12-05T21:08:49.760751+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review",
+        "Ready for review",
+        "Review passed (cycle 2): step docs explain overrides, scheme and kind; design statements kept out of the Built list"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review": null,
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/handsfree/kitty-specs/step-args-or-expr-01M91XBS/tasks/WP05-docs-for-overrides-and-expressions/review-cycle-2.md",
+        "reference": "review-cycle://step-args-or-expr-01M91XBS/WP05-docs-for-overrides-and-expressions/review-cycle-2.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 3144904,
+      "shell_pid_created_at": "1796504894.46",
+      "subtasks": {
+        "T018": "done",
+        "T019": "done",
+        "T020": "done"
+      }
     }
   }
 }
