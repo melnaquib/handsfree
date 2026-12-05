@@ -78,10 +78,10 @@
       "criterion_id": "FR-008",
       "description": "Verify FR-008 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "steps_read.rs and steps_act.rs have zero run_cxt declarations; tests/run_cxt.rs over all 15 tools; cargo test --workspace passes in lane-d; WP04 approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-05T21:11:20.675635+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
