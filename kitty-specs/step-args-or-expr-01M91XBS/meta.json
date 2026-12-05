@@ -1,0 +1,31 @@
+{
+  "accept_commit": "e5024bb65a20ee6942aeac05f75be28493c6ba84",
+  "acceptance_history": [
+    {
+      "accept_commit": "e5024bb65a20ee6942aeac05f75be28493c6ba84",
+      "acceptance_mode": "local",
+      "accepted_at": "2026-12-05T21:11:29.363381+00:00",
+      "accepted_by": "melnaquib",
+      "accepted_from_commit": "9a27a85e03d5853972cbbfb2936211d09746169b"
+    }
+  ],
+  "acceptance_mode": "local",
+  "accepted_at": "2026-12-05T21:11:29.363381+00:00",
+  "accepted_by": "melnaquib",
+  "accepted_from_commit": "9a27a85e03d5853972cbbfb2936211d09746169b",
+  "baseline_merge_commit": "483e3eb37e8c977e1cca228b8c419808b63d1442",
+  "created_at": "2026-12-05T01:33:41.525834+00:00",
+  "flattened": true,
+  "friendly_name": "Step arguments accept a value or an Expr",
+  "mission_id": "01M91XBSQ4W74B2DGF7HK6DC08",
+  "mission_number": null,
+  "mission_slug": "step-args-or-expr-01M91XBS",
+  "mission_type": "software-dev",
+  "purpose_context": "The generated step docs already promise that every step argument can be replaced by an Expr, but OrExpr exists only in hf-core and no step signature uses it. This mission makes the promise true for driver steps, tracked by bead hf-coy.4.",
+  "purpose_tldr": "Step method arguments can be given either as a plain value or as an Expr that is resolved at run time.",
+  "slug": "step-args-or-expr-01M91XBS",
+  "status_phase": "1",
+  "target_branch": "feat/step-args-or-expr",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-05T20:47:39.922323+00:00"
+}
