@@ -59,7 +59,8 @@
       "last_transition_at": "2026-12-05T20:59:53.174943+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Ready for review"
+        "Ready for review",
+        "Review passed: step_input appends run_cxt last, errors for dup/tuple/unit/enum, shared by both input tags, token and integration tests, clippy/fmt clean"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
