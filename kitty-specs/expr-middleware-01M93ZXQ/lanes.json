@@ -11,10 +11,10 @@
         "WP01"
       ],
       "write_scope": [
-        "crates/hf-driver/src/expr_eval.rs",
-        "crates/hf-driver/src/expr_eval_tests.rs",
-        "crates/hf-driver/src/lib.rs",
-        "crates/hf-driver/src/registry.rs"
+        "crates/hf-driver-a11y/src/driver.rs",
+        "crates/hf-driver-a11y/src/overrides.rs",
+        "crates/hf-driver-a11y/src/overrides_tests.rs",
+        "crates/hf-driver-a11y/tests/overrides_via_server.rs"
       ],
       "predicted_surfaces": [
         "api",
@@ -29,8 +29,9 @@
         "WP02"
       ],
       "write_scope": [
-        "crates/hf-driver/src/args_overrides_middleware.rs",
-        "crates/hf-driver/src/args_overrides_middleware_tests.rs"
+        "crates/hf-driver-a11y/tests/override_keys_via_server.rs",
+        "crates/hf-driver/src/override_keys.rs",
+        "crates/hf-driver/src/override_keys_tests.rs"
       ],
       "predicted_surfaces": [
         "api"
@@ -46,17 +47,16 @@
         "WP03"
       ],
       "write_scope": [
-        "crates/hf-driver/tests/args_overrides_via_server.rs",
-        "crates/hf-handeye-core/src/lib.rs"
+        "crates/hf-driver-a11y/src/xa11y_exprs.rs",
+        "crates/hf-driver-a11y/src/xa11y_exprs_tests.rs"
       ],
       "predicted_surfaces": [
-        "api",
-        "workspace"
+        "api"
       ],
       "depends_on_lanes": [
-        "lane-b"
+        "lane-a"
       ],
-      "parallel_group": 2
+      "parallel_group": 1
     },
     {
       "lane_id": "lane-d",
@@ -64,43 +64,23 @@
         "WP04"
       ],
       "write_scope": [
-        "crates/hf-driver-a11y/src/driver.rs",
-        "crates/hf-driver-a11y/src/expr_eval.rs",
-        "crates/hf-driver-a11y/src/expr_eval_tests.rs",
-        "crates/hf-driver-a11y/tests/overrides_via_server.rs"
-      ],
-      "predicted_surfaces": [
-        "api"
-      ],
-      "depends_on_lanes": [
-        "lane-a",
-        "lane-c"
-      ],
-      "parallel_group": 3
-    },
-    {
-      "lane_id": "lane-e",
-      "wp_ids": [
-        "WP05"
-      ],
-      "write_scope": [
         "crates/hf-driver-macros/src/step_doc.rs",
-        "docs/adr/0007-drivers-as-in-process-mcp-servers.md",
         "docs/drivers/step-macros.md"
       ],
       "predicted_surfaces": [
         "api",
-        "legacy-cleanup"
+        "legacy-cleanup",
+        "workspace"
       ],
       "depends_on_lanes": [
-        "lane-c",
-        "lane-d"
+        "lane-b",
+        "lane-c"
       ],
-      "parallel_group": 4
+      "parallel_group": 2
     }
   ],
-  "computed_at": "2026-12-05T21:04:30.829633+00:00",
+  "computed_at": "2026-12-05T22:25:47.012709+00:00",
   "computed_from": "dependency_graph+ownership",
   "planning_artifact_wps": [],
-  "planning_commit_sha": "6facaa706e60d180f455aabdbf4cfe96f991be95"
+  "planning_commit_sha": "44b31bb3781147ed4ebcb93a031c2aba6d7bc12a"
 }
