@@ -20,7 +20,7 @@ use std::str::FromStr;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 
-pub use coord_middleware::{CoordMiddleware, DriverHooks, EvalOverrides, ReportProgress, StepTurn};
+pub use coord_middleware::{CoordMiddleware, DriverHooks, ReportProgress, StepTurn};
 pub use error::{BuildError, StepError, StepResult};
 pub use hf_driver_macros::{
     driver, step_act, step_act_input, step_act_output, step_read, step_read_input, step_read_output,
@@ -69,7 +69,7 @@ pub trait Driver {
     fn init(&self) {}
 
     /// What the server's [`CoordMiddleware`] calls on this driver: its [`Driver::id`] and its
-    /// `step_turn`, `eval_overrides` and `report_progress`. The hooks hold the driver's state
+    /// `step_turn` and `report_progress`. The hooks hold the driver's state
     /// weakly. The default is none: the driver is not coordinated.
     fn coord_hooks(&self) -> Option<DriverHooks> {
         None
@@ -90,21 +90,6 @@ pub trait Driver {
     /// message. Empty for now.
     fn report_progress(&self, progress: Option<i8>, msg: Option<String>) {
         let _ = (progress, msg);
-    }
-
-    /// Awaited by the [`CoordMiddleware`] after `step_turn`, with the call's args and its `run_cxt`
-    /// as the JSON they came in. Returns the args the tool will run with: the default returns them
-    /// as they are. A driver that evaluates `run_cxt.args_overrides` does it here.
-    ///
-    /// # Errors
-    /// An error rejects the call before the step runs.
-    fn eval_overrides(
-        &self,
-        args: serde_json::Value,
-        run_cxt: Option<serde_json::Value>,
-    ) -> impl Future<Output = Result<serde_json::Value, StepError>> + Send {
-        let _ = run_cxt;
-        async { Ok(args) }
     }
 
     /// Awaited by the [`CoordMiddleware`] before a step's tool runs, with the call's `run_cxt` as

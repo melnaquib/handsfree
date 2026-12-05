@@ -5,8 +5,7 @@ use std::sync::{Arc, OnceLock, Weak};
 use std::time::Duration;
 
 use hf_driver::{
-    Driver, DriverHooks, DriverRunContext, EvalOverrides, ReportProgress, StepError, StepSet,
-    StepTurn,
+    Driver, DriverHooks, DriverRunContext, ReportProgress, StepError, StepSet, StepTurn,
 };
 use xa11y::Provider;
 
@@ -71,26 +70,12 @@ impl Driver for A11yDriver {
                 }
             })
         });
-        let eval_inner = inner.clone();
-        let eval: EvalOverrides = Arc::new(move |args, run_cxt| {
-            let inner = eval_inner.clone();
-            Box::pin(async move {
-                match inner.upgrade() {
-                    Some(inner) => A11yDriver { inner }.eval_overrides(args, run_cxt).await,
-                    None => Ok(args),
-                }
-            })
-        });
         let progress: ReportProgress = Arc::new(move |progress, msg| {
             if let Some(inner) = inner.upgrade() {
                 A11yDriver { inner }.report_progress(progress, msg);
             }
         });
-        Some(
-            DriverHooks::new(self.id(), turn)
-                .with_eval_overrides(eval)
-                .with_report_progress(progress),
-        )
+        Some(DriverHooks::new(self.id(), turn).with_report_progress(progress))
     }
 
     fn id(&self) -> &str {

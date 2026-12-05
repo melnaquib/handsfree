@@ -33,7 +33,7 @@ Chosen option: "linkme", because nothing runs before `main`.
 - A driver is one `#[driver(prefix = "...")]` impl block in one file. `#[driver]` runs the step chain (`step_coord`, `step_doc`, `mcp_tool`) on each tagged method and emits `#[mcp_server]`. Tool names are `<prefix>_<fn>`.
 - Each step takes `<Step>StepInput` and returns `<Step>StepOutput`. `run_cxt` is an optional last field of every input, so it is in the schema and pmcp validates it.
 - A driver registers a `DriverEntry` in the `DRIVERS` slice. `build_handeye_server` loops over it: `init()`, collect the driver's `coord_hooks()`, then `register()`. One `CoordMiddleware` for all the drivers is installed with `tool_middleware` at the end.
-- `CoordMiddleware` serves all the drivers. It reads `run_cxt` from the call arguments as JSON and finds the driver by `run_cxt.driver_id`; a call with no `run_cxt` or an unknown driver goes through untouched. For a known driver it awaits `step_turn` before the step runs and then replaces the arguments with the driver's `eval_overrides`, reporting progress in between. It does not deserialize or check `run_cxt`.
+- `CoordMiddleware` serves all the drivers. It reads `run_cxt` from the call arguments as JSON and finds the driver by `run_cxt.driver_id`; a call with no `run_cxt` or an unknown driver goes through untouched. For a known driver it awaits `step_turn` before the step runs and then replaces the arguments with its own `eval_overrides` (empty for now: it will call helper functions that evaluate `run_cxt.args_overrides`), reporting progress in between. It does not deserialize or check `run_cxt`.
 
 ## Consequences
 

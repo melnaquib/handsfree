@@ -1,5 +1,5 @@
 //! The a11y driver's hooks for the server's coordinating middleware: `step_turn` takes 5 seconds for
-//! now, `eval_overrides` returns the args as they are, `id` is "xa11y". A call is the driver's when
+//! now, `id` is "xa11y". A call is the driver's when
 //! its `run_cxt.driver_id` names it.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 use std::sync::Arc;
@@ -47,17 +47,6 @@ async fn the_driver_has_an_id_and_an_empty_description() {
     let driver = A11yDriver::default();
     assert_eq!(driver.id(), "xa11y");
     assert_eq!(driver.descr(), "");
-}
-
-#[tokio::test]
-async fn eval_overrides_returns_the_args_as_they_are() {
-    let driver = A11yDriver::default();
-    let args = json!({"depth": 2, "run_cxt": {"args_overrides": {"depth": {"scheme": "cel", "kind": "json", "body": "1"}}}});
-    let out = driver
-        .eval_overrides(args.clone(), Some(args["run_cxt"].clone()))
-        .await
-        .unwrap();
-    assert_eq!(out, args);
 }
 
 #[tokio::test]
