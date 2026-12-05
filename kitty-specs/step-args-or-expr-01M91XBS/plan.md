@@ -87,7 +87,7 @@ No Charter Check violations.
 
 ### IC-02 — The `step_input` macro
 
-- **Purpose**: add `run_cxt: Option<::hf_core::RunContext>` last, with a doc line; fail with a clear message if `run_cxt` already exists or the struct has no named fields; generate `ARG_NAMES` for the later middleware.
+- **Purpose**: add `run_cxt: Option<::hf_core::RunContext>` last, with a doc line; fail with a clear message if `run_cxt` already exists or the struct has no named fields; nothing else.
 - **Relevant requirements**: FR-001, FR-002, FR-004, NFR-002, NFR-003
 - **Affected surfaces**: `step_input.rs`, `step_io.rs`, `lib.rs`, `driver.rs` (no change expected)
 - **Sequencing/depends-on**: IC-01 (the field type)
@@ -111,4 +111,4 @@ No Charter Check violations.
 
 ## Open Items
 
-- [NEEDS CLARIFICATION: FR-006 key validation (an override key that is not an argument, or is `run_cxt`) needs the middleware; this mission generates `ARG_NAMES`, the check lands with the middleware] <!-- decision_id: 01M93AK0FSCBQTQ9MGBAASZKKN -->
+None. Override key validation is middleware work (owner decision).

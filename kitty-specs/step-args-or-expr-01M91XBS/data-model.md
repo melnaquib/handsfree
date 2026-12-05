@@ -25,7 +25,6 @@ An input struct is its author's fields followed by one added field:
 |-------|------|------|
 | *author fields* | any | plain types, `Option<T>` for optional arguments |
 | `run_cxt` | `Option<RunContext>` | added by `step_input`, always last; the author must not declare it |
-| `ARG_NAMES` (associated const) | `&[&str]` | names of the author's fields, in order; not on the wire |
 
 ## Target (`hf-driver-a11y`)
 

@@ -36,7 +36,7 @@
 - **Rationale**: the owner wants the target to be a string, not an `Expr`. Resolution is the same gap the `Expr` variant has today.
 - **Alternatives considered**: `Target` as a newtype over `String` only (loses the in-process `Element` used by tests).
 
-## R7 — Key validation (FR-006, key part)
+## R7 — Key validation
 
-- **Decision**: deferred; the macro generates `ARG_NAMES: &[&str]` on each input so the middleware can check keys later. Member validation comes from deserialization now.
-- **Rationale**: only the code that applies overrides can know the step's argument names at run time. Recorded as a deferred decision.
+- **Decision**: not in this mission. Checking that an override key names an argument (and is not `run_cxt`) is middleware work (owner decision). Member validation of each `Expr` comes from deserialization now.
+- **Rationale**: only the code that applies overrides needs the check, and it can read the argument names from the step's tool schema.

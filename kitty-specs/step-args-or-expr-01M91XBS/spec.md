@@ -69,8 +69,7 @@ The element argument of a step (`Target`) is a plain string, like every other ar
 ### Edge Cases
 
 - `args_overrides` is present but empty: treated as absent; the step runs.
-- An override has an Expr with a missing member (`scheme`, `kind` or `body`): the call is rejected as an invalid argument, not as `Unsupported`.
-- An override key that is not an argument of the step, or is `run_cxt`: the call is rejected as an invalid argument.
+- An override has an Expr with a missing member (`scheme`, `kind` or `body`): the call is rejected as an invalid argument.
 - Several overrides in one call: all are ignored until the middleware exists.
 - A step input with no arguments except `run_cxt`: it still gets `run_cxt` last.
 - A caller sends an Expr as a direct argument value, not through the map: rejected as an invalid argument. Only the map carries Exprs.
@@ -87,7 +86,7 @@ The element argument of a step (`Target`) is a plain string, like every other ar
 | FR-004 | Schema shows overrides | As an MCP client, I want the tool schema to describe `run_cxt.args_overrides` as "argument name to Expr; replaces that argument", with `run_cxt` last. | High | Open |
 | FR-005 | Overrides are ignored for now | As a plan runner, I want a step that receives `args_overrides` to ignore it until the middleware exists, so steps keep working with plain arguments. | High | Open |
 | FR-010 | More Expr kinds | As a plan author, I want the `kind` of an `Expr` to include `bool` and `json` besides `element`, `window` and `string`, so any argument type can be replaced. | High | Open |
-| FR-006 | Override validation | As a caller, I want an override with a missing Expr member, an unknown key or the key `run_cxt` rejected as an invalid argument. | Medium | Open |
+| FR-006 | Expr member validation | As a caller, I want an override whose Expr has a missing or extra member rejected as an invalid argument. Checking override keys is the middleware's work, not this mission's. | Medium | Open |
 | FR-007 | Target is a string | As a caller, I want an element target to be a plain string, replaceable like any other argument. | Medium | Open |
 | FR-008 | Existing steps converted | As a maintainer, I want all existing a11y step inputs and their tests moved to the new tags with no hand-written `run_cxt`. | High | Open |
 | FR-009 | Docs match behaviour | As a reader, I want the generated step docs and `docs/drivers/step-macros.md` to explain how `scheme` and `kind` work, that `cel` computes a value and the id and selector schemes look an element up, and how overrides replace arguments. | Medium | Open |
@@ -104,7 +103,7 @@ The element argument of a step (`Target`) is a plain string, like every other ar
 
 | ID | Title | Constraint | Category | Priority | Status |
 |----|-------|------------|----------|----------|--------|
-| C-001 | No resolver here | This mission does not evaluate an Expr and builds no middleware. That is a later mission. | Scope | High | Open |
+| C-001 | No resolver here | This mission does not evaluate an Expr, check override keys, or build the middleware. That is a later mission. | Scope | High | Open |
 | C-002 | One Expr type | The type stays `Expr`. There is no `PlanExpr`, no marker, and no `OrExpr` in step inputs. | Technical | High | Open |
 | C-003 | Other tickets | Beads hf-kkz.7, .8, .11, .12, hf-vfj.8 and hf-vfj.9 do not use `OrExpr` directly. | Scope | High | Open |
 | C-004 | Branch | The work lands on `feat/step-args-or-expr` and the owner merges it locally. | Process | Medium | Open |
