@@ -1,0 +1,13 @@
+{
+  "wp_id": "WP02",
+  "captured_at": "2026-12-05T20:55:17Z",
+  "base_branch": "feat/step-args-or-expr",
+  "base_commit": "2101d113dee08281b8697c7cf3155099777920e8",
+  "test_runner": "pytest",
+  "total": 0,
+  "passed": 0,
+  "failed": 0,
+  "skipped": 0,
+  "failures": [],
+  "source_identity": "GateCoverageScopeSource/junit_xml"
+}
