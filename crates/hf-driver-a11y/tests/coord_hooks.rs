@@ -1,9 +1,11 @@
-//! The a11y driver's own coordinating middleware (installed by `init`): `step_turn` takes 5
-//! seconds for now, `eval_overrides` returns the args as they are, `id` is "xa11y".
+//! The a11y driver's hooks for the server's coordinating middleware: `step_turn` takes 5 seconds for
+//! now, `eval_overrides` returns the args as they are, `id` is "xa11y". A call is the driver's when
+//! its `run_cxt.driver_id` names it.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use hf_driver::Driver;
+use hf_driver::{CoordMiddleware, Driver};
 use hf_driver_a11y::A11yDriver;
 use pmcp::shared::{Transport, TransportMessage};
 use pmcp::types::capabilities::{ClientCapabilities, ServerCapabilities};
@@ -73,17 +75,15 @@ async fn step_turn_returns_after_five_seconds() {
     assert!(took < Duration::from_secs(8), "{took:?}");
 }
 
-/// The middleware that `init` installs waits for `step_turn`, so a call through a server takes
-/// at least those 5 seconds, and the tool still runs with the args as they were.
-#[tokio::test]
-async fn init_installs_a_middleware_that_waits_for_step_turn() {
+/// How long a `tools/call` takes through a server whose middleware has this driver's hooks.
+async fn timed_call(args: serde_json::Value) -> Duration {
     let driver = A11yDriver::default();
-    driver.init();
+    let hooks = driver.coord_hooks().expect("the a11y driver has hooks");
     let server = Server::builder()
         .name("t")
         .version("0")
         .capabilities(ServerCapabilities::tools_only())
-        .tool_middleware(driver.coord_middleware().unwrap())
+        .tool_middleware(Arc::new(CoordMiddleware::new(vec![hooks])))
         .mcp_server(driver)
         .build()
         .unwrap();
@@ -103,7 +103,7 @@ async fn init_installs_a_middleware_that_waits_for_step_turn() {
         .unwrap();
     from_server.recv().await.expect("initialize reply");
     let start = Instant::now();
-    let call = CallToolRequest::new("a11y_tree", json!({"root": "[name=\"x\"]"}));
+    let call = CallToolRequest::new("a11y_tree", args);
     to_server
         .send(TransportMessage::Request {
             id: RequestId::Number(2),
@@ -111,11 +111,28 @@ async fn init_installs_a_middleware_that_waits_for_step_turn() {
         })
         .unwrap();
     from_server.recv().await.expect("tools/call reply");
-    assert!(
-        start.elapsed() >= Duration::from_secs(5),
-        "{:?}",
-        start.elapsed()
-    );
+    let took = start.elapsed();
     drop(to_server);
     running.abort();
+    took
+}
+
+fn cxt(driver_id: &str) -> serde_json::Value {
+    json!({"driver_id": driver_id, "plan_id": "p", "run_id": "r", "step_id": "s"})
+}
+
+/// A call that names the driver waits for its `step_turn`: at least 5 seconds.
+#[tokio::test]
+async fn a_call_that_names_the_driver_waits_for_step_turn() {
+    let took = timed_call(json!({"root": "[name=\"x\"]", "run_cxt": cxt("xa11y")})).await;
+    assert!(took >= Duration::from_secs(5), "{took:?}");
+}
+
+/// A call without `run_cxt`, or one that names another driver, is not the driver's to coordinate.
+#[tokio::test]
+async fn a_call_that_names_no_or_another_driver_does_not_wait() {
+    let none = timed_call(json!({"root": "[name=\"x\"]"})).await;
+    let other = timed_call(json!({"root": "[name=\"x\"]", "run_cxt": cxt("other")})).await;
+    assert!(none < Duration::from_secs(3), "{none:?}");
+    assert!(other < Duration::from_secs(3), "{other:?}");
 }

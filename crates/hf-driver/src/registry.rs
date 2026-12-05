@@ -1,18 +1,16 @@
 //! Drivers register themselves here, so the server finds them without naming their crates.
 
-use std::sync::Arc;
-
-use crate::{CoordMiddleware, Driver};
+use crate::{Driver, DriverHooks};
 
 /// What the server needs of a driver. [`Driver`] has an associated type, so it cannot be used as
 /// a trait object; this is its object-safe part, implemented for every driver.
 pub trait ErasedDriver: Send + Sync {
     /// See [`Driver::init`].
     fn init(&self);
-    /// See [`Driver::coord_middleware`].
-    fn coord_middleware(&self) -> Option<Arc<CoordMiddleware>>;
+    /// See [`Driver::coord_hooks`].
+    fn coord_hooks(&self) -> Option<DriverHooks>;
     /// Adds the driver's tools to the server being built. pmcp's `McpServer::register` takes the
-    /// driver by value, so this consumes it: take the middleware first.
+    /// driver by value, so this consumes it: take the hooks first.
     fn register(self: Box<Self>, builder: pmcp::ServerBuilder) -> pmcp::ServerBuilder;
 }
 
@@ -21,8 +19,8 @@ impl<D: Driver + pmcp::McpServer + Send + Sync> ErasedDriver for D {
         Driver::init(self);
     }
 
-    fn coord_middleware(&self) -> Option<Arc<CoordMiddleware>> {
-        Driver::coord_middleware(self)
+    fn coord_hooks(&self) -> Option<DriverHooks> {
+        Driver::coord_hooks(self)
     }
 
     fn register(self: Box<Self>, builder: pmcp::ServerBuilder) -> pmcp::ServerBuilder {

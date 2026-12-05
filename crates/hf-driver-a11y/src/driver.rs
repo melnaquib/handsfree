@@ -1,11 +1,11 @@
 //! The driver. Its steps are not registered yet.
 
 use std::fmt;
-use std::sync::{Arc, OnceLock, RwLock, Weak};
+use std::sync::{Arc, OnceLock, Weak};
 use std::time::Duration;
 
 use hf_driver::{
-    CoordMiddleware, Driver, DriverRunContext, EvalOverrides, ReportProgress, StepError, StepSet,
+    Driver, DriverHooks, DriverRunContext, EvalOverrides, ReportProgress, StepError, StepSet,
     StepTurn,
 };
 use xa11y::Provider;
@@ -16,7 +16,7 @@ const DESCRIPTION: &str = "Accessibility driver (xa11y)";
 const STEP_TURN_DELAY: Duration = Duration::from_secs(5);
 
 /// The accessibility driver. A step acts on the target it is given; the driver itself holds only
-/// its [`CoordMiddleware`]. A clone is the same driver: they share their state.
+/// nothing else. A clone is the same driver: they share their state.
 #[derive(Debug, Default, Clone)]
 pub struct A11yDriver {
     inner: Arc<Inner>,
@@ -26,7 +26,6 @@ pub struct A11yDriver {
 struct Inner {
     /// The accessibility provider; none means the platform's own, found on first use.
     provider: Option<Arc<dyn Provider>>,
-    coord_middleware: RwLock<Option<Arc<CoordMiddleware>>>,
 }
 
 impl fmt::Debug for Inner {
@@ -60,20 +59,20 @@ impl A11yDriver {
 impl Driver for A11yDriver {
     type Run = ();
 
-    /// Sets this driver's [`CoordMiddleware`], which waits for this driver's `step_turn`. The
-    /// server, which is not the driver, takes it from [`Driver::coord_middleware`] and registers
-    /// it. The middleware holds the driver's state weakly: the driver holds the middleware.
-    fn init(&self) {
+    /// The hooks the server's middleware calls for a request that names this driver. They hold the
+    /// driver's state weakly.
+    fn coord_hooks(&self) -> Option<DriverHooks> {
         let inner: Weak<Inner> = Arc::downgrade(&self.inner);
+        let turn_inner = inner.clone();
         let turn: StepTurn = Arc::new(move |run_cxt| {
-            let inner = inner.clone();
+            let inner = turn_inner.clone();
             Box::pin(async move {
                 if let Some(inner) = inner.upgrade() {
                     A11yDriver { inner }.step_turn(run_cxt).await;
                 }
             })
         });
-        let eval_inner: Weak<Inner> = Arc::downgrade(&self.inner);
+        let eval_inner = inner.clone();
         let eval: EvalOverrides = Arc::new(move |args, run_cxt| {
             let inner = eval_inner.clone();
             Box::pin(async move {
@@ -83,17 +82,16 @@ impl Driver for A11yDriver {
                 }
             })
         });
-        let progress_inner: Weak<Inner> = Arc::downgrade(&self.inner);
         let progress: ReportProgress = Arc::new(move |progress, msg| {
-            if let Some(inner) = progress_inner.upgrade() {
+            if let Some(inner) = inner.upgrade() {
                 A11yDriver { inner }.report_progress(progress, msg);
             }
         });
-        self.set_coord_middleware(Arc::new(
-            CoordMiddleware::new(turn)
+        Some(
+            DriverHooks::new(self.id(), turn)
                 .with_eval_overrides(eval)
                 .with_report_progress(progress),
-        ));
+        )
     }
 
     fn id(&self) -> &str {
@@ -108,16 +106,6 @@ impl Driver for A11yDriver {
     async fn step_turn(&self, run_cxt: Option<serde_json::Value>) {
         let _ = run_cxt;
         tokio::time::sleep(STEP_TURN_DELAY).await;
-    }
-
-    fn coord_middleware(&self) -> Option<Arc<CoordMiddleware>> {
-        self.inner.coord_middleware.read().ok()?.clone()
-    }
-
-    fn set_coord_middleware(&self, middleware: Arc<CoordMiddleware>) {
-        if let Ok(mut slot) = self.inner.coord_middleware.write() {
-            *slot = Some(middleware);
-        }
     }
 
     fn steps(&self) -> &StepSet<()> {

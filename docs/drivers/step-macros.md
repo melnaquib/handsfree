@@ -90,4 +90,4 @@ Not built: nothing reads `args_overrides`. A step ignores it, and a call that ca
 - Registration by the tags (and the shape the registry calls: `fn(target, args, ctx)` today).
 - Evaluating `args_overrides` (CEL, which would replace the `$call[N]` references of `run_sequence`): the middleware of bead hf-coy.5.
 - The plan wrapper: policy, approval, audit and ids belong there, not in a step. It is designed separately.
-- What the run context (`run_cxt`: `driver_id`, `plan_id`, `run_id`, `step_id`) is used for. It is the optional last field of every step input, added by `step_input`, so it is in the input schema and pmcp deserializes it. `CoordMiddleware` gives it, as the JSON it came in, to the driver's `step_turn` before the tool runs.
+- What the run context (`run_cxt`: `driver_id`, `plan_id`, `run_id`, `step_id`) is used for. It is the optional last field of every step input, added by `step_input`, so it is in the input schema and pmcp deserializes it. `CoordMiddleware` finds the driver by its `driver_id` and gives it, as the JSON it came in, to the driver's `step_turn` before the tool runs, and to `eval_overrides` after it.

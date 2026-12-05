@@ -1,10 +1,11 @@
 //! The coordinating middleware, reached the way a client reaches it: a `tools/call` through a
 //! real pmcp server on an in-memory transport. The step fails (an `Expr` target is not resolved
-//! yet) but the middleware runs before the tool, so `step_turn` has seen the call's `run_cxt`.
+//! yet) but the middleware runs before the tool, so `step_turn` has seen the call's `run_cxt` (a call that
+//! names no driver in it is not coordinated).
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 use std::sync::{Arc, Mutex};
 
-use hf_driver::{CoordMiddleware, Driver, StepTurn};
+use hf_driver::{CoordMiddleware, DriverHooks, StepTurn};
 use hf_driver_a11y::A11yDriver;
 use pmcp::shared::{Transport, TransportMessage};
 use pmcp::types::capabilities::{ClientCapabilities, ServerCapabilities};
@@ -52,12 +53,12 @@ fn server() -> (Server, Seen) {
         Box::pin(async move { log.lock().unwrap().push(run_cxt) })
     });
     let driver = A11yDriver::default();
-    driver.set_coord_middleware(Arc::new(CoordMiddleware::new(turn)));
+    let middleware = CoordMiddleware::new(vec![DriverHooks::new("a11y", turn)]);
     let server = Server::builder()
         .name("t")
         .version("0")
         .capabilities(ServerCapabilities::tools_only())
-        .tool_middleware(driver.coord_middleware().unwrap())
+        .tool_middleware(Arc::new(middleware))
         .mcp_server(driver)
         .build()
         .unwrap();
@@ -106,7 +107,7 @@ async fn step_turn_gets_the_run_cxt_of_the_call() {
 }
 
 #[tokio::test]
-async fn a_call_without_run_cxt_gives_none() {
+async fn a_call_without_run_cxt_is_not_coordinated() {
     let seen = call(json!({"root": root()})).await;
-    assert_eq!(*seen.lock().unwrap(), [None]);
+    assert!(seen.lock().unwrap().is_empty());
 }

@@ -21,7 +21,7 @@ use std::sync::Arc;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 
-pub use coord_middleware::{CoordMiddleware, EvalOverrides, ReportProgress, StepTurn};
+pub use coord_middleware::{CoordMiddleware, DriverHooks, EvalOverrides, ReportProgress, StepTurn};
 pub use error::{BuildError, StepError, StepResult};
 pub use hf_driver_macros::{
     driver, step_act, step_act_input, step_act_output, step_read, step_read_input, step_read_output,
@@ -69,16 +69,15 @@ pub trait Driver {
     /// middleware, say) does it here; the default does nothing.
     fn init(&self) {}
 
-    /// The middleware that changes the params of this driver's tool requests, if one is set.
-    fn coord_middleware(&self) -> Option<Arc<CoordMiddleware>> {
+    /// What the server's [`CoordMiddleware`] calls on this driver: its [`Driver::id`] and its
+    /// `step_turn`, `eval_overrides` and `report_progress`. The hooks hold the driver's state
+    /// weakly. The default is none: the driver is not coordinated.
+    fn coord_hooks(&self) -> Option<DriverHooks> {
         None
     }
 
-    /// Sets the middleware that changes the params of this driver's tool requests. A driver
-    /// holds it as a member; the default drops it.
-    fn set_coord_middleware(&self, _middleware: Arc<CoordMiddleware>) {}
-
-    /// The driver's id, `"xa11y"` for the accessibility driver. Empty for now.
+    /// The driver's id, `"xa11y"` for the accessibility driver. A request names it in
+    /// `run_cxt.driver_id`. Empty for now.
     fn id(&self) -> &str {
         ""
     }
