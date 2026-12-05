@@ -9,67 +9,71 @@
 
 - **Step**: a driver method tagged `step_read` or `step_act`. It takes one `<Step>StepInput` struct and returns a `<Step>StepOutput`.
 - **Argument**: a field of a step's input struct, except `run_cxt`.
-- **Expr**: a reference `{scheme, kind, body}` that something other than the step resolves to a value.
-- **OrExpr**: an argument given either as its plain value or as an Expr.
-- **Avoid**: "parameter" and "arg" as synonyms for argument; "expression" for Expr.
+- **Expr**: a reference `{scheme, kind, body}` that something other than the step evaluates to a value. This is the only expression type; there is no second one for plans.
+- **Argument override**: an `Expr` given for one argument by name. When it is evaluated, its value replaces that argument before the step's input is read.
+- **Avoid**: "parameter" and "arg" as synonyms for argument; "expression" for Expr; `OrExpr` and `PlanExpr` for anything in a step input.
+
+## Design Decision (recorded)
+
+The owner chose an override map over wrapping every argument. A step's input keeps plain argument types. The run context carries a map from argument name to `Expr`. A middleware, built in a later mission, evaluates the map and replaces the arguments before the input is read. Until then, a step that receives a non-empty map says so and does not run. There is no marker and no second Expr type.
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Give any step argument as a value or an Expr (Priority: P1)
+### User Story 1 - Replace any argument with an Expr (Priority: P1)
 
-A plan author or MCP caller calls a driver step. For every argument of the step they may give either the plain value (`3`) or an Expr. The tool's published schema says so for each argument, and the generated step docs are true.
+A plan author or MCP caller calls a driver step with a run context that includes `args_overrides`: a map from argument name to Expr, for example `depth` set to an Expr that computes it from an earlier step's output. The published schema says so, and the step docs are true for every argument.
 
 **Why this priority**: the step docs already promise "All Function arguments are Replaceable with Expr", but only the element target accepts an Expr today.
 
-**Independent Test**: read a step's tool schema and call the step with a plain value for every argument; then call it with an Expr for one argument.
+**Independent Test**: read a step's tool schema, then call the step with a non-empty `args_overrides`.
 
 **Acceptance Scenarios**:
 
-1. **Given** a step with a `depth` argument, **When** the caller sends `3`, **Then** the step runs with `depth` equal to 3.
-2. **Given** the same step, **When** the caller sends `{scheme, kind, body}` for `depth`, **Then** the step returns an `Unsupported` error and the step body does not run.
-3. **Given** any step, **When** its tool schema is read, **Then** every argument other than `run_cxt` accepts both a plain value and an Expr.
+1. **Given** a step with a `depth` argument, **When** the caller sends `depth` as `3` and no overrides, **Then** the step runs with `depth` equal to 3.
+2. **Given** the same step, **When** the caller sends `run_cxt` with `args_overrides` holding an Expr for `depth`, **Then** the step returns an `Unsupported` error that says overrides are resolved by a middleware that does not exist yet, and the step body does not run.
+3. **Given** any step, **When** its tool schema is read, **Then** `run_cxt` is the last property and its `args_overrides` entry is described as "argument name to Expr; replaces that argument".
 
 ---
 
 ### User Story 2 - Step authors write only the real arguments (Priority: P1)
 
-A step author declares an input struct with plain argument types and the `step_read_input` or `step_act_input` tag. They do not write `run_cxt`, and they do not write `OrExpr`.
+A step author declares an input struct with plain argument types and the `step_read_input` or `step_act_input` tag. They do not write `run_cxt`.
 
-**Why this priority**: it keeps step bodies and tests simple, and it keeps the rule "every argument is replaceable" in one place.
+**Why this priority**: it keeps step bodies and tests simple, and it keeps the `run_cxt` rule in one place.
 
-**Independent Test**: declare a step input with plain fields and check the tool schema and the step body's view.
+**Independent Test**: declare a step input with plain fields and check the tool schema.
 
 **Acceptance Scenarios**:
 
 1. **Given** an input struct with plain fields, **When** it is tagged, **Then** the tool schema lists the fields followed by `run_cxt` as the last property.
-2. **Given** a field of type `Option<T>`, **When** it is tagged, **Then** the argument stays optional and an absent argument stays absent.
-3. **Given** the step body, **When** it runs, **Then** it receives only plain values and never an Expr.
+2. **Given** an input struct that already declares `run_cxt`, **When** it is tagged, **Then** compilation fails with a message that names the struct and the field.
+3. **Given** the step body, **When** it runs, **Then** it receives plain values and never an Expr.
 
 ---
 
 ### User Story 3 - An element target is a plain string (Priority: P2)
 
-The element argument of a step (`Target`) is a plain string, as every other argument is, and can also be replaced by an Expr.
+The element argument of a step (`Target`) is a plain string, like every other argument, and can be replaced with an argument override.
 
 **Why this priority**: `Target` is the one argument that today is an Expr only; it must follow the same rule as all others.
 
-**Independent Test**: call a step with a string target, then with an Expr target.
+**Independent Test**: call a step with a string target, then with an override for the target.
 
 **Acceptance Scenarios**:
 
 1. **Given** a step that acts on an element, **When** the caller sends the target as a string, **Then** the step accepts it.
-2. **Given** the same step, **When** the caller sends an Expr as the target, **Then** the step returns `Unsupported` without running the body.
+2. **Given** the same step, **When** the caller sends an override for the target, **Then** the step returns `Unsupported` without running the body.
 
 ---
 
 ### Edge Cases
 
-- A caller sends an Expr with a missing member (`scheme`, `kind` or `body`): the call is rejected as an invalid argument, not as `Unsupported`.
-- A caller sends a value of the wrong type for a field: rejected as an invalid argument.
-- A step has several Expr arguments: the step returns `Unsupported` once and does not run the body.
-- A step input has no arguments except `run_cxt`: it still gets `run_cxt` last.
-- `run_cxt` is sent as an Expr: rejected, it is never an Expr.
-- Input struct already declares `run_cxt`: the tag reports a clear compile error instead of adding a second one.
+- `args_overrides` is present but empty: treated as absent; the step runs.
+- An override has an Expr with a missing member (`scheme`, `kind` or `body`): the call is rejected as an invalid argument, not as `Unsupported`.
+- An override key that is not an argument of the step, or is `run_cxt`: the call is rejected as an invalid argument.
+- Several overrides in one call: the step returns `Unsupported` once.
+- A step input with no arguments except `run_cxt`: it still gets `run_cxt` last.
+- A caller sends an Expr as a direct argument value, not through the map: rejected as an invalid argument. Only the map carries Exprs.
 
 ## Requirements *(mandatory)*
 
@@ -79,20 +83,19 @@ The element argument of a step (`Target`) is a plain string, as every other argu
 |----|-------|------------|----------|--------|
 | FR-001 | One shared input macro | As a driver author, I want `step_read_input` and `step_act_input` to both call one new macro `step_input` so that the input rules exist in one place. | High | Open |
 | FR-002 | run_cxt added automatically | As a step author, I want `run_cxt: Option<RunContext>` added as the last field of every tagged input so that I do not write it by hand. | High | Open |
-| FR-003 | Arguments wrapped | As a caller, I want every argument other than `run_cxt` to accept a value or an Expr so that the step docs are true. | High | Open |
-| FR-004 | Optional arguments stay optional | As a caller, I want `Option<T>` arguments to stay optional and absent when I omit them. | High | Open |
-| FR-005 | Step body sees plain values | As a step author, I want the macros to unwrap the arguments before the body runs so that my body and tests keep plain types. | High | Open |
-| FR-006 | Expr gives Unsupported | As a caller, I want a step that receives an Expr to return `Unsupported` before its body runs, until a middleware resolves Exprs. | High | Open |
-| FR-007 | Schema shows both forms | As an MCP client, I want each argument's schema to accept both the plain value and an Expr, with `run_cxt` last. | High | Open |
-| FR-008 | Target is a string | As a caller, I want an element target to be a plain string, replaceable by an Expr like any other argument. | Medium | Open |
-| FR-009 | Existing steps converted | As a maintainer, I want all existing a11y step inputs and their tests moved to the new tags with no hand-written `run_cxt`. | High | Open |
-| FR-010 | Docs match behaviour | As a reader, I want the generated step docs and `docs/drivers/step-macros.md` to describe the new behaviour. | Medium | Open |
+| FR-003 | Override map in the run context | As a plan runner, I want `RunContext` to carry an optional `args_overrides` map from argument name to `Expr` so that any argument can be replaced. | High | Open |
+| FR-004 | Schema shows overrides | As an MCP client, I want the tool schema to describe `run_cxt.args_overrides` as "argument name to Expr; replaces that argument", with `run_cxt` last. | High | Open |
+| FR-005 | Non-empty overrides are refused for now | As a caller, I want a step that receives a non-empty `args_overrides` to return `Unsupported` before its body runs, so an override is never silently ignored. | High | Open |
+| FR-006 | Override validation | As a caller, I want an override with a missing Expr member, an unknown key or the key `run_cxt` rejected as an invalid argument. | Medium | Open |
+| FR-007 | Target is a string | As a caller, I want an element target to be a plain string, replaceable like any other argument. | Medium | Open |
+| FR-008 | Existing steps converted | As a maintainer, I want all existing a11y step inputs and their tests moved to the new tags with no hand-written `run_cxt`. | High | Open |
+| FR-009 | Docs match behaviour | As a reader, I want the generated step docs and `docs/drivers/step-macros.md` to explain how `scheme` and `kind` work, that `cel` computes a value and the id and selector schemes look an element up, and how overrides replace arguments. | Medium | Open |
 
 ### Non-Functional Requirements
 
 | ID | Title | Requirement | Category | Priority | Status |
 |----|-------|-------------|----------|----------|--------|
-| NFR-001 | No regression | All existing tests of `hf-core`, `hf-driver-macros`, `hf-driver` and `hf-driver-a11y` pass after the change, with only the test edits that FR-009 requires. | Reliability | High | Open |
+| NFR-001 | No regression | All existing tests of `hf-core`, `hf-driver-macros`, `hf-driver` and `hf-driver-a11y` pass after the change, with only the test edits that FR-008 requires. | Reliability | High | Open |
 | NFR-002 | Clear errors | A tag error (for example a declared `run_cxt`) names the struct and the field in the compiler message in 100% of the cases covered by tests. | Usability | Medium | Open |
 | NFR-003 | Schema stability | The tool schema of every step lists `run_cxt` as its last property in 100% of steps, checked by a test. | Reliability | High | Open |
 
@@ -100,29 +103,31 @@ The element argument of a step (`Target`) is a plain string, as every other argu
 
 | ID | Title | Constraint | Category | Priority | Status |
 |----|-------|------------|----------|----------|--------|
-| C-001 | No resolver here | This mission does not resolve an Expr to a value. A middleware does that in a later mission. | Scope | High | Open |
-| C-002 | Macro-only conversion | Step authors do not write `OrExpr` in step code; only the input macros do. | Technical | High | Open |
-| C-003 | Other tickets | Beads hf-kkz.7, .8, .11, .12 and hf-vfj.8 do not use `OrExpr` directly. | Scope | High | Open |
+| C-001 | No resolver here | This mission does not evaluate an Expr and builds no middleware. That is a later mission. | Scope | High | Open |
+| C-002 | One Expr type | The type stays `Expr`. There is no `PlanExpr`, no marker, and no `OrExpr` in step inputs. | Technical | High | Open |
+| C-003 | Other tickets | Beads hf-kkz.7, .8, .11, .12, hf-vfj.8 and hf-vfj.9 do not use `OrExpr` directly. | Scope | High | Open |
 | C-004 | Branch | The work lands on `feat/step-args-or-expr` and the owner merges it locally. | Process | Medium | Open |
 
 ### Key Entities
 
 - **Step input**: the struct of a step's arguments, plus `run_cxt` last.
 - **Expr**: `{scheme, kind, body}`, all three given.
-- **OrExpr**: an argument that is a value or an Expr.
+- **RunContext**: where in a plan the step runs, plus the optional argument overrides.
+- **Argument override**: argument name to `Expr`.
 - **Target**: the string that names the element a step acts on.
-- **RunContext**: where in a plan the step runs; only set as part of a plan.
 
 ## Assumptions
 
-- A target string names an element the way a stable id or a selector does. The exact grammar is a planning decision, not part of this mission's behaviour.
+- Refusing a non-empty override map with `Unsupported` is the safe behaviour until the middleware exists, because ignoring it would run the step with a value the plan did not intend.
+- A target string names an element the way a stable id or a selector does. The exact grammar is a planning decision.
 - `Unsupported` is the existing step error for a feature that is not built yet.
+- The `kind` values today are `element`, `window` and `string`. A computed argument such as a count needs more kinds (for example `integer`); adding them belongs to the mission that builds the evaluator.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: 100% of existing step inputs have no hand-written `run_cxt` and no hand-written `OrExpr`.
-- **SC-002**: 100% of step tool schemas accept a value or an Expr for every argument except `run_cxt`.
-- **SC-003**: A call with an Expr for any argument returns `Unsupported` and runs no step body, in 100% of the steps tested.
-- **SC-004**: Step body code needs no change to handle arguments: zero `OrExpr` mentions in step bodies.
+- **SC-001**: 100% of existing step inputs have no hand-written `run_cxt`.
+- **SC-002**: 100% of step tool schemas show `run_cxt.args_overrides` and list `run_cxt` last.
+- **SC-003**: A call with a non-empty `args_overrides` returns `Unsupported` and runs no step body, in 100% of the steps tested.
+- **SC-004**: Zero `OrExpr` or `PlanExpr` mentions in step inputs and step bodies.

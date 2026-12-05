@@ -35,4 +35,4 @@
 
 ## Notes
 
-- Open for plan: the grammar of the Target string (see Assumptions).
+- Open for plan: the grammar of the Target string; the extra `kind` values for computed arguments (see Assumptions).
