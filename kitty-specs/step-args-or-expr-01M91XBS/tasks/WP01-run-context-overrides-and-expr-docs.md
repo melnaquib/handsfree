@@ -10,6 +10,9 @@ requirement_refs:
 planning_base_branch: feat/step-args-or-expr
 merge_target_branch: feat/step-args-or-expr
 branch_strategy: Planning artifacts for this mission were generated on feat/step-args-or-expr. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/step-args-or-expr unless the human explicitly redirects the landing branch.
+base_branch: kitty/mission-step-args-or-expr-01M91XBS
+base_commit: 2b46ab343d09b45566aba2fadb254979b2ff534f
+created_at: '2026-12-05T20:47:42.731410+00:00'
 subtasks:
 - T001
 - T002
