@@ -15,14 +15,20 @@ Plans are more automatic, efficent, fast, interactive, user engaing.
 2. Then call this tool, and other tools in plan together.
 
 # Arguments
-All Function arguments are Replaceable with Expr{scheme, kind, body}, and can be set in the plan, or in the step call.
-* `RunContext` - Only set when part of plan: {driver_id, plan_id, run_id, step_id},
+Every argument can be replaced through `run_cxt.args_overrides`: a map of argument name to Expr{scheme, kind, body}.
+Overrides are ignored until the middleware that evaluates them exists.
+* `scheme` says who reads `body`: `xa11y_stable_id` and `xa11y_selector` look an element up, `cel` computes a value.
+* `kind` is a free string saying what comes out: `element`, `window`, `string`, `bool`, `json`.
+* `run_cxt` - Only set when part of plan: {driver_id, plan_id, run_id, step_id, args_overrides},
 ";
 
 const STEP_DOC: &str = "Can be called directly. Or much more efficiently, as part of multi step plan.
 # Arguments
-All Function arguments are Replaceable with Expr{scheme, kind, body}, and can be set in the plan, or in the step call.
-* `RunContext` - Only set when part of plan: {driver_id, plan_id, run_id, step_id},
+Every argument can be replaced through `run_cxt.args_overrides`: a map of argument name to Expr{scheme, kind, body}.
+Overrides are ignored until the middleware that evaluates them exists.
+* `scheme` says who reads `body`: `xa11y_stable_id` and `xa11y_selector` look an element up, `cel` computes a value.
+* `kind` is a free string saying what comes out: `element`, `window`, `string`, `bool`, `json`.
+* `run_cxt` - Only set when part of plan: {driver_id, plan_id, run_id, step_id, args_overrides},
 ";
 
 /// Chained from `step_read` and `step_act` with the parsed arguments and the item. Puts
