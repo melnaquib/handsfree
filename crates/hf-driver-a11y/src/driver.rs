@@ -42,7 +42,6 @@ impl A11yDriver {
         A11yDriver {
             inner: Arc::new(Inner {
                 provider: Some(provider),
-                ..Inner::default()
             }),
         }
     }

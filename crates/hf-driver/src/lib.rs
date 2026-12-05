@@ -16,7 +16,6 @@ pub mod utils;
 use std::fmt::Display;
 use std::future::Future;
 use std::str::FromStr;
-use std::sync::Arc;
 
 use serde::de::DeserializeOwned;
 use serde::Serialize;
