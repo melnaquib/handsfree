@@ -1,0 +1,14 @@
+{
+  "created_at": "2026-12-05T13:01:16.684014+00:00",
+  "flattened": false,
+  "friendly_name": "Clipboard steps: copy and paste",
+  "mission_id": "01M934PSYWV8CPMGBKMRBEWT9Y",
+  "mission_number": null,
+  "mission_slug": "clipboard-steps-01M934PS",
+  "mission_type": "software-dev",
+  "purpose_context": "A plan author needs to put text into an app that has no accessible text field, or paste long text fast. clipboard_copy sets the clipboard text; clipboard_paste puts text on the clipboard, sends the paste key chord to the focused element and restores what the clipboard held before. Both are act steps that go through the approval flow. Reading the clipboard is out of scope for privacy.",
+  "purpose_tldr": "Two a11y driver steps, clipboard_copy and clipboard_paste, over the arboard crate.",
+  "slug": "clipboard-steps-01M934PS",
+  "target_branch": "feat/clipboard-steps",
+  "topology": "single_branch"
+}
