@@ -1,8 +1,10 @@
 //! The driver. Its steps are not registered yet.
 
+use std::fmt;
 use std::sync::{Arc, OnceLock, RwLock, Weak};
 
-use hf_driver::{CoordMiddleware, Driver, DriverRunContext, StepSet, StepTurn};
+use hf_driver::{CoordMiddleware, Driver, DriverRunContext, StepError, StepSet, StepTurn};
+use xa11y::Provider;
 
 const DESCRIPTION: &str = "Accessibility driver (xa11y)";
 
@@ -13,9 +15,39 @@ pub struct A11yDriver {
     inner: Arc<Inner>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Default)]
 struct Inner {
+    /// The accessibility provider; none means the platform's own, found on first use.
+    provider: Option<Arc<dyn Provider>>,
     coord_middleware: RwLock<Option<Arc<CoordMiddleware>>>,
+}
+
+impl fmt::Debug for Inner {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Inner")
+            .field("provider", &self.provider.as_ref().map(|_| "custom"))
+            .finish_non_exhaustive()
+    }
+}
+
+impl A11yDriver {
+    /// A driver that searches the given provider's tree, such as xa11y's in-memory mock.
+    pub fn with_provider(provider: Arc<dyn Provider>) -> Self {
+        A11yDriver {
+            inner: Arc::new(Inner {
+                provider: Some(provider),
+                ..Inner::default()
+            }),
+        }
+    }
+
+    /// The provider a step resolves its target in.
+    pub(crate) fn provider(&self) -> Result<Arc<dyn Provider>, StepError> {
+        match &self.inner.provider {
+            Some(p) => Ok(Arc::clone(p)),
+            None => xa11y::provider().map_err(StepError::failed),
+        }
+    }
 }
 
 impl Driver for A11yDriver {

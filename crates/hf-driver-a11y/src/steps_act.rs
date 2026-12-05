@@ -1,7 +1,6 @@
 //! The input and output structs of the act steps: each step takes one `<Step>StepInput` and
 //! returns a `<Step>StepOutput`. The steps are in `steps.rs`.
 
-use hf_core::RunContext;
 use hf_driver::{step_act_input, step_act_output};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -14,8 +13,6 @@ use crate::target::Target;
 pub struct FocusStepInput {
     /// A window (brought to the front) or a node.
     pub target: Target,
-    /// Only set when the step runs as part of a plan.
-    pub run_cxt: Option<RunContext>,
 }
 
 /// Output of `focus`: the request was delivered.
@@ -31,8 +28,6 @@ pub struct FocusStepOutput {
 pub struct CloseWindowStepInput {
     /// The window to close. The app may ask to save, so the result never says the window is gone.
     pub window: Target,
-    /// Only set when the step runs as part of a plan.
-    pub run_cxt: Option<RunContext>,
 }
 
 /// Output of `close_window`: the request was delivered.
@@ -50,8 +45,6 @@ pub struct InvokeStepInput {
     pub node: Target,
     /// The accessibility action to perform.
     pub name: String,
-    /// Only set when the step runs as part of a plan.
-    pub run_cxt: Option<RunContext>,
 }
 
 /// Output of `invoke`: the request was delivered.
@@ -67,8 +60,6 @@ pub struct InvokeStepOutput {
 pub struct ClickStepInput {
     /// The node to click. The accessibility actions that mean "click" are tried in order.
     pub node: Target,
-    /// Only set when the step runs as part of a plan.
-    pub run_cxt: Option<RunContext>,
 }
 
 /// Output of `click`: the request was delivered.
@@ -86,8 +77,6 @@ pub struct SetValueStepInput {
     pub node: Target,
     /// The new value.
     pub value: String,
-    /// Only set when the step runs as part of a plan.
-    pub run_cxt: Option<RunContext>,
 }
 
 /// Output of `set_value`: the request was delivered.
@@ -105,8 +94,6 @@ pub struct TypeTextStepInput {
     pub node: Target,
     /// The text to type.
     pub text: String,
-    /// Only set when the step runs as part of a plan.
-    pub run_cxt: Option<RunContext>,
 }
 
 /// Output of `type_text`: the request was delivered.
@@ -124,8 +111,6 @@ pub struct LaunchProgramStepInput {
     pub program: String,
     /// Its arguments.
     pub args: Option<Vec<String>>,
-    /// Only set when the step runs as part of a plan.
-    pub run_cxt: Option<RunContext>,
 }
 
 /// Output of `launch_program`: the program was started.
@@ -143,8 +128,6 @@ pub struct LaunchProgramStepOutput {
 pub struct OpenTargetStepInput {
     /// A file or URL for the default handler.
     pub target: String,
-    /// Only set when the step runs as part of a plan.
-    pub run_cxt: Option<RunContext>,
 }
 
 /// Output of `open_target`: the request was delivered.
@@ -164,8 +147,6 @@ pub struct UserConfirmStepInput {
     pub title: Option<String>,
     /// How long to wait; none waits for ever.
     pub timeout_ms: Option<u64>,
-    /// Only set when the step runs as part of a plan.
-    pub run_cxt: Option<RunContext>,
 }
 
 /// Output of `user_confirm`.
@@ -186,8 +167,6 @@ pub struct UserNotifyStepInput {
     pub title: Option<String>,
     /// How long to wait for OK.
     pub timeout_ms: Option<u64>,
-    /// Only set when the step runs as part of a plan.
-    pub run_cxt: Option<RunContext>,
 }
 
 /// Output of `user_notify`.
