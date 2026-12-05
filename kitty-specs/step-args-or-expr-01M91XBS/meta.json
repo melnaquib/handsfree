@@ -24,6 +24,7 @@
   "purpose_context": "The generated step docs already promise that every step argument can be replaced by an Expr, but OrExpr exists only in hf-core and no step signature uses it. This mission makes the promise true for driver steps, tracked by bead hf-coy.4.",
   "purpose_tldr": "Step method arguments can be given either as a plain value or as an Expr that is resolved at run time.",
   "slug": "step-args-or-expr-01M91XBS",
+  "status_phase": "1",
   "target_branch": "feat/step-args-or-expr",
   "topology": "coord",
   "vcs": "git",
