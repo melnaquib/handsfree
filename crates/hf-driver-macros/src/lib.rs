@@ -6,8 +6,9 @@
 //! `step_tool` with the arguments and the item. `step_tool` chains, each in its own file:
 //! `step_coord` (empty for now), `step_doc` and last `mcp_tool` (pmcp's macro, `safety` as its
 //! annotations). A step takes one `<Step>StepInput` struct and returns a `<Step>StepOutput`; those
-//! structs are tagged `step_read_input`, `step_read_output`, `step_act_input` and `step_act_output`
-//! (they do nothing yet). `step_tool`, `step_coord` and `step_doc` are also
+//! structs are tagged `step_read_input`, `step_read_output`, `step_act_input` and `step_act_output`.
+//! The two input tags call `step_input`, which appends `run_cxt: Option<::hf_core::RunContext>` as
+//! the last field (the using crate needs `hf-core`); the two output tags do nothing. `step_tool`, `step_coord` and `step_doc` are also
 //! macros of their own, for a function that is not a step. Design: `docs/drivers/step-macros.md`.
 
 mod driver;
@@ -15,6 +16,7 @@ mod mcp_tool;
 mod step_args;
 mod step_coord;
 mod step_doc;
+mod step_input;
 mod step_io;
 mod step_tool;
 
@@ -62,28 +64,30 @@ pub fn driver(attr: TokenStream, item: TokenStream) -> TokenStream {
     driver::driver(attr.into(), item.into()).into()
 }
 
-/// Tags the input struct of a read step. Does nothing yet.
+/// Tags the input struct of a read step: adds `run_cxt` (see `step_input`). Write it above the
+/// `derive` attributes.
 #[proc_macro_attribute]
 pub fn step_read_input(attr: TokenStream, item: TokenStream) -> TokenStream {
-    step_io::step_io(attr.into(), item.into()).into()
+    step_io::step_io_input(attr.into(), item.into()).into()
 }
 
-/// Tags the output struct of a read step. Does nothing yet.
+/// Tags the output struct of a read step. Does nothing.
 #[proc_macro_attribute]
 pub fn step_read_output(attr: TokenStream, item: TokenStream) -> TokenStream {
-    step_io::step_io(attr.into(), item.into()).into()
+    step_io::step_io_output(attr.into(), item.into()).into()
 }
 
-/// Tags the input struct of an act step. Does nothing yet.
+/// Tags the input struct of an act step: adds `run_cxt` (see `step_input`). Write it above the
+/// `derive` attributes.
 #[proc_macro_attribute]
 pub fn step_act_input(attr: TokenStream, item: TokenStream) -> TokenStream {
-    step_io::step_io(attr.into(), item.into()).into()
+    step_io::step_io_input(attr.into(), item.into()).into()
 }
 
-/// Tags the output struct of an act step. Does nothing yet.
+/// Tags the output struct of an act step. Does nothing.
 #[proc_macro_attribute]
 pub fn step_act_output(attr: TokenStream, item: TokenStream) -> TokenStream {
-    step_io::step_io(attr.into(), item.into()).into()
+    step_io::step_io_output(attr.into(), item.into()).into()
 }
 
 /// Parses the arguments for a chained macro used by itself, then runs it. A bad argument is a
