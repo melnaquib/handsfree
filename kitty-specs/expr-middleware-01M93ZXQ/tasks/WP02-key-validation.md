@@ -4,7 +4,7 @@ title: Key validation
 dependencies:
 - WP01
 requirement_refs:
-- FR-007
+- FR-002
 planning_base_branch: feat/expr-middleware
 merge_target_branch: feat/expr-middleware
 branch_strategy: Planning artifacts for this mission were generated on feat/expr-middleware. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/expr-middleware unless the human explicitly redirects the landing branch.
@@ -94,7 +94,7 @@ Call the check from the xa11y driver's `eval_overrides` (one line in `overrides.
 
 ## Reviewer guidance
 
-Check FR-007 has a test per rejection case and the argument names have one source.
+Check FR-002 has a test per rejection case and the argument names have one source.
 
 ## Activity Log
 

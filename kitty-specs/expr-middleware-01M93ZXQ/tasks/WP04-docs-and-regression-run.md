@@ -5,7 +5,7 @@ dependencies:
 - WP02
 - WP03
 requirement_refs:
-- FR-012
+- FR-007
 planning_base_branch: feat/expr-middleware
 merge_target_branch: feat/expr-middleware
 branch_strategy: Planning artifacts for this mission were generated on feat/expr-middleware. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/expr-middleware unless the human explicitly redirects the landing branch.

@@ -68,13 +68,13 @@ No Charter Check violations.
 ### IC-00 — Coordination skeleton (DONE)
 
 - **Purpose**: `CoordMiddleware`, `DriverHooks`, `Driver::{id, descr, report_progress, eval_overrides, coord_hooks}`, multi-driver lookup by `run_cxt.driver_id`, uncoordinated calls untouched, docs of ADR 0007 and `architecture.md`.
-- **Relevant requirements**: FR-001 to FR-005
+- **Relevant requirements**: B-001 to B-005
 - **Evidence**: commits `dce0dde`, `75bedfd`, `2db006c`; tests `coord_middleware_tests.rs`, `tests/coord_hooks.rs`.
 
 ### IC-01 — Override evaluation in the xa11y driver
 
 - **Purpose**: `eval_overrides` reads `run_cxt.args_overrides` (map argument name to `Expr`), evaluates each `Expr` by scheme, checks the value against the kind, replaces the arguments all or none, and fails with an error that names argument, scheme and kind.
-- **Relevant requirements**: FR-006, FR-008, FR-009
+- **Relevant requirements**: FR-001, FR-003, FR-004
 - **Affected surfaces**: `hf-driver-a11y/src/overrides.rs`, `driver.rs`
 - **Sequencing/depends-on**: none
 - **Risks**: how `StepError` carries a message that names argument, scheme and kind (check `crates/hf-driver/src/error.rs`); how the error reaches the client.
@@ -82,7 +82,7 @@ No Charter Check violations.
 ### IC-02 — Key validation (open question)
 
 - **Purpose**: a key must be an argument of the step and not `run_cxt`; the valid arguments are listed in the error.
-- **Relevant requirements**: FR-007
+- **Relevant requirements**: FR-002
 - **Affected surfaces**: option A: a shared function in `hf-driver` that drivers call from `eval_overrides` with the tool's argument names; option B: a driver-level `eval_expr` hook, with the generic mechanics in `CoordMiddleware`. Either way the names come from the tool's input schema.
 - **Sequencing/depends-on**: IC-01; the owner's choice.
 - **Risks**: `eval_overrides` gets only `args` and `run_cxt`, not the tool name; the tool name or its argument names must reach the hook (option A: a parameter or a closure; option B: the middleware has `tool_name`).
@@ -90,7 +90,7 @@ No Charter Check violations.
 ### IC-03 — The xa11y schemes
 
 - **Purpose**: `xa11y_selector` (parsed with xa11y's selector parser, returned as is) and `xa11y_stable_id` (`[stable_id="<escaped body>"]`), kind `element` only.
-- **Relevant requirements**: FR-010, FR-011
+- **Relevant requirements**: FR-005, FR-006
 - **Affected surfaces**: `hf-driver-a11y/src/xa11y_exprs.rs`, one line in the dispatch of `overrides.rs`
 - **Sequencing/depends-on**: IC-01 (dispatch)
 - **Risks**: escaping rules of xa11y string literals (`xa11y-core` `selector.rs`); the open question for `window` and `desktop`.
@@ -98,7 +98,7 @@ No Charter Check violations.
 ### IC-04 — Docs
 
 - **Purpose**: `docs/drivers/step-macros.md` says overrides are applied by the driver's `eval_overrides`, lists the schemes that exist and those that do not.
-- **Relevant requirements**: FR-012
+- **Relevant requirements**: FR-007
 - **Sequencing/depends-on**: IC-01 to IC-03
 - **Risks**: docs must not promise `cel`.
 

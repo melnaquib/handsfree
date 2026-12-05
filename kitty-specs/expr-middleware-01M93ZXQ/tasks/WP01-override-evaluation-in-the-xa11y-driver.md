@@ -3,9 +3,9 @@ work_package_id: WP01
 title: Override evaluation in the xa11y driver
 dependencies: []
 requirement_refs:
-- FR-006
-- FR-008
-- FR-009
+- FR-001
+- FR-003
+- FR-004
 planning_base_branch: feat/expr-middleware
 merge_target_branch: feat/expr-middleware
 branch_strategy: Planning artifacts for this mission were generated on feat/expr-middleware. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/expr-middleware unless the human explicitly redirects the landing branch.
@@ -94,7 +94,7 @@ The 5 s `step_turn` makes server tests slow; prefer unit tests and one or two se
 
 ## Reviewer guidance
 
-Check FR-006, FR-008 and FR-009 each have a test, nothing is applied unless every override passed, and `hf-driver` is untouched.
+Check FR-001, FR-003 and FR-004 each have a test, nothing is applied unless every override passed, and `hf-driver` is untouched.
 
 ## Activity Log
 

@@ -4,7 +4,7 @@ Mission `expr-middleware-01M93ZXQ`. Branch `feat/expr-middleware`. Subtask rows 
 
 ## Done: first slice (not work packages)
 
-The coordination skeleton was built before these work packages were written, in commits `dce0dde` (progress, `step_turn`, `eval_overrides`), `75bedfd` (one `CoordMiddleware` for all drivers, found by `run_cxt.driver_id`; `Driver::id`, `descr`, `report_progress`, `coord_hooks`; ADR 0007 and `docs/drivers/architecture.md`) and `2db006c` (cleanup). It covers FR-001 to FR-005. The earlier plan with an evaluator registry, a per-scheme trait and a separate override middleware is dropped.
+The coordination skeleton was built before these work packages were written, in commits `dce0dde` (progress, `step_turn`, `eval_overrides`), `75bedfd` (one `CoordMiddleware` for all drivers, found by `run_cxt.driver_id`; `Driver::id`, `descr`, `report_progress`, `coord_hooks`; ADR 0007 and `docs/drivers/architecture.md`) and `2db006c` (cleanup). It covers B-001 to B-005. The earlier plan with an evaluator registry, a per-scheme trait and a separate override middleware is dropped.
 
 ## Subtask Index
 
@@ -34,28 +34,28 @@ The coordination skeleton was built before these work packages were written, in 
 - Included subtasks: T001 T002 T003 T004 T005
 - Prompt: `tasks/WP01-override-evaluation-in-the-xa11y-driver.md`
 - Dependencies: none
-- Requirements: FR-006, FR-008, FR-009
+- Requirements: FR-001, FR-003, FR-004
 
 ### WP02 – Key validation (priority P1, blocked on an open decision)
 - Goal: Reject an override key that is not an argument of the step or is `run_cxt`, listing the valid arguments; the argument names come from the tool's input schema. Where it lives (shared helper or driver `eval_expr` hook) is the deferred decision 01M944TSZBXS4S0KZWJCQ442XT.
 - Included subtasks: T006 T007 T008 T009
 - Prompt: `tasks/WP02-key-validation.md`
 - Dependencies: WP01
-- Requirements: FR-007
+- Requirements: FR-002
 
 ### WP03 – The xa11y schemes (priority P2)
 - Goal: `xa11y_selector` and `xa11y_stable_id` (kind `element`) produce selector strings for `Target` arguments.
 - Included subtasks: T010 T011 T012 T013
 - Prompt: `tasks/WP03-the-xa11y-schemes.md`
 - Dependencies: WP01
-- Requirements: FR-010, FR-011
+- Requirements: FR-005, FR-006
 
 ### WP04 – Docs and regression run (priority P2)
 - Goal: `docs/drivers/step-macros.md` and the step docs say overrides are applied by the driver's `eval_overrides`, list the schemes that exist and the follow-ups; the whole workspace passes.
 - Included subtasks: T014 T015 T016
 - Prompt: `tasks/WP04-docs-and-regression-run.md`
 - Dependencies: WP02, WP03
-- Requirements: FR-012
+- Requirements: FR-007
 
 ## Parallelization
 

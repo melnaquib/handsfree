@@ -106,18 +106,18 @@ A plan names an element with scheme `xa11y_selector` or `xa11y_stable_id`, kind 
 
 | ID | Title | User Story | Priority | Status |
 |----|-------|------------|----------|--------|
-| FR-001 | One coordination middleware | As a server builder, I want one `CoordMiddleware` holding the hooks of every driver, found by `run_cxt.driver_id`, so that drivers do not each install a middleware. | High | Done (75bedfd) |
-| FR-002 | Driver hooks and identity | As a driver author, I want `Driver::coord_hooks`, `id`, `descr`, `report_progress`, `step_turn` and `eval_overrides` so that a driver plugs into the middleware. | High | Done (dce0dde, 75bedfd) |
-| FR-003 | Call sequence | As a plan runner, I want progress, `step_turn`, `eval_overrides`, progress, in that order, with an `eval_overrides` error rejecting the call before the step. | High | Done (dce0dde) |
-| FR-004 | Uncoordinated calls | As a caller, I want a call without `run_cxt` or naming an unknown driver to go through untouched. | High | Done (75bedfd) |
-| FR-005 | Docs of the call flow | As a reader, I want ADR 0007 and `docs/drivers/architecture.md` to describe the hooks and the call flow. | Medium | Done (75bedfd) |
-| FR-006 | Override evaluation in the xa11y driver | As a plan runner, I want the xa11y driver's `eval_overrides` to read `run_cxt.args_overrides`, evaluate each `Expr` by its scheme and replace the arguments, all or none. | High | Open |
-| FR-007 | Key validation | As a caller, I want an override key that is not an argument of the step, or is `run_cxt`, rejected, with the valid arguments listed. | High | Open [NEEDS CLARIFICATION: who validates and where the argument names come from] <!-- decision_id: 01M944TSZBXS4S0KZWJCQ442XT --> |
-| FR-008 | Value check by kind | As a plan author, I want the value checked against the kind: `desktop`, `window`, `element`, `string` need a JSON string; `bool` a boolean; `json` anything. | Medium | Open |
-| FR-009 | Clear errors, fail closed | As a caller, I want every rejection to name the argument, scheme and kind, and to leave the args untouched and the step not run. | High | Open |
-| FR-010 | xa11y_selector | As a plan author, I want scheme `xa11y_selector`, kind `element`, to produce the body as an xa11y selector string, parsed to prove it valid. | Medium | Open |
-| FR-011 | xa11y_stable_id | As a plan author, I want scheme `xa11y_stable_id`, kind `element`, to produce `[stable_id="<body>"]` with the body escaped. | Medium | Open |
-| FR-012 | Docs match behaviour | As a reader, I want `docs/drivers/step-macros.md` and the step docs to say that overrides are applied, which schemes exist and which are follow-ups. | Medium | Open |
+| B-001 | One coordination middleware | As a server builder, I want one `CoordMiddleware` holding the hooks of every driver, found by `run_cxt.driver_id`, so that drivers do not each install a middleware. | High | Done (75bedfd) |
+| B-002 | Driver hooks and identity | As a driver author, I want `Driver::coord_hooks`, `id`, `descr`, `report_progress`, `step_turn` and `eval_overrides` so that a driver plugs into the middleware. | High | Done (dce0dde, 75bedfd) |
+| B-003 | Call sequence | As a plan runner, I want progress, `step_turn`, `eval_overrides`, progress, in that order, with an `eval_overrides` error rejecting the call before the step. | High | Done (dce0dde) |
+| B-004 | Uncoordinated calls | As a caller, I want a call without `run_cxt` or naming an unknown driver to go through untouched. | High | Done (75bedfd) |
+| B-005 | Docs of the call flow | As a reader, I want ADR 0007 and `docs/drivers/architecture.md` to describe the hooks and the call flow. | Medium | Done (75bedfd) |
+| FR-001 | Override evaluation in the xa11y driver | As a plan runner, I want the xa11y driver's `eval_overrides` to read `run_cxt.args_overrides`, evaluate each `Expr` by its scheme and replace the arguments, all or none. | High | Open |
+| FR-002 | Key validation | As a caller, I want an override key that is not an argument of the step, or is `run_cxt`, rejected, with the valid arguments listed. | High | Open [NEEDS CLARIFICATION: who validates and where the argument names come from] <!-- decision_id: 01M944TSZBXS4S0KZWJCQ442XT --> |
+| FR-003 | Value check by kind | As a plan author, I want the value checked against the kind: `desktop`, `window`, `element`, `string` need a JSON string; `bool` a boolean; `json` anything. | Medium | Open |
+| FR-004 | Clear errors, fail closed | As a caller, I want every rejection to name the argument, scheme and kind, and to leave the args untouched and the step not run. | High | Open |
+| FR-005 | xa11y_selector | As a plan author, I want scheme `xa11y_selector`, kind `element`, to produce the body as an xa11y selector string, parsed to prove it valid. | Medium | Open |
+| FR-006 | xa11y_stable_id | As a plan author, I want scheme `xa11y_stable_id`, kind `element`, to produce `[stable_id="<body>"]` with the body escaped. | Medium | Open |
+| FR-007 | Docs match behaviour | As a reader, I want `docs/drivers/step-macros.md` and the step docs to say that overrides are applied, which schemes exist and which are follow-ups. | Medium | Open |
 
 ### Non-Functional Requirements
 

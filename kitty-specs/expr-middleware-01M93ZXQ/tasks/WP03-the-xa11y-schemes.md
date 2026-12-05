@@ -4,8 +4,8 @@ title: The xa11y schemes
 dependencies:
 - WP01
 requirement_refs:
-- FR-010
-- FR-011
+- FR-005
+- FR-006
 planning_base_branch: feat/expr-middleware
 merge_target_branch: feat/expr-middleware
 branch_strategy: Planning artifacts for this mission were generated on feat/expr-middleware. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/expr-middleware unless the human explicitly redirects the landing branch.
@@ -86,7 +86,7 @@ Escaping: a stable id with a quote must not break out of the attribute value; th
 
 ## Reviewer guidance
 
-Check FR-010 and FR-011 each have tests, nothing touches the accessibility tree, and no `cel`, `xa11y_app` or `xa11y_pid` code was added.
+Check FR-005 and FR-006 each have tests, nothing touches the accessibility tree, and no `cel`, `xa11y_app` or `xa11y_pid` code was added.
 
 ## Activity Log
 
