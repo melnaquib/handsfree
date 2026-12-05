@@ -74,7 +74,8 @@
       "last_transition_at": "2026-12-05T20:56:24.709185+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Ready for review"
+        "Ready for review",
+        "Review passed: Target is an xa11y selector string resolved via system-root Locator; errors on none/several/malformed; mock-tree tests; driver.rs with_provider seam accepted as minimal (xa11y has no provider override)"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
