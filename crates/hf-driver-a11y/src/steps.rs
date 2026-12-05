@@ -41,7 +41,7 @@ impl A11yDriver {
         &self,
         input: WindowInfoStepInput,
     ) -> Result<WindowInfoStepOutput, StepError> {
-        let el = input.window.element()?;
+        let el = input.window.resolve(&self.provider()?)?;
         Ok(WindowInfoStepOutput {
             window: WindowInfo::of(el.data(), el.pid()),
         })
@@ -51,7 +51,7 @@ impl A11yDriver {
     #[step_read]
     pub fn node_info(&self, input: NodeInfoStepInput) -> Result<NodeInfoStepOutput, StepError> {
         Ok(NodeInfoStepOutput {
-            node: NodeInfo::of(input.node.element()?.data()),
+            node: NodeInfo::of(input.node.resolve(&self.provider()?)?.data()),
         })
     }
 
@@ -63,7 +63,7 @@ impl A11yDriver {
             .max_nodes(input.nodes.unwrap_or(DEFAULT_NODES));
         let capture = input
             .root
-            .element()?
+            .resolve(&self.provider()?)?
             .capture(&options)
             .map_err(StepError::failed)?;
         Ok(TreeStepOutput {
@@ -94,7 +94,7 @@ impl A11yDriver {
     /// Brings a window to the front, or focuses a node.
     #[step_act]
     pub fn focus(&self, input: FocusStepInput) -> Result<FocusStepOutput, StepError> {
-        let el = input.target.element()?;
+        let el = input.target.resolve(&self.provider()?)?;
         if el.data().role == Role::Window {
             el.activate()
         } else {
@@ -110,7 +110,11 @@ impl A11yDriver {
         &self,
         input: CloseWindowStepInput,
     ) -> Result<CloseWindowStepOutput, StepError> {
-        input.window.element()?.close().map_err(StepError::failed)?;
+        input
+            .window
+            .resolve(&self.provider()?)?
+            .close()
+            .map_err(StepError::failed)?;
         Ok(CloseWindowStepOutput { dispatched: true })
     }
 
@@ -119,7 +123,7 @@ impl A11yDriver {
     pub fn invoke(&self, input: InvokeStepInput) -> Result<InvokeStepOutput, StepError> {
         input
             .node
-            .element()?
+            .resolve(&self.provider()?)?
             .perform_action(&input.name)
             .map_err(StepError::failed)?;
         Ok(InvokeStepOutput { dispatched: true })
@@ -128,7 +132,7 @@ impl A11yDriver {
     /// Tries the accessibility actions that mean "click".
     #[step_act]
     pub fn click(&self, input: ClickStepInput) -> Result<ClickStepOutput, StepError> {
-        let el = input.node.element()?;
+        let el = input.node.resolve(&self.provider()?)?;
         let name = CLICK_ACTIONS
             .iter()
             .find(|a| el.data().actions.iter().any(|x| x == *a))
@@ -142,7 +146,7 @@ impl A11yDriver {
     pub fn set_value(&self, input: SetValueStepInput) -> Result<SetValueStepOutput, StepError> {
         input
             .node
-            .element()?
+            .resolve(&self.provider()?)?
             .set_value(&input.value)
             .map_err(StepError::failed)?;
         Ok(SetValueStepOutput { dispatched: true })
@@ -153,7 +157,7 @@ impl A11yDriver {
     pub fn type_text(&self, input: TypeTextStepInput) -> Result<TypeTextStepOutput, StepError> {
         input
             .node
-            .element()?
+            .resolve(&self.provider()?)?
             .type_text(&input.text)
             .map_err(StepError::failed)?;
         Ok(TypeTextStepOutput { dispatched: true })
