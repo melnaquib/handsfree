@@ -14,7 +14,7 @@ fn server() -> Server {
         .unwrap()
 }
 
-const STEPS: [&str; 15] = [
+const STEPS: [&str; 17] = [
     "call_llm",
     "call_jev",
     "window_info",
@@ -30,6 +30,8 @@ const STEPS: [&str; 15] = [
     "type_text",
     "launch_program",
     "open_target",
+    "clipboard_copy",
+    "clipboard_paste",
 ];
 
 #[test]
@@ -75,4 +77,23 @@ fn the_description_ends_with_the_notes() {
     println!("{}", description("a11y_user_confirm"));
     assert!(description("a11y_user_confirm").ends_with("# Notes\nplan: {human_ix: wait}"));
     assert!(description("a11y_tree").ends_with("# Notes"));
+}
+
+#[test]
+fn the_clipboard_steps_are_act_steps_with_plain_inputs() {
+    let server = server();
+    for (name, props) in [
+        ("a11y_clipboard_copy", vec!["text", "run_cxt"]),
+        ("a11y_clipboard_paste", vec!["text", "chord", "run_cxt"]),
+    ] {
+        let info = server.get_tool(name).unwrap().metadata().unwrap();
+        let schema = &info.input_schema;
+        let got: Vec<_> = schema["properties"].as_object().unwrap().keys().collect();
+        assert_eq!(got, props, "{name}");
+        assert_eq!(schema["required"], serde_json::json!(["text"]), "{name}");
+        let text = schema["properties"]["text"].to_string();
+        assert!(!text.contains("scheme"), "{name}: no Expr in the input");
+        let ann = serde_json::to_value(&info).unwrap();
+        assert_eq!(ann["annotations"]["readOnlyHint"], false, "{name}");
+    }
 }

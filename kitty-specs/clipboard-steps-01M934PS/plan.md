@@ -31,7 +31,7 @@ Add the act steps `clipboard_copy` and `clipboard_paste` to `A11yDriver`. A new 
 ## Design
 
 - `Chord { ctrl, shift, alt, meta, key }` parsed from `"ctrl+shift+v"`: case-insensitive, `+` separated, modifiers `ctrl|shift|alt|meta|super|cmd`, key is one ASCII letter or digit or `insert`. Anything else is `BadArgs` before the clipboard is touched.
-- Paste algorithm (under the port mutex): validate size (1 MiB) and chord; read previous text (error means none); set text; send chord; wait `restore_delay(len)` (200 ms plus 1 microsecond per byte, at most 2 s); if the clipboard still holds our text and previous text exists, write it back; return `dispatched` and `restored`. A chord error still restores, then returns `Failed("no paste was made")`.
+- Paste algorithm (under the port mutex): validate size (1 MiB) and chord; read previous text (error means none); set text; send chord; wait `restore_delay(len)` (200 ms plus 2 microseconds per byte, at most 2 s); if the clipboard still holds our text and previous text exists, write it back; return `dispatched` and `restored`. A chord error still restores, then returns `Failed("no paste was made")`.
 - Errors carry a cause, never the text. A clipboard open failure maps to `StepError::Failed`.
 - Real clipboard: a fresh `arboard::Clipboard` per operation, so a missing display fails fast.
 - Plan hints: copy `plan(changes_ui = false, uses_input = false, needs_focus = false)` with `safety(idempotent = true)`; paste uses the act defaults.

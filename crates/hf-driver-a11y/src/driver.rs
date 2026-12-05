@@ -3,6 +3,7 @@
 use std::fmt;
 use std::sync::{Arc, OnceLock, RwLock, Weak};
 
+use crate::clipboard::ClipboardPort;
 use hf_driver::{CoordMiddleware, Driver, DriverRunContext, StepError, StepSet, StepTurn};
 use xa11y::Provider;
 
@@ -20,6 +21,23 @@ struct Inner {
     /// The accessibility provider; none means the platform's own, found on first use.
     provider: Option<Arc<dyn Provider>>,
     coord_middleware: RwLock<Option<Arc<CoordMiddleware>>>,
+    clipboard: ClipboardPort,
+}
+
+impl A11yDriver {
+    /// A driver whose clipboard steps use `clipboard` (tests give one with fakes).
+    pub fn with_clipboard(clipboard: ClipboardPort) -> Self {
+        A11yDriver {
+            inner: Arc::new(Inner {
+                clipboard,
+                ..Inner::default()
+            }),
+        }
+    }
+
+    pub(crate) fn clipboard(&self) -> &ClipboardPort {
+        &self.inner.clipboard
+    }
 }
 
 impl fmt::Debug for Inner {
