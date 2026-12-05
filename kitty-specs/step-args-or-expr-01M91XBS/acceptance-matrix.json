@@ -88,10 +88,10 @@
       "criterion_id": "FR-009",
       "description": "Verify FR-009 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "step_doc.rs STEP_DOC wording tests; docs/drivers/step-macros.md; Expr docs in hf-core expr.rs; WP05 (2 cycles) and WP01 approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-05T21:11:23.486960+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
