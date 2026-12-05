@@ -70,7 +70,7 @@ Use the `/ad-hoc-profile-load` skill to load the agent profile specified in the 
 ## Subtasks
 
 ### T006
-Write failing tests in `args_overrides_middleware_tests.rs` (call `on_request` directly, like `coord_middleware_tests.rs`) with fake evaluators and a fake `ArgNames`: no `run_cxt`, null, empty map or non-object `run_cxt` leave the args byte-for-byte unchanged and run no evaluator (FR-009); one override replaces its argument, also when the caller sent a different value; two overrides replace both.
+Write failing tests in `args_overrides_middleware_tests.rs` (call `on_request` directly, like `coord_middleware_tests.rs`) with fake evaluators and a fake `ArgNames`: no `run_cxt`, null, empty map or non-object `run_cxt` leave the args byte-for-byte unchanged and run no evaluator (FR-009); one override replaces its argument, also when the caller sent a different value; two overrides replace both; an override whose evaluator returns JSON `null` (kind `json`) sets the argument to `null`.
 
 ### T007
 Failing tests for rejection (FR-005, FR-006, FR-007, FR-008): key not in the tool's arguments; key `run_cxt`; unknown tool name; scheme without evaluator; evaluator error; value that does not fit the kind (number for `string`, string for `bool`, unknown kind); malformed Expr (missing member, extra member); one good plus one bad override leaves the args unchanged and the error names the bad argument, scheme and kind; the valid argument names are listed for a bad key.

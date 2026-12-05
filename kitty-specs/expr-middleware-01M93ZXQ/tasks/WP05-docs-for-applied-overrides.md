@@ -66,7 +66,7 @@ Update `docs/drivers/step-macros.md`: the "Target and Expr" and "Not decided" se
 Update `step_doc.rs` so the paragraph that tells a caller how `Expr` and overrides work no longer says overrides are ignored; update its tests.
 
 ### T023
-Add a short section to `docs/adr/0007-drivers-as-in-process-mcp-servers.md` call flow: the override middleware next to `CoordMiddleware`. Run the tests and formatting.
+Add a short section to `docs/adr/0007-drivers-as-in-process-mcp-servers.md` call flow: the override middleware next to `CoordMiddleware`. Last, run `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt --check` (NFR-001); note failures that are not from this mission in the Activity Log.
 
 ## Definition of Done
 
