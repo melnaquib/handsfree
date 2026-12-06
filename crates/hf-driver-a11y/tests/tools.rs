@@ -14,7 +14,7 @@ fn server() -> Server {
         .unwrap()
 }
 
-const STEPS: [&str; 15] = [
+const STEPS: [&str; 16] = [
     "call_llm",
     "call_jev",
     "window_info",
@@ -22,6 +22,7 @@ const STEPS: [&str; 15] = [
     "tree",
     "user_confirm",
     "user_notify",
+    "run_end",
     "focus",
     "close_window",
     "invoke",

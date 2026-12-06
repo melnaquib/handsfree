@@ -116,7 +116,7 @@ fn a_sequence_gives_the_first_step_not_yet_completed() {
 fn no_steps_go_once_the_run_has_ended() {
     let p = SequencePlan::new("p1").with_steps(["a", "b"]);
     let run = Run::new("p1");
-    run.end(Some(true));
+    run.end("s9", Some(true));
     assert!(p.next_steps(&run).is_empty());
 }
 
@@ -142,21 +142,23 @@ fn a_failure_stops_the_run_unless_the_plan_says_warn() {
     run.fail("a", "boom");
     assert_eq!(run.ended(), Some(RunEnd::Failure));
     assert_eq!(run.failure().unwrap().step_id, "a");
+    assert_eq!(run.end_step_id().as_deref(), Some("a"));
 }
 
 #[test]
-fn plan_end_maps_its_success_flag_and_the_first_end_stays() {
+fn run_end_maps_its_success_flag_and_the_first_end_stays() {
     for (flag, end) in [
         (Some(true), RunEnd::Success),
         (Some(false), RunEnd::Failure),
         (None, RunEnd::Unspecified),
     ] {
         let run = Run::new("p1");
-        run.end(flag);
+        run.end("s9", flag);
         assert_eq!(run.ended(), Some(end));
     }
     let run = Run::new("p1");
-    run.end(Some(true));
-    run.end(Some(false));
+    assert!(run.end("s1", Some(true)));
+    assert!(!run.end("s2", Some(false)));
     assert_eq!(run.ended(), Some(RunEnd::Success));
+    assert_eq!(run.end_step_id().as_deref(), Some("s1"));
 }

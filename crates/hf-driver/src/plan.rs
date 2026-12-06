@@ -180,16 +180,16 @@ pub struct Completed {
 /// How a run ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RunEnd {
-    /// Ended by `plan_end` with `success = true`.
+    /// Ended by `run_end` with `success = true`.
     Success,
-    /// Ended by `plan_end` with `success = false`, or stopped by a step that failed.
+    /// Ended by `run_end` with `success = false`, or stopped by a step that failed.
     Failure,
-    /// Ended by `plan_end` without saying.
+    /// Ended by `run_end` without saying.
     Unspecified,
 }
 
 impl RunEnd {
-    /// The end `plan_end(success)` means.
+    /// The end `run_end(success)` means.
     #[must_use]
     pub fn from_success(success: Option<bool>) -> Self {
         match success {
@@ -211,6 +211,8 @@ pub struct StepFailure {
 struct RunState {
     completed: BTreeMap<String, Completed>,
     ended: Option<RunEnd>,
+    /// The step that ended the run: `run_end`, or the step whose failure stopped it.
+    end_step_id: Option<String>,
     failure: Option<StepFailure>,
     warnings: Vec<StepFailure>,
 }
@@ -258,22 +260,30 @@ impl Run {
         self.state().completed.clone()
     }
 
-    /// Ends the run, as the `plan_end` step does. The first end stays; a later one is ignored.
-    pub fn end(&self, success: Option<bool>) {
-        self.state()
-            .ended
-            .get_or_insert(RunEnd::from_success(success));
+    /// Ends the run, as the `run_end` step does: `end_step_id` is that step's id. The first end
+    /// stays; a later one is ignored and gives `false`.
+    pub fn end(&self, step_id: &str, success: Option<bool>) -> bool {
+        let mut st = self.state();
+        if st.end_step_id.is_some() {
+            return false;
+        }
+        st.end_step_id = Some(step_id.to_string());
+        st.ended = Some(RunEnd::from_success(success));
+        true
     }
 
     /// A step failed and the plan does not say to go on: records it and ends the run with
-    /// [`RunEnd::Failure`].
+    /// [`RunEnd::Failure`], that step being the end step.
     pub fn fail(&self, step_id: &str, message: impl Into<String>) {
         let mut st = self.state();
         st.failure.get_or_insert(StepFailure {
             step_id: step_id.to_string(),
             message: message.into(),
         });
-        st.ended.get_or_insert(RunEnd::Failure);
+        if st.end_step_id.is_none() {
+            st.end_step_id = Some(step_id.to_string());
+            st.ended = Some(RunEnd::Failure);
+        }
     }
 
     /// A step failed and the plan says to go on (`warn_on_fail`): records a warning only.
@@ -282,6 +292,12 @@ impl Run {
             step_id: step_id.to_string(),
             message: message.into(),
         });
+    }
+
+    /// The id of the step that ended the run. If it is set the run is over.
+    #[must_use]
+    pub fn end_step_id(&self) -> Option<String> {
+        self.state().end_step_id.clone()
     }
 
     /// How the run ended, none while it goes on.

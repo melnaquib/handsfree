@@ -175,3 +175,19 @@ pub struct UserNotifyStepInput {
 pub struct UserNotifyStepOutput {
     pub acknowledged: bool,
 }
+
+/// Input of `run_end`.
+#[step_act_input]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct RunEndStepInput {
+    /// Whether the run reached its goal. Leave out to end it without saying.
+    pub success: Option<bool>,
+}
+
+/// Output of `run_end`.
+#[step_act_output]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct RunEndStepOutput {
+    /// False if the run had already ended; the first end stays.
+    pub ended: bool,
+}

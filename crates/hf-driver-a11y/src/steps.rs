@@ -91,6 +91,23 @@ impl A11yDriver {
         Err(StepError::Unsupported("user_notify"))
     }
 
+    /// Ends the run this call belongs to: the plan goes no further. `success` says whether the run
+    /// reached its goal. Needs `run_cxt`.
+    #[step_act(
+        safety(destructive = false, idempotent = true),
+        plan(changes_ui = false)
+    )]
+    pub fn run_end(&self, input: RunEndStepInput) -> Result<RunEndStepOutput, StepError> {
+        let cxt = input.run_cxt.ok_or(StepError::NoContext)?;
+        let run = self
+            .plan_runs()
+            .get_run(&cxt.run_id)
+            .ok_or_else(|| StepError::BadArgs(format!("unknown run: {}", cxt.run_id)))?;
+        Ok(RunEndStepOutput {
+            ended: run.end(&cxt.step_id, input.success),
+        })
+    }
+
     /// Brings a window to the front, or focuses a node.
     #[step_act]
     pub fn focus(&self, input: FocusStepInput) -> Result<FocusStepOutput, StepError> {
