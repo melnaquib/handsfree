@@ -1,4 +1,5 @@
 {
+  "baseline_merge_commit": "968baaef03e3e924f329fa862fedeb5a8773cf18",
   "created_at": "2026-12-06T18:36:08.602754+00:00",
   "flattened": false,
   "friendly_name": "File dialogs: pick_file, pick_files, save_file",
@@ -9,6 +10,7 @@
   "purpose_context": "Recording and replay need to ask the human for a file to open or a place to save. pick_file, pick_files and save_file sit next to ask and confirm in hf-gui, run the blocking native dialog on the same timeout helper, and take plain filter lists. No new types, no new dependency or feature.",
   "purpose_tldr": "Three plain hf-gui functions over rfd::FileDialog for the planned recording and replay features.",
   "slug": "file-dialogs-01M96A8N",
+  "status_phase": "1",
   "target_branch": "feat/file-dialogs",
   "topology": "single_branch",
   "vcs": "git",
