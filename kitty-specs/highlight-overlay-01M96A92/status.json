@@ -28,7 +28,8 @@
       "last_transition_at": "2026-12-06T18:46:14.506339+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "WP01 implemented"
+        "WP01 implemented",
+        "Review passed: tests, clippy, fmt clean; one finding (stroke gap) fixed in dab355f"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
