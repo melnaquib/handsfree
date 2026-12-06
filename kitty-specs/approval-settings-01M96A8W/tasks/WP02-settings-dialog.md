@@ -8,6 +8,9 @@ requirement_refs:
 planning_base_branch: feat/approval-settings
 merge_target_branch: feat/approval-settings
 branch_strategy: Planning artifacts for this mission were generated on feat/approval-settings. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/approval-settings unless the human explicitly redirects the landing branch.
+base_branch: kitty/mission-approval-settings-01M96A8W
+base_commit: a30325bcd8e425eb16019f260fef9fc4754b6b0d
+created_at: '2026-12-06T18:49:43.703549+00:00'
 subtasks:
 - T004
 - T005
