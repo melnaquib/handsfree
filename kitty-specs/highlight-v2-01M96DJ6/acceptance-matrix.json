@@ -68,10 +68,10 @@
       "criterion_id": "FR-007",
       "description": "Verify FR-007 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "hf-gui overlay.rs and overlay_tests.rs: one hidden click-through viewport, scene bounds, label placement, state, headless draw; thread, window and tray entry NOT run on a display (none here)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:39.339951+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
