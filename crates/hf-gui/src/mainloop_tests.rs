@@ -111,3 +111,80 @@ fn the_gui_host_opens_windows_in_the_shared_state_and_focuses_a_second_request()
     assert_eq!(host.open(Window::About, false), Opened::Focused);
     assert!(windows.lock().unwrap().is_open(Window::About));
 }
+
+#[test]
+fn viewports_only_where_the_overlay_window_works() {
+    assert_eq!(choose_host(&Ok(())), HostKind::Viewports);
+    let wayland = Err(GuiError("not supported on Wayland".into()));
+    assert_eq!(choose_host(&wayland), HostKind::Processes);
+}
+
+/// Records what would be started; fails on demand.
+#[derive(Default)]
+struct FakeSpawn {
+    started: Arc<Mutex<Vec<Vec<String>>>>,
+    fail: bool,
+    exited: Arc<std::sync::atomic::AtomicBool>,
+}
+
+struct FakeRunning(Arc<std::sync::atomic::AtomicBool>);
+
+impl Running for FakeRunning {
+    fn is_running(&mut self) -> bool {
+        !self.0.load(std::sync::atomic::Ordering::SeqCst)
+    }
+}
+
+impl Spawn for FakeSpawn {
+    fn spawn(&mut self, args: &[&str]) -> std::io::Result<Box<dyn Running + Send>> {
+        if self.fail {
+            return Err(std::io::Error::other("no such executable"));
+        }
+        self.started
+            .lock()
+            .unwrap()
+            .push(args.iter().map(|a| (*a).to_string()).collect());
+        Ok(Box::new(FakeRunning(Arc::clone(&self.exited))))
+    }
+}
+
+#[test]
+fn the_process_host_starts_each_window_once_while_it_runs() {
+    let spawner = FakeSpawn::default();
+    let started = Arc::clone(&spawner.started);
+    let exited = Arc::clone(&spawner.exited);
+    let mut host = ProcessHost::new(spawner);
+    assert_eq!(host.open(Window::About, true), Opened::New);
+    assert_eq!(host.open(Window::Settings, false), Opened::New);
+    assert_eq!(host.open(Window::Settings, false), Opened::Focused);
+    assert_eq!(host.open(Window::About, false), Opened::Focused);
+    assert_eq!(
+        *started.lock().unwrap(),
+        vec![
+            vec!["about".to_string(), "minimized".to_string()],
+            vec!["settings".to_string()]
+        ]
+    );
+    // Once the window process has exited, the next request starts a new one.
+    exited.store(true, std::sync::atomic::Ordering::SeqCst);
+    assert_eq!(host.open(Window::Settings, false), Opened::New);
+    assert_eq!(started.lock().unwrap().len(), 3);
+}
+
+#[test]
+fn a_process_that_cannot_start_is_a_failure_and_the_loop_goes_on() {
+    let mut host = ProcessHost::new(FakeSpawn {
+        fail: true,
+        ..Default::default()
+    });
+    // The failure is logged as a warning (see `ProcessHost::open`) and reported as `Failed`.
+    assert_eq!(host.open(Window::Settings, false), Opened::Failed);
+    assert!(matches!(
+        dispatch(UiMsg::Open(Window::About), &mut host),
+        Flow::Continue
+    ));
+    assert!(matches!(
+        dispatch(UiMsg::Quit, &mut host),
+        Flow::Stop(Ok(()))
+    ));
+}

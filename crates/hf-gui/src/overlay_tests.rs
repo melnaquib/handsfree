@@ -241,14 +241,3 @@ fn drawing_a_scene_with_labels_needs_no_display() {
     let mut harness = Harness::new_ui(|ui| draw_scene(ui, &scene, bounds.min));
     harness.run();
 }
-
-#[test]
-fn the_root_window_is_hidden_when_the_overlay_works_and_visible_when_it_does_not() {
-    assert_eq!(root_viewport(true).visible, Some(false));
-    // Wayland never redraws a hidden window, so the viewports of Settings and About need it shown.
-    let visible = root_viewport(false);
-    assert_eq!(visible.visible, Some(true));
-    assert_eq!(visible.mouse_passthrough, Some(true));
-    assert_eq!(visible.transparent, Some(true));
-    assert_eq!(visible.taskbar, Some(false));
-}
