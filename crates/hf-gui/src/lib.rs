@@ -7,11 +7,15 @@
 //! `handsfree settings` or `handsfree about`. A window is an ordinary visible window that ends when
 //! it is closed, because on Wayland a hidden or minimized window is never redrawn, so it could not
 //! be asked to come back.
+//!
+//! The highlight overlay is the exception: it is one hidden, click-through window inside the tray
+//! process, driven by [`highlight_show`] and [`highlight_hide`] (see `overlay.rs`).
 
 mod about;
 mod app;
 mod dialog;
 mod highlight;
+mod overlay;
 mod settings_dialog;
 #[cfg(target_os = "linux")]
 mod systray;
@@ -21,7 +25,10 @@ pub use dialog::{
     ask, confirm, pick_file, pick_files, save_file, MessageButtons, MessageDialogResult,
     MessageLevel,
 };
-pub use highlight::{highlight_supported, highlight_window};
+pub use highlight::highlight_supported;
+pub use overlay::{
+    highlight_hide, highlight_show, OverlayItem, MAX_DESCR_CHARS, MAX_ITEMS, MAX_TITLE_CHARS,
+};
 
 /// Show the tray and block until the user chooses Quit.
 ///

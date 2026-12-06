@@ -75,6 +75,94 @@ pub struct Settings {
     pub jev: JevEndpoint,
     /// Desktop GUI.
     pub gui: Gui,
+    /// The highlight overlay.
+    pub highlight: Highlight,
+}
+
+/// The highlight overlay: how a highlighted rectangle and its label look and how long it stays.
+///
+/// A colour is `#RRGGBB` or `#RRGGBBAA`; an empty string means the brand default (`hf-brand`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Highlight {
+    /// Colour of the border. Empty: the brand orange.
+    pub border_color: String,
+    /// Colour of the translucent fill inside the border. Empty: the brand orange, mostly transparent.
+    pub fill_color: String,
+    /// Colour of the label text. Empty: the brand's dark text colour.
+    pub label_text_color: String,
+    /// Colour behind the label text. Empty: the brand orange, nearly opaque.
+    pub label_background_color: String,
+    /// Border thickness in pixels, 1 to 32.
+    pub border_thickness: u32,
+    /// How long a highlight stays when the caller gives no duration, milliseconds, 1 to 600000.
+    pub default_duration_ms: u64,
+}
+
+/// Thickest border allowed, pixels.
+pub const MAX_BORDER_THICKNESS: u32 = 32;
+/// Longest default highlight duration allowed, milliseconds (ten minutes).
+pub const MAX_HIGHLIGHT_DURATION_MS: u64 = 600_000;
+
+impl Default for Highlight {
+    fn default() -> Self {
+        Self {
+            border_color: String::new(),
+            fill_color: String::new(),
+            label_text_color: String::new(),
+            label_background_color: String::new(),
+            border_thickness: 3,
+            default_duration_ms: 3000,
+        }
+    }
+}
+
+/// [`Highlight`] with every colour resolved to RGBA bytes: what the overlay backends draw with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HighlightStyle {
+    /// Border colour (RGBA).
+    pub border: [u8; 4],
+    /// Fill colour (RGBA).
+    pub fill: [u8; 4],
+    /// Label text colour (RGBA).
+    pub label_text: [u8; 4],
+    /// Label background colour (RGBA).
+    pub label_background: [u8; 4],
+    /// Border thickness in pixels.
+    pub thickness: u32,
+    /// Duration used when a call gives none.
+    pub default_duration: std::time::Duration,
+}
+
+/// Read `#RRGGBB` or `#RRGGBBAA` (hex in either case) as RGBA bytes; a missing alpha is opaque.
+/// `None` for anything else, including the empty string.
+#[must_use]
+pub fn parse_color(text: &str) -> Option<[u8; 4]> {
+    let hex = text.strip_prefix('#')?;
+    if !hex.is_ascii() || !matches!(hex.len(), 6 | 8) {
+        return None;
+    }
+    let byte = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).ok();
+    let alpha = if hex.len() == 8 { byte(6)? } else { 0xFF };
+    Some([byte(0)?, byte(2)?, byte(4)?, alpha])
+}
+
+impl Highlight {
+    /// The colours resolved: an empty (or unreadable) colour is the brand default. Validation
+    /// refuses unreadable colours before they get here.
+    #[must_use]
+    pub fn style(&self) -> HighlightStyle {
+        let brand = hf_brand::highlight_defaults();
+        let pick = |text: &str, default: [u8; 4]| parse_color(text).unwrap_or(default);
+        HighlightStyle {
+            border: pick(&self.border_color, brand.border),
+            fill: pick(&self.fill_color, brand.fill),
+            label_text: pick(&self.label_text_color, brand.label_text),
+            label_background: pick(&self.label_background_color, brand.label_background),
+            thickness: self.border_thickness,
+            default_duration: std::time::Duration::from_millis(self.default_duration_ms),
+        }
+    }
 }
 
 /// Desktop GUI.
@@ -350,6 +438,32 @@ impl Settings {
                 "must be greater than 0 when expire is after_time",
             );
         }
+        let h = &self.highlight;
+        for (setting, text) in [
+            ("highlight.border_color", &h.border_color),
+            ("highlight.fill_color", &h.fill_color),
+            ("highlight.label_text_color", &h.label_text_color),
+            (
+                "highlight.label_background_color",
+                &h.label_background_color,
+            ),
+        ] {
+            if !text.is_empty() && parse_color(text).is_none() {
+                return bad(
+                    setting,
+                    "must be empty or a colour like #RRGGBB or #RRGGBBAA",
+                );
+            }
+        }
+        if !(1..=MAX_BORDER_THICKNESS).contains(&h.border_thickness) {
+            return bad("highlight.border_thickness", "must be 1 to 32 pixels");
+        }
+        if !(1..=MAX_HIGHLIGHT_DURATION_MS).contains(&h.default_duration_ms) {
+            return bad(
+                "highlight.default_duration_ms",
+                "must be 1 to 600000 milliseconds",
+            );
+        }
         if !is_env_name(&self.llm.api_key_env) {
             return bad(
                 "llm.api_key_env",
@@ -446,6 +560,7 @@ mod tests {
         assert_eq!(s.run.default_step_delay_ms, 100);
         assert!(!s.llm.enabled && s.jev.enabled);
         assert!(s.gui.enabled);
+        assert_eq!(s.highlight, Highlight::default());
         assert!(s.logs.folder.ends_with("logs"));
         assert!(s.screenshots.folder.ends_with("recordings"));
         assert!(s.validate().is_ok());

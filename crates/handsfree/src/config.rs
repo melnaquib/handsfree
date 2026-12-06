@@ -67,7 +67,7 @@ impl RunConfig {
 }
 
 /// What the command line asks for.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Command {
     /// Run handsfree (no argument).
     Serve,
@@ -83,41 +83,71 @@ pub enum Command {
         /// Start minimized.
         minimized: bool,
     },
-    /// Show the click-through highlight overlay and exit (`handsfree highlight X Y WIDTH HEIGHT
-    /// [SECONDS]`). Positions and sizes are screen points.
+    /// Highlight a rectangle for a while and exit (`handsfree highlight X Y WIDTH HEIGHT
+    /// [SECONDS] [--title TEXT] [--descr TEXT]`). Positions and sizes are screen pixels. It reaches
+    /// the GNOME extension; the egui overlay lives in the tray app and cannot be reached from here.
     Highlight {
         /// Left edge.
-        x: f32,
+        x: i32,
         /// Top edge.
-        y: f32,
+        y: i32,
         /// Width.
-        width: f32,
+        width: i32,
         /// Height.
-        height: f32,
-        /// How long it stays.
-        seconds: f32,
+        height: i32,
+        /// How long it stays; `None` is the default from the settings.
+        seconds: Option<f32>,
+        /// Title, if any.
+        title: Option<String>,
+        /// Description, if any.
+        descr: Option<String>,
     },
     /// Install the GNOME highlight extension and exit (`handsfree doctor`).
     Doctor,
 }
 
-/// How long the highlight stays when no duration is given.
-pub const DEFAULT_HIGHLIGHT_SECONDS: f32 = 3.0;
-
-/// Read the arguments of `highlight`: four numbers and an optional duration.
-fn parse_highlight<I: Iterator<Item = String>>(mut args: I) -> Result<Command, StartError> {
-    let mut number = |name: &str, default: Option<f32>| match args.next() {
+/// Read the arguments of `highlight`: four whole numbers, an optional duration in seconds, and the
+/// options `--title TEXT` and `--descr TEXT` in any order after the numbers.
+fn parse_highlight<I: Iterator<Item = String>>(args: I) -> Result<Command, StartError> {
+    let usage = |text: String| StartError::HighlightUsage(text);
+    let mut args = args.peekable();
+    let whole = |name: &str, args: &mut std::iter::Peekable<I>| match args.next() {
         Some(text) => text
-            .parse::<f32>()
-            .map_err(|_| StartError::HighlightUsage(format!("{name} is not a number: {text}"))),
-        None => default.ok_or_else(|| StartError::HighlightUsage(format!("{name} is missing"))),
+            .parse::<i32>()
+            .map_err(|_| usage(format!("{name} is not a whole number: {text}"))),
+        None => Err(usage(format!("{name} is missing"))),
     };
+    let x = whole("X", &mut args)?;
+    let y = whole("Y", &mut args)?;
+    let width = whole("WIDTH", &mut args)?;
+    let height = whole("HEIGHT", &mut args)?;
+    let seconds = match args.next_if(|a| !a.starts_with("--")) {
+        Some(text) => Some(
+            text.parse::<f32>()
+                .map_err(|_| usage(format!("SECONDS is not a number: {text}")))?,
+        ),
+        None => None,
+    };
+    let (mut title, mut descr) = (None, None);
+    while let Some(option) = args.next() {
+        let slot = match option.as_str() {
+            "--title" => &mut title,
+            "--descr" => &mut descr,
+            other => return Err(usage(format!("unknown option {other}"))),
+        };
+        *slot = Some(
+            args.next()
+                .ok_or_else(|| usage(format!("{option} needs a text")))?,
+        );
+    }
     Ok(Command::Highlight {
-        x: number("X", None)?,
-        y: number("Y", None)?,
-        width: number("WIDTH", None)?,
-        height: number("HEIGHT", None)?,
-        seconds: number("SECONDS", Some(DEFAULT_HIGHLIGHT_SECONDS))?,
+        x,
+        y,
+        width,
+        height,
+        seconds,
+        title,
+        descr,
     })
 }
 
@@ -176,28 +206,66 @@ mod tests {
         )
     }
 
+    fn rect(command: Command) -> (i32, i32, i32, i32, Option<f32>) {
+        match command {
+            Command::Highlight {
+                x,
+                y,
+                width,
+                height,
+                seconds,
+                ..
+            } => (x, y, width, height, seconds),
+            other => panic!("{other:?}"),
+        }
+    }
+
     #[test]
     fn highlight_takes_a_rectangle_and_an_optional_duration() {
-        assert_eq!(
-            highlight(&["100", "200", "300", "150"]).unwrap(),
+        let plain = highlight(&["100", "200", "300", "150"]).unwrap();
+        assert_eq!(rect(plain.clone()), (100, 200, 300, 150, None));
+        assert!(matches!(
+            plain,
             Command::Highlight {
-                x: 100.0,
-                y: 200.0,
-                width: 300.0,
-                height: 150.0,
-                seconds: DEFAULT_HIGHLIGHT_SECONDS
+                title: None,
+                descr: None,
+                ..
+            }
+        ));
+        assert_eq!(
+            rect(highlight(&["-10", "0", "5", "6", "1.5"]).unwrap()),
+            (-10, 0, 5, 6, Some(1.5))
+        );
+    }
+
+    #[test]
+    fn highlight_takes_a_title_and_a_description_in_any_order() {
+        let both = highlight(&[
+            "1",
+            "2",
+            "3",
+            "4",
+            "--descr",
+            "the button",
+            "--title",
+            "Save",
+        ])
+        .unwrap();
+        assert_eq!(
+            both,
+            Command::Highlight {
+                x: 1,
+                y: 2,
+                width: 3,
+                height: 4,
+                seconds: None,
+                title: Some("Save".into()),
+                descr: Some("the button".into()),
             }
         );
-        assert_eq!(
-            highlight(&["-10", "0", "5.5", "6", "1.5"]).unwrap(),
-            Command::Highlight {
-                x: -10.0,
-                y: 0.0,
-                width: 5.5,
-                height: 6.0,
-                seconds: 1.5
-            }
-        );
+        let timed = highlight(&["1", "2", "3", "4", "2", "--title", "T"]).unwrap();
+        assert_eq!(rect(timed.clone()).4, Some(2.0));
+        assert!(matches!(timed, Command::Highlight { title: Some(t), .. } if t == "T"));
     }
 
     #[test]
@@ -205,9 +273,14 @@ mod tests {
         let err = highlight(&["1", "2", "3"]).unwrap_err();
         assert!(matches!(&err, StartError::HighlightUsage(m) if m.contains("HEIGHT")));
         let err = highlight(&["1", "two", "3", "4"]).unwrap_err();
-        assert!(err.to_string().contains("Y is not a number: two"));
+        assert!(err.to_string().contains("Y is not a whole number: two"));
         assert!(highlight(&["1", "2", "3", "4", "soon"]).is_err());
+        assert!(highlight(&["1", "2", "3.5", "4"]).is_err());
         assert!(highlight(&[]).is_err());
+        let err = highlight(&["1", "2", "3", "4", "--title"]).unwrap_err();
+        assert!(err.to_string().contains("--title needs a text"), "{err}");
+        let err = highlight(&["1", "2", "3", "4", "--color", "red"]).unwrap_err();
+        assert!(err.to_string().contains("unknown option --color"), "{err}");
     }
 
     #[test]

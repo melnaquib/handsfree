@@ -11,6 +11,7 @@ description = "handsfree settings: typed, validated, loaded and saved with confy
 [dependencies]
 confy = { workspace = true }
 directories = { workspace = true }
+hf-brand = { path = "../hf-brand" }
 serde = { workspace = true }
 thiserror = { workspace = true }
 

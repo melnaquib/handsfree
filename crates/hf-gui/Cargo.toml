@@ -23,6 +23,8 @@ tray-icon = "0.26"
 # The tray needs GTK on Linux (eframe does not use it): see systray.rs.
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
+# The overlay window runs its event loop off the main thread (X11).
+winit = { workspace = true }
 
 [dev-dependencies]
 egui_kittest = { workspace = true }
