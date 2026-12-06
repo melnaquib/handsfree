@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "mission_slug": "approval-settings-01M96A8W",
+  "mission_id": "01M96A8WQQNSHJD0YNF8B2GX9G",
+  "mission_branch": "kitty/mission-approval-settings-01M96A8W",
+  "target_branch": "feat/approval-settings",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "crates/hf-config/src/lib.rs"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "workspace"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "crates/hf-gui/src/settings_dialog.rs",
+        "crates/hf-gui/src/settings_dialog_tests.rs"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP03"
+      ],
+      "write_scope": [
+        "crates/handsfree/src/config.rs",
+        "crates/hf-driver-a11y/src/driver.rs",
+        "crates/hf-driver-a11y/tests/approval_settings.rs",
+        "crates/hf-driver/src/sequence.rs"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    },
+    {
+      "lane_id": "lane-d",
+      "wp_ids": [
+        "WP04"
+      ],
+      "write_scope": [
+        "docs/drivers/README.md"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [
+        "lane-b",
+        "lane-c"
+      ],
+      "parallel_group": 2
+    }
+  ],
+  "computed_at": "2026-12-06T18:39:25.628557+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "444468d732a76881dc082599c379ca86e4410c29"
+}

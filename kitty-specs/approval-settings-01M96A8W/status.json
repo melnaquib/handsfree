@@ -1,0 +1,139 @@
+{
+  "event_count": 28,
+  "last_event_id": "01M96BHQ0ZYH7ZVHQF21VYBH0Z",
+  "materialized_at": "2026-12-06T18:58:33.119472+00:00",
+  "mission_number": "",
+  "mission_slug": "approval-settings-01M96A8W",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 4,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M96BHKJJE2T1TSZ0BGJD2GNZ",
+      "last_transition_at": "2026-12-06T18:58:29.586464+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP01 implemented",
+        "Review passed: defaults, parsing, unknown keys, zero timeout and round trip covered; clippy clean; no new dependency"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/tmp/claude-1000/-mnt-data1-data1-p-handsfree-ws-handsfree/2554b879-a72f-446e-bc9a-4c35e8a4c7b5/scratchpad/am-clone/kitty-specs/approval-settings-01M96A8W/tasks/WP01-settings-keys-and-validation/review-cycle-1.md",
+        "reference": "review-cycle://approval-settings-01M96A8W/WP01-settings-keys-and-validation/review-cycle-1.md",
+        "reviewer": "claude",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 3569489,
+      "shell_pid_created_at": "1796582574.43",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done"
+      }
+    },
+    "WP02": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M96BHMQ7N6QM591FEK9N9KNP",
+      "last_transition_at": "2026-12-06T18:58:30.760048+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP02 implemented",
+        "Review passed: tests present for each requirement; clippy clean; minimal shared-file edit; pre-existing coord_hooks failure unrelated"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/tmp/claude-1000/-mnt-data1-data1-p-handsfree-ws-handsfree/2554b879-a72f-446e-bc9a-4c35e8a4c7b5/scratchpad/am-clone/kitty-specs/approval-settings-01M96A8W/tasks/WP02-settings-dialog/review-cycle-1.md",
+        "reference": "review-cycle://approval-settings-01M96A8W/WP02-settings-dialog/review-cycle-1.md",
+        "reviewer": "claude",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 3656746,
+      "shell_pid_created_at": "1796583377.83",
+      "subtasks": {
+        "T004": "done",
+        "T005": "done"
+      }
+    },
+    "WP03": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M96BHNWM67766BGQNS9MVGXS",
+      "last_transition_at": "2026-12-06T18:58:31.956271+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP03 implemented; coord_hooks failure is pre-existing",
+        "Review passed: tests present for each requirement; clippy clean; minimal shared-file edit; pre-existing coord_hooks failure unrelated"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/tmp/claude-1000/-mnt-data1-data1-p-handsfree-ws-handsfree/2554b879-a72f-446e-bc9a-4c35e8a4c7b5/scratchpad/am-clone/kitty-specs/approval-settings-01M96A8W/tasks/WP03-driver-and-host/review-cycle-1.md",
+        "reference": "review-cycle://approval-settings-01M96A8W/WP03-driver-and-host/review-cycle-1.md",
+        "reviewer": "claude",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 3656746,
+      "shell_pid_created_at": "1796583377.83",
+      "subtasks": {
+        "T006": "done",
+        "T007": "done",
+        "T008": "done",
+        "T009": "done"
+      }
+    },
+    "WP04": {
+      "actor": "merge",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M96BHQ0ZYH7ZVHQF21VYBH0Z",
+      "last_transition_at": "2026-12-06T18:58:33.119472+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "docs",
+        "Review passed: docs match the code"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/tmp/claude-1000/-mnt-data1-data1-p-handsfree-ws-handsfree/2554b879-a72f-446e-bc9a-4c35e8a4c7b5/scratchpad/am-clone/kitty-specs/approval-settings-01M96A8W/tasks/WP04-docs/review-cycle-1.md",
+        "reference": "review-cycle://approval-settings-01M96A8W/WP04-docs/review-cycle-1.md",
+        "reviewer": "claude",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 3657649,
+      "shell_pid_created_at": "1796583418.95",
+      "subtasks": {
+        "T010": "done"
+      }
+    }
+  }
+}

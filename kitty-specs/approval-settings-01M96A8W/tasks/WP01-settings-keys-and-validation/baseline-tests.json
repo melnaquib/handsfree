@@ -1,0 +1,13 @@
+{
+  "wp_id": "WP01",
+  "captured_at": "2026-12-06T18:40:46Z",
+  "base_branch": "feat/approval-settings",
+  "base_commit": "51103d043856e182e7f437e2cf9d898abcd5f3d8",
+  "test_runner": "pytest",
+  "total": 0,
+  "passed": 0,
+  "failed": 0,
+  "skipped": 0,
+  "failures": [],
+  "source_identity": "GateCoverageScopeSource/junit_xml"
+}

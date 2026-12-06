@@ -16,6 +16,9 @@ const DESCRIPTION: &str = "Accessibility driver (xa11y)";
 /// How long `step_turn` takes, for now.
 const STEP_TURN_DELAY: Duration = Duration::from_secs(5);
 
+/// The approval timeout of a driver built without one (the `run.approval_timeout_secs` default).
+const DEFAULT_APPROVAL_TIMEOUT: Duration = Duration::from_secs(120);
+
 /// The accessibility driver. A step acts on the target it is given; the driver itself holds only
 /// nothing else. A clone is the same driver: they share their state.
 #[derive(Debug, Default, Clone)]
@@ -23,13 +26,28 @@ pub struct A11yDriver {
     inner: Arc<Inner>,
 }
 
-#[derive(Default)]
 struct Inner {
     /// The plans and runs this driver knows.
     plan_runs: PlanRuns,
     /// The accessibility provider; none means the platform's own, found on first use.
     provider: Option<Arc<dyn Provider>>,
     clipboard: ClipboardPort,
+    /// How a sequence is approved unless a call asks for stricter.
+    sequence_approval: ApprovalMode,
+    /// How long the host waits for the human to answer an approval request.
+    approval_timeout: Duration,
+}
+
+impl Default for Inner {
+    fn default() -> Self {
+        Inner {
+            plan_runs: PlanRuns::default(),
+            provider: None,
+            clipboard: ClipboardPort::default(),
+            sequence_approval: ApprovalMode::default(),
+            approval_timeout: DEFAULT_APPROVAL_TIMEOUT,
+        }
+    }
 }
 
 impl A11yDriver {
@@ -41,6 +59,36 @@ impl A11yDriver {
                 ..Inner::default()
             }),
         }
+    }
+
+    /// A driver with the approval settings of the host: `sequence_approval` is what
+    /// [`Driver::sequence_approval`] returns (a call may only tighten it) and `approval_timeout` is
+    /// how long the host waits for the human to answer an approval request. Without it the mode is
+    /// `at_start` and the timeout 120 s. `hf_config::SequenceApproval` converts into the mode.
+    #[must_use]
+    pub fn with_approval(
+        sequence_approval: impl Into<ApprovalMode>,
+        approval_timeout: Duration,
+    ) -> Self {
+        A11yDriver {
+            inner: Arc::new(Inner {
+                sequence_approval: sequence_approval.into(),
+                approval_timeout,
+                ..Inner::default()
+            }),
+        }
+    }
+
+    /// How long the host waits for the human to answer an approval request.
+    #[must_use]
+    pub fn approval_timeout(&self) -> Duration {
+        self.inner.approval_timeout
+    }
+
+    /// The configured sequence approval mode, the same value [`Driver::sequence_approval`] returns.
+    #[must_use]
+    pub fn approval_mode(&self) -> ApprovalMode {
+        self.inner.sequence_approval
     }
 
     pub(crate) fn clipboard(&self) -> &ClipboardPort {
@@ -149,7 +197,11 @@ impl Driver for A11yDriver {
         human::approve_plan(self.steps(), calls, mode)
     }
 
-    // `sequence_approval`, `before_call` and `end_plan` are the trait's: they do nothing yet.
+    fn sequence_approval(&self) -> ApprovalMode {
+        self.inner.sequence_approval
+    }
+
+    // `before_call` and `end_plan` are the trait's: they do nothing yet.
 }
 
 fn make_a11y() -> Box<dyn hf_driver::ErasedDriver> {

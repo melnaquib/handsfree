@@ -28,6 +28,26 @@ fn valid_change_is_saved_and_reloaded() {
 }
 
 #[test]
+fn approval_settings_are_saved_and_a_zero_timeout_is_refused() {
+    let path = temp_path();
+    let mut dlg = SettingsDialog::new(&Settings::default(), path.clone());
+    dlg.draft.run.approval_timeout_secs = 30;
+    dlg.draft.run.sequence_approval = SequenceApproval::PerStepAct;
+    dlg.try_save().unwrap();
+    let saved = Settings::load_from(&path).unwrap();
+    assert_eq!(saved.run.approval_timeout_secs, 30);
+    assert_eq!(saved.run.sequence_approval, SequenceApproval::PerStepAct);
+
+    let path = temp_path();
+    let mut dlg = SettingsDialog::new(&Settings::default(), path.clone());
+    dlg.draft.run.approval_timeout_secs = 0;
+    assert!(dlg.try_save().is_err());
+    assert!(!path.exists(), "file must not be written");
+    let msg = dlg.error().unwrap();
+    assert!(msg.contains("run.approval_timeout_secs"), "{msg}");
+}
+
+#[test]
 fn invalid_values_are_refused_and_nothing_is_written() {
     let secret = "sk-live-abcdef-0123";
     let cases: [fn(&mut Settings, &str); 3] = [
@@ -74,6 +94,8 @@ fn every_group_and_setting_is_shown_on_its_tab() {
             "Remember permissions across sessions",
             "Pause on user activity",
             "Default step delay (ms)",
+            "Approval timeout (s)",
+            "Sequence approval",
         ],
         &[
             "LLM",
