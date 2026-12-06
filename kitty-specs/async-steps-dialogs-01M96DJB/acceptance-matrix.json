@@ -18,10 +18,10 @@
       "criterion_id": "FR-002",
       "description": "Verify FR-002 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "steps.rs: every xa11y, process and clipboard body is inside blocking(); driver_tests.rs blocking_* tests (value, panic to StepError, one-thread runtime keeps ticking)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:17.155684+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
