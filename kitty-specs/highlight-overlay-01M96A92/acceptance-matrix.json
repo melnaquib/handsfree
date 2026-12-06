@@ -18,10 +18,10 @@
       "criterion_id": "FR-002",
       "description": "Verify FR-002 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "highlight.rs HighlightApp and highlight_window compile and pass clippy; border and clear colour tests; NOT seen on a real display (none available)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T18:55:45.495313+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
