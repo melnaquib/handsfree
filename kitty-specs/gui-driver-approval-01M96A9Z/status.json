@@ -1,7 +1,7 @@
 {
-  "event_count": 2,
-  "last_event_id": "01M96AK2TZC2079RFSD7AHM79V",
-  "materialized_at": "2026-12-06T18:41:49.407238+00:00",
+  "event_count": 4,
+  "last_event_id": "01M96AN0DACE0VE2Z0VNYZ5XFW",
+  "materialized_at": "2026-12-06T18:42:52.457040+00:00",
   "mission_number": "",
   "mission_slug": "gui-driver-approval-01M96A9Z",
   "mission_type": "software-dev",
@@ -12,17 +12,20 @@
     "claimed": 0,
     "done": 0,
     "for_review": 0,
-    "in_progress": 0,
+    "in_progress": 1,
     "in_review": 0,
-    "planned": 2
+    "planned": 1
   },
   "work_packages": {
     "WP01": {
-      "actor": "finalize-tasks",
+      "actor": "claude",
+      "agent": "claude",
       "force_count": 0,
-      "lane": "planned",
-      "last_event_id": "01M96AK2EKD1WXSY8EHXE0M073",
-      "last_transition_at": "2026-12-06T18:41:49.011541+00:00"
+      "lane": "in_progress",
+      "last_event_id": "01M96AN0DACE0VE2Z0VNYZ5XFW",
+      "last_transition_at": "2026-12-06T18:42:52.457040+00:00",
+      "shell_pid": 3569287,
+      "shell_pid_created_at": "1796582569.22"
     },
     "WP02": {
       "actor": "finalize-tasks",
