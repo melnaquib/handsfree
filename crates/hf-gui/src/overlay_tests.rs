@@ -120,6 +120,13 @@ fn the_window_is_hidden_transparent_click_through_and_on_top() {
 }
 
 #[test]
+fn the_clear_colour_is_fully_transparent() {
+    let app = OverlayApp::new(&GLOBAL);
+    let colour = eframe::App::clear_color(&app, &egui::Visuals::dark());
+    assert_eq!(colour, [0.0; 4]);
+}
+
+#[test]
 fn a_call_before_the_tray_started_the_overlay_is_an_error() {
     let overlay = Overlay::new();
     let err = overlay

@@ -25,7 +25,7 @@ pub use dialog::{
     ask, confirm, pick_file, pick_files, save_file, MessageButtons, MessageDialogResult,
     MessageLevel,
 };
-pub use highlight::{highlight_supported, highlight_window};
+pub use highlight::highlight_supported;
 pub use overlay::{
     highlight_hide, highlight_show, OverlayItem, MAX_DESCR_CHARS, MAX_ITEMS, MAX_TITLE_CHARS,
 };
