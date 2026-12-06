@@ -1,4 +1,5 @@
 {
+  "baseline_merge_commit": "dae7fedd49c48c733de1ac593c64a22d5d1e5c7f",
   "created_at": "2026-12-06T18:36:21.626423+00:00",
   "flattened": false,
   "friendly_name": "Highlight overlay",
@@ -9,6 +10,7 @@
   "purpose_context": "hf-kkz.8: show where handsfree is about to act or has found something, without a second process toolkit, and report unsupported on Wayland instead of drawing a wrong window.",
   "purpose_tldr": "A click-through, always-on-top rectangle drawn at screen coordinates by an egui viewport, on X11, Windows and macOS; unsupported on Wayland.",
   "slug": "highlight-overlay-01M96A92",
+  "status_phase": "1",
   "target_branch": "feat/highlight-overlay",
   "topology": "single_branch",
   "vcs": "git",
