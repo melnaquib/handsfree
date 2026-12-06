@@ -28,7 +28,8 @@
       "last_transition_at": "2026-12-06T19:41:20.579589+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "ask_async, confirm_async, tests pass"
+        "ask_async, confirm_async, tests pass",
+        "Review passed: dialog.rs diff is additions only after confirm; wait_async covers timeout, panic, late answer, no runtime hold; clippy and 33 hf-gui tests pass; no real box opened"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
