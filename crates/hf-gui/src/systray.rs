@@ -3,9 +3,12 @@
 //!
 //! As in the `tray-icon` egui example, the tray needs GTK on Linux. There is no egui here: `run`
 //! initializes GTK and runs its main loop on the calling thread until Quit. Settings and About start
-//! as separate windows (see the crate docs).
+//! as separate windows (see the crate docs). The highlight overlay window is started here too, on a
+//! thread of its own (see `overlay.rs`); the "Highlight test" entry shows a demo item so the owner
+//! can see it on a real desktop.
 
 use crate::app::icon_rgba;
+use crate::overlay::{highlight_show, start_overlay, OverlayItem};
 use hf_brand::BRAND;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
@@ -44,6 +47,7 @@ fn menu(settings: &Slot, about: &Slot) -> Vec<Item> {
         Item::Text("⏹  Stop", nothing()),
         Item::Text("↻  Reset", nothing()),
         Item::Separator,
+        Item::Text("Highlight test", Box::new(highlight_test)),
         Item::Text("Settings…", opener(settings, &["settings"])),
         Item::Text("About handsfree", opener(about, &["about"])),
         Item::Text(
@@ -56,6 +60,26 @@ fn menu(settings: &Slot, about: &Slot) -> Vec<Item> {
         ),
         Item::Text("Quit", Box::new(gtk::main_quit)),
     ]
+}
+
+/// Show one demo item with a title and a description, in the saved highlight style, for its
+/// default duration. A problem is a warning: the tray carries on.
+fn highlight_test() {
+    let highlight = hf_config::Settings::load()
+        .map(|s| s.highlight)
+        .unwrap_or_default();
+    let style = highlight.style();
+    let item = OverlayItem {
+        x: 200,
+        y: 200,
+        w: 320,
+        h: 160,
+        title: "handsfree highlight".to_string(),
+        descr: "This is the highlight test from the tray menu.".to_string(),
+    };
+    if let Err(e) = highlight_show(&[item], &style, style.default_duration) {
+        tracing::warn!("the highlight test could not be shown: {e}");
+    }
 }
 
 /// Start `handsfree <args>` (a window), unless the last one started is still open.
@@ -91,6 +115,10 @@ fn icon() -> Result<Icon, TrayError> {
 /// GTK or the tray could not start (no display, no tray host).
 pub fn run() -> Result<(), TrayError> {
     gtk::init().map_err(|e| TrayError(e.to_string()))?;
+    // No overlay (Wayland, no display) is not a tray failure.
+    if let Err(e) = start_overlay() {
+        tracing::warn!("{e}; highlights are not drawn by the tray app");
+    }
     let (settings, about) = (Slot::default(), Slot::default());
     // The About window is there from the start, minimized, so it is in the dock.
     open(&about, &["about", "minimized"]);
