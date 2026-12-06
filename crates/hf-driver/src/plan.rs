@@ -229,8 +229,9 @@ pub struct Run {
     plan_id: String,
     /// A run that has to be over before this one starts, if any.
     prerun: Option<String>,
-    /// Whether this run waits for `prerun` to be over (false: it only names it).
-    waiton: bool,
+    /// An arbitrary string that marks readiness for this specific run; none if the run has no such
+    /// mark.
+    waiton: Option<String>,
     state: Mutex<RunState>,
 }
 
@@ -239,16 +240,22 @@ impl Run {
         Self {
             plan_id: plan_id.into(),
             prerun: None,
-            waiton: false,
+            waiton: None,
             state: Mutex::default(),
         }
     }
 
-    /// Names a run that comes before this one; `waiton` says whether this one waits for it.
+    /// Names a run that comes before this one.
     #[must_use]
-    pub fn with_prerun(mut self, prerun: impl Into<String>, waiton: bool) -> Self {
+    pub fn with_prerun(mut self, prerun: impl Into<String>) -> Self {
         self.prerun = Some(prerun.into());
-        self.waiton = waiton;
+        self
+    }
+
+    /// Sets the string that marks readiness for this run.
+    #[must_use]
+    pub fn with_waiton(mut self, waiton: impl Into<String>) -> Self {
+        self.waiton = Some(waiton.into());
         self
     }
 
@@ -258,10 +265,10 @@ impl Run {
         self.prerun.as_deref()
     }
 
-    /// Whether this run waits for its `prerun` to be over.
+    /// The string that marks readiness for this run.
     #[must_use]
-    pub fn waiton(&self) -> bool {
-        self.waiton
+    pub fn waiton(&self) -> Option<&str> {
+        self.waiton.as_deref()
     }
 
     /// A pre-condition of the step failed: the step is skipped and the run goes on.

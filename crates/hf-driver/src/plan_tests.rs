@@ -174,9 +174,12 @@ fn a_skipped_step_is_passed_over_and_the_run_goes_on() {
 }
 
 #[test]
-fn a_run_may_name_a_prerun_and_whether_to_wait_on_it() {
+fn a_run_may_name_a_prerun_and_carry_a_waiton_mark() {
     let run = Run::new("p1");
-    assert_eq!((run.prerun(), run.waiton()), (None, false));
-    let run = Run::new("p1").with_prerun("r0", true);
-    assert_eq!((run.prerun(), run.waiton()), (Some("r0"), true));
+    assert_eq!((run.prerun(), run.waiton()), (None, None));
+    let run = Run::new("p1").with_prerun("r0").with_waiton("camera-ready");
+    assert_eq!(
+        (run.prerun(), run.waiton()),
+        (Some("r0"), Some("camera-ready"))
+    );
 }
