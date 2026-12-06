@@ -18,10 +18,10 @@
       "criterion_id": "FR-002",
       "description": "Verify FR-002 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "crates/hf-driver/src/plan_def_tests.rs a_step_with_only_a_title_takes_the_defaults, danger_is_ordered_and_unknown_input_is_rejected",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T21:59:25.365327+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
