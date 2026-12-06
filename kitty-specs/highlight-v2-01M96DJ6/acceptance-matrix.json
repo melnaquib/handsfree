@@ -118,10 +118,10 @@
       "criterion_id": "FR-012",
       "description": "Verify FR-012 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "Cargo.toml: zbus 5.19.0 and winit 0.30.13 already in Cargo.lock, no new crate; gdbus runner and GdbusHighlighter removed (grep clean)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:52.512334+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
