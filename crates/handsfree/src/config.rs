@@ -71,14 +71,16 @@ impl RunConfig {
 pub enum Command {
     /// Run handsfree (no argument).
     Serve,
-    /// Show the Settings window and exit (`handsfree settings`, used without the tray; the tray opens its own window). `minimized`
-    /// (`handsfree settings minimized`) starts it minimized.
+    /// Show the Settings window and exit (`handsfree test settings`; a test command to try the window
+    /// without the tray, not a way to run the app's dialogs: the tray opens its own). `minimized`
+    /// (`handsfree test settings minimized`) starts it minimized.
     Settings {
         /// Start minimized.
         minimized: bool,
     },
-    /// Show the About window and exit (`handsfree about`, used without the tray; the tray opens its own window). `minimized`
-    /// (`handsfree about minimized`) starts it minimized.
+    /// Show the About window and exit (`handsfree test about`; a test command to try the window
+    /// without the tray, not a way to run the app's dialogs: the tray opens its own). `minimized`
+    /// (`handsfree test about minimized`) starts it minimized.
     About {
         /// Start minimized.
         minimized: bool,
@@ -152,7 +154,9 @@ fn parse_highlight<I: Iterator<Item = String>>(args: I) -> Result<Command, Start
 }
 
 /// Parse the command line (without the program name). There are no options; the only arguments
-/// are the window names `settings` and `about`, `doctor`, and `highlight` with its numbers.
+/// are `doctor`, `highlight` with its numbers, and the test commands `test settings` and
+/// `test about` (each may be followed by `minimized`). The old top-level `settings` and `about`
+/// are unknown arguments.
 ///
 /// # Errors
 /// [`StartError::UnknownArgument`] naming the first argument, or [`StartError::HighlightUsage`]
@@ -164,12 +168,16 @@ where
     let mut args = args.into_iter();
     match args.next().as_deref() {
         None => Ok(Command::Serve),
-        Some("settings") => Ok(Command::Settings {
-            minimized: args.next().as_deref() == Some("minimized"),
-        }),
-        Some("about") => Ok(Command::About {
-            minimized: args.next().as_deref() == Some("minimized"),
-        }),
+        Some("test") => match args.next().as_deref() {
+            Some("settings") => Ok(Command::Settings {
+                minimized: args.next().as_deref() == Some("minimized"),
+            }),
+            Some("about") => Ok(Command::About {
+                minimized: args.next().as_deref() == Some("minimized"),
+            }),
+            Some(other) => Err(StartError::UnknownArgument(format!("test {other}"))),
+            None => Err(StartError::UnknownArgument("test".to_string())),
+        },
         Some("highlight") => parse_highlight(args),
         Some("doctor") => Ok(Command::Doctor),
         Some(arg) => Err(StartError::UnknownArgument(arg.to_string())),
@@ -181,21 +189,51 @@ mod tests {
     use super::*;
 
     #[test]
-    fn no_arguments_serves_and_the_window_names_are_accepted() {
-        assert_eq!(parse_args(Vec::new()).unwrap(), Command::Serve);
+    fn no_arguments_serves_and_the_test_commands_are_accepted() {
+        let args = |a: &[&str]| parse_args(a.iter().map(|s| (*s).to_string()));
+        assert_eq!(args(&[]).unwrap(), Command::Serve);
         assert_eq!(
-            parse_args(vec!["settings".into()]).unwrap(),
+            args(&["test", "settings"]).unwrap(),
             Command::Settings { minimized: false }
         );
         assert_eq!(
-            parse_args(vec!["settings".into(), "minimized".into()]).unwrap(),
+            args(&["test", "settings", "minimized"]).unwrap(),
             Command::Settings { minimized: true }
         );
         assert_eq!(
-            parse_args(vec!["about".into(), "minimized".into()]).unwrap(),
+            args(&["test", "about"]).unwrap(),
+            Command::About { minimized: false }
+        );
+        assert_eq!(
+            args(&["test", "about", "minimized"]).unwrap(),
             Command::About { minimized: true }
         );
-        assert_eq!(parse_args(vec!["doctor".into()]).unwrap(), Command::Doctor);
+        assert_eq!(args(&["doctor"]).unwrap(), Command::Doctor);
+    }
+
+    #[test]
+    fn the_old_top_level_window_commands_are_unknown() {
+        for old in [["settings"], ["about"]] {
+            let err = parse_args(old.iter().map(|s| (*s).to_string())).unwrap_err();
+            assert!(
+                matches!(&err, StartError::UnknownArgument(a) if a == old[0]),
+                "{err}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_needs_a_known_window_name() {
+        let err = parse_args(["test".to_string()]).unwrap_err();
+        assert!(
+            matches!(&err, StartError::UnknownArgument(a) if a == "test"),
+            "{err}"
+        );
+        let err = parse_args(["test".to_string(), "status".to_string()]).unwrap_err();
+        assert!(
+            matches!(&err, StartError::UnknownArgument(a) if a == "test status"),
+            "{err}"
+        );
     }
 
     fn highlight(args: &[&str]) -> Result<Command, StartError> {

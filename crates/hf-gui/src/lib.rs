@@ -5,9 +5,10 @@
 //!
 //! With the tray running there is one process and one egui event loop, on the main thread (the tray's
 //! GTK loop is on a thread of its own). Settings and About are viewports of that loop, opened by
-//! messages from the tray menu (see `mainloop.rs`, `windows.rs`). If the egui window cannot be used
-//! they are separate processes. `handsfree settings` and `handsfree about` also run as standalone
-//! windows without the tray. The run log shown by the Status window is kept by [`log_push`].
+//! messages from the tray menu (see `mainloop.rs`, `windows.rs`). Dialogs never run in another
+//! process: if the egui window cannot be used they are unavailable and that is logged.
+//! `handsfree test settings` and `handsfree test about` are test commands that run the windows
+//! standalone, without the tray; the tray never uses them. The run log shown by the Status window is kept by [`log_push`].
 //!
 //! The highlight overlay is one hidden, click-through window of the same loop, driven by [`highlight_show`] and [`highlight_hide`] (see `overlay.rs`).
 

@@ -4,36 +4,34 @@
 //! handles the message on the main thread.
 //!
 //! - Quit ends the loop, [`run`] returns and handsfree stops.
-//! - Status, Settings and About open as egui viewports of the same loop (see `windows.rs`): no child
-//!   process and no second winit event loop. A second click focuses the open window; closing a
-//!   window ends only that window. The root window of the loop is the hidden overlay window where
-//!   the overlay works (X11) and, where it does not (Wayland), a real, visible "handsfree status"
-//!   window showing the run log (an experiment: a transparent 1x1 root was rejected by a GNOME 50
-//!   compositor; see ADR 0008). Wayland lets a client minimize itself but not restore itself, so
-//!   nothing is minimized there. Closing the status window ends the egui loop, which triggers the
-//!   fallback below; until then Status focuses it, best effort.
-//! - Fallback: if there is no display for egui, `HANDSFREE_GUI_WINDOWS=processes` is set, or the
-//!   egui window fails or ends, Settings and About open as separate processes (`handsfree settings`,
-//!   `handsfree about`) by [`ProcessHost`]; Status has no process form (it shows this process's
-//!   live log), so it logs why and does nothing there. [`choose_host`] makes the first choice.
+//! - Status, Settings and About are ALWAYS egui viewports of this one loop (see `windows.rs`): dialogs
+//!   never run in another process, and the tray never starts a child process. No second winit event
+//!   loop is needed. A second click focuses the open window; closing a window ends only that window.
+//!   The root window of the loop is the hidden overlay window where the overlay works (X11) and,
+//!   where it does not (Wayland), a real, visible "handsfree status" window showing the run log (an
+//!   experiment: a transparent 1x1 root was rejected by a GNOME 50 compositor; see ADR 0008).
+//!   Closing the status window only minimizes it (the loop must go on for the dialogs); Wayland lets
+//!   a client minimize itself but not restore itself, so Status then only requests attention.
+//! - If the egui window cannot start or ends, an ERROR with the reason is logged, the tray and the
+//!   server keep running, and each dialog entry logs a WARN that dialogs are unavailable
+//!   ([`NoWindowsHost`]). Nothing is spawned.
 //! - "Highlight test" calls the callback the host installed with [`set_highlight_test`] (handsfree
 //!   supplies one that goes through its platform-aware `Overlay`: the GNOME extension on GNOME, the
 //!   egui overlay elsewhere). hf-gui cannot depend on handsfree, and drawing with egui directly
 //!   always failed on Wayland. A failing or panicking callback is a warning, never a stop.
 //! - If the tray thread fails to start or panics, a message says so; [`run`] returns the error,
 //!   which the caller logs, instead of leaving a dead tray behind.
-//! - Every failure to open a window or start a process is logged as a warning with its reason, and
-//!   the tray keeps running.
+//! - Every failure to open a window is logged as a warning with its reason, and the tray keeps
+//!   running.
 //!
-//! On other platforms the tray is a stub (see `lib.rs`). The message handling and the host choice are
-//! covered by tests with fakes and the window state by tests with a headless harness; the threads,
-//! GTK and the real windows and processes are not (they need a desktop).
+//! On other platforms the tray is a stub (see `lib.rs`). The message handling is covered by tests
+//! with fakes and the window state by tests with a headless harness; the threads, GTK and the real
+//! windows are not (they need a desktop).
 
 use crate::app::GuiError;
 use crate::highlight::highlight_supported;
 use crate::overlay::{run_on_main, wake_ui, UiLoop};
 use crate::windows::{Opened, Window, Windows};
-use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 
@@ -112,31 +110,6 @@ impl Drop for EndGuard {
     }
 }
 
-/// Which way Settings, About and Status are opened.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum HostKind {
-    /// As viewports of the egui loop, whose root window is the hidden overlay window (X11) or the
-    /// visible status window (Wayland).
-    Viewports,
-    /// As separate `handsfree settings` / `handsfree about` processes (no display for egui, forced
-    /// by `HANDSFREE_GUI_WINDOWS=processes`, or the egui window failed).
-    Processes,
-}
-
-/// The environment variable that forces the separate-process windows (`processes`), in case the
-/// compositor accepts the root window but never draws the viewports.
-pub(crate) const WINDOWS_ENV: &str = "HANDSFREE_GUI_WINDOWS";
-
-/// The host for a session: viewports whenever there is a display for the egui window, unless
-/// `forced_processes`.
-pub(crate) fn choose_host(display: bool, forced_processes: bool) -> HostKind {
-    if display && !forced_processes {
-        HostKind::Viewports
-    } else {
-        HostKind::Processes
-    }
-}
-
 /// Whether there is a display to open windows on (X11 or Wayland).
 pub(crate) fn has_display() -> bool {
     ["DISPLAY", "WAYLAND_DISPLAY"]
@@ -206,93 +179,28 @@ impl Host for GuiHost {
     }
 }
 
-/// A started window process.
-pub(crate) trait Running {
-    /// Whether it has not exited yet.
-    fn is_running(&mut self) -> bool;
+/// The host when there is no egui window (no display, or it failed or ended): every dialog request
+/// logs a warning that dialogs are unavailable, with the reason. Nothing is spawned: dialogs never
+/// run in another process.
+pub(crate) struct NoWindowsHost {
+    reason: String,
 }
 
-impl Running for Child {
-    fn is_running(&mut self) -> bool {
-        matches!(self.try_wait(), Ok(None))
-    }
-}
-
-/// Starts `handsfree <args>`; a seam so tests start nothing.
-pub(crate) trait Spawn: Send {
-    /// Start the process.
-    ///
-    /// # Errors
-    /// The executable could not be found or started.
-    fn spawn(&mut self, args: &[&str]) -> std::io::Result<Box<dyn Running + Send>>;
-}
-
-/// Starts this executable again with the window's arguments.
-pub(crate) struct SelfSpawn;
-
-impl Spawn for SelfSpawn {
-    fn spawn(&mut self, args: &[&str]) -> std::io::Result<Box<dyn Running + Send>> {
-        let child = std::env::current_exe().and_then(|exe| {
-            Command::new(exe)
-                .args(args)
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .spawn()
-        })?;
-        Ok(Box::new(child))
-    }
-}
-
-/// Opens Settings and About as separate processes, one of each at a time (the process cannot be
-/// focused, so a second request while it runs does nothing). A failure is a warning, never silent.
-pub(crate) struct ProcessHost<S: Spawn = SelfSpawn> {
-    spawner: S,
-    settings: Option<Box<dyn Running + Send>>,
-    about: Option<Box<dyn Running + Send>>,
-}
-
-impl<S: Spawn> ProcessHost<S> {
-    pub(crate) fn new(spawner: S) -> Self {
+impl NoWindowsHost {
+    pub(crate) fn new(reason: impl Into<String>) -> Self {
         Self {
-            spawner,
-            settings: None,
-            about: None,
+            reason: reason.into(),
         }
     }
 }
 
-impl<S: Spawn> Host for ProcessHost<S> {
-    fn open(&mut self, window: Window, minimized: bool) -> Opened {
-        if window == Window::Status {
-            // The status window shows this process's live log, which another process cannot read,
-            // so there is no cheap process form of it.
-            tracing::warn!(
-                "the status window needs the egui window of this process; it is not available while Settings and About open as separate processes"
-            );
-            return Opened::Failed;
-        }
-        let (slot, args): (_, &[&str]) = match (window, minimized) {
-            (Window::Status, _) => return Opened::Failed,
-            (Window::Settings, _) => (&mut self.settings, &["settings"]),
-            (Window::About, false) => (&mut self.about, &["about"]),
-            (Window::About, true) => (&mut self.about, &["about", "minimized"]),
-        };
-        if slot.as_mut().is_some_and(|p| p.is_running()) {
-            return Opened::Focused;
-        }
-        match self.spawner.spawn(args) {
-            Ok(process) => {
-                *slot = Some(process);
-                Opened::New
-            }
-            Err(e) => {
-                tracing::warn!(
-                    "the {window:?} window could not start (handsfree {}): {e}",
-                    args.join(" ")
-                );
-                Opened::Failed
-            }
-        }
+impl Host for NoWindowsHost {
+    fn open(&mut self, window: Window, _minimized: bool) -> Opened {
+        tracing::warn!(
+            "the {window:?} window is unavailable: dialogs need the egui window ({})",
+            self.reason
+        );
+        Opened::Failed
     }
 
     fn highlight_test(&mut self) {
@@ -322,8 +230,7 @@ pub(crate) fn run() -> Result<(), GuiError> {
         })
         .map_err(|e| GuiError(format!("the tray thread could not start: {e}")))?;
 
-    let forced = std::env::var(WINDOWS_ENV).is_ok_and(|v| v.eq_ignore_ascii_case("processes"));
-    if choose_host(has_display(), forced) == HostKind::Viewports {
+    let reason = if has_display() {
         // Where the overlay is unsupported (Wayland) the root window is the status window.
         let root_is_status = highlight_supported().is_err();
         let windows = Arc::new(Mutex::new(Windows::new(root_is_status)));
@@ -344,17 +251,15 @@ pub(crate) fn run() -> Result<(), GuiError> {
         if let Some(ended) = run_on_main(ui_loop) {
             return ended;
         }
-        tracing::warn!("the egui window ended; Settings and About now open as separate processes");
+        "the egui window could not start or ended; see the log above"
     } else {
-        tracing::info!("no egui window ({WINDOWS_ENV} or no display); Settings and About open as separate processes");
-    }
-    // No egui window (unsupported session, or it failed): handle the messages here, opening the
-    // windows as processes.
-    let mut host = ProcessHost::new(SelfSpawn);
-    // Not on Wayland: a minimized window cannot be restored there.
-    if highlight_supported().is_ok() {
-        host.open(Window::About, true);
-    }
+        "there is no display for the egui window"
+    };
+    tracing::error!(
+        "dialogs are unavailable ({reason}); the tray and the server keep running, and Settings, About and Status will only log a warning"
+    );
+    // No egui window: handle the messages here. Nothing is ever spawned for a dialog.
+    let mut host = NoWindowsHost::new(reason);
     loop {
         let msg = lock(&rx).recv();
         let Ok(msg) = msg else {

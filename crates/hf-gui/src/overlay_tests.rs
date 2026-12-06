@@ -263,3 +263,11 @@ fn the_status_root_clears_to_the_panel_colour_and_the_overlay_stays_transparent(
     app.root_status = true;
     assert_ne!(eframe::App::clear_color(&app, &visuals), [0.0; 4]);
 }
+
+#[test]
+fn a_close_request_on_the_status_root_minimizes_it_unless_the_app_is_quitting() {
+    assert_eq!(close_action(false, false), CloseAction::None);
+    assert_eq!(close_action(false, true), CloseAction::None);
+    assert_eq!(close_action(true, false), CloseAction::Minimize);
+    assert_eq!(close_action(true, true), CloseAction::Allow);
+}

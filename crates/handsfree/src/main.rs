@@ -62,7 +62,8 @@ fn launcher() -> Option<Box<dyn handsfree::GuiLauncher>> {
     None
 }
 
-/// `handsfree settings` and `about`: one window, then exit.
+/// `handsfree test settings` and `test about`: one window of its own process, then exit. For
+/// testing the windows without the tray only; the tray never starts them.
 #[cfg(feature = "gui")]
 fn show_window(window: Command) -> ExitCode {
     let shown = match window {
