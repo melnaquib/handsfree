@@ -118,10 +118,10 @@
       "criterion_id": "FR-012",
       "description": "Verify FR-012 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "no Cargo.toml change except tokio (sync, time) for hf-gui and rt for hf-driver-a11y",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:43.462121+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
