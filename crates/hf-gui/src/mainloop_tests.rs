@@ -113,10 +113,20 @@ fn the_gui_host_opens_windows_in_the_shared_state_and_focuses_a_second_request()
 }
 
 #[test]
-fn viewports_only_where_the_overlay_window_works() {
-    assert_eq!(choose_host(&Ok(())), HostKind::Viewports);
-    let wayland = Err(GuiError("not supported on Wayland".into()));
-    assert_eq!(choose_host(&wayland), HostKind::Processes);
+fn viewports_wherever_egui_has_a_display_unless_processes_are_forced() {
+    assert_eq!(choose_host(true, false), HostKind::Viewports);
+    assert_eq!(choose_host(true, true), HostKind::Processes);
+    assert_eq!(choose_host(false, false), HostKind::Processes);
+}
+
+#[test]
+fn the_status_window_has_no_process_form_and_says_so() {
+    let mut host = ProcessHost::new(FakeSpawn::default());
+    assert_eq!(host.open(Window::Status, false), Opened::Failed);
+    assert!(matches!(
+        dispatch(UiMsg::Open(Window::Status), &mut host),
+        Flow::Continue
+    ));
 }
 
 /// Records what would be started; fails on demand.

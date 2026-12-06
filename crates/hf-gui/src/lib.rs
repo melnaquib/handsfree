@@ -5,9 +5,9 @@
 //!
 //! With the tray running there is one process and one egui event loop, on the main thread (the tray's
 //! GTK loop is on a thread of its own). Settings and About are viewports of that loop, opened by
-//! messages from the tray menu (see `mainloop.rs`, `windows.rs`) where the egui window works (X11);
-//! on Wayland there is no egui window and they are separate processes. `handsfree settings` and
-//! `handsfree about` also run as standalone windows without the tray.
+//! messages from the tray menu (see `mainloop.rs`, `windows.rs`). If the egui window cannot be used
+//! they are separate processes. `handsfree settings` and `handsfree about` also run as standalone
+//! windows without the tray. The run log shown by the Status window is kept by [`log_push`].
 //!
 //! The highlight overlay is one hidden, click-through window of the same loop, driven by [`highlight_show`] and [`highlight_hide`] (see `overlay.rs`).
 
@@ -15,10 +15,13 @@ mod about;
 mod app;
 mod dialog;
 mod highlight;
+mod log;
 #[cfg(target_os = "linux")]
 mod mainloop;
 mod overlay;
 mod settings_dialog;
+#[cfg(target_os = "linux")]
+mod status;
 #[cfg(target_os = "linux")]
 mod systray;
 #[cfg(target_os = "linux")]
@@ -31,6 +34,9 @@ pub use dialog::{
 };
 pub use dialog::{ask_async, confirm_async};
 pub use highlight::highlight_supported;
+pub use log::{
+    log_push, log_snapshot, LogLevel, LogLine, LogRing, LOG_CAPACITY, MAX_MESSAGE_CHARS,
+};
 pub use overlay::{
     highlight_hide, highlight_show, OverlayItem, MAX_DESCR_CHARS, MAX_ITEMS, MAX_TITLE_CHARS,
 };

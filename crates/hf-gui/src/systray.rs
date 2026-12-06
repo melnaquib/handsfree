@@ -1,5 +1,5 @@
-//! The system tray (Linux): sets up the menu on the GTK thread. It has no tests: it needs a desktop
-//! with a tray host.
+//! The system tray (Linux): sets up the menu on the GTK thread. The menu's order and messages are
+//! tested; the tray itself is not (it needs a desktop with a tray host).
 //!
 //! As in the `tray-icon` egui example, the tray needs GTK on Linux, and GTK runs on a thread of its
 //! own while egui has the main thread (see `mainloop.rs`). A menu entry does not act itself: it
@@ -28,8 +28,8 @@ enum Item {
 #[error("{0}")]
 pub struct TrayError(String);
 
-/// The menu: the run controls (there is no run engine yet, so they do nothing), then the highlight
-/// test, Settings, About, Help and Quit.
+/// The menu, top to bottom: Status, Settings…, a separator, the run controls (there is no run
+/// engine yet, so they do nothing) and the highlight test, a separator, Help, Quit, and About last.
 fn menu(tx: &Sender<UiMsg>) -> Vec<Item> {
     let nothing = || -> Handler { Box::new(|| {}) };
     let message = |msg: UiMsg| -> Handler {
@@ -37,14 +37,15 @@ fn menu(tx: &Sender<UiMsg>) -> Vec<Item> {
         Box::new(move || send(&tx, msg.clone()))
     };
     vec![
+        Item::Text("Status", message(UiMsg::Open(Window::Status))),
+        Item::Text("Settings…", message(UiMsg::Open(Window::Settings))),
+        Item::Separator,
         Item::Text("⏺  Record", nothing()),
         Item::Text("⏸  Pause", nothing()),
         Item::Text("⏹  Stop", nothing()),
         Item::Text("↻  Reset", nothing()),
-        Item::Separator,
         Item::Text("Highlight test", message(UiMsg::HighlightTest)),
-        Item::Text("Settings…", message(UiMsg::Open(Window::Settings))),
-        Item::Text("About handsfree", message(UiMsg::Open(Window::About))),
+        Item::Separator,
         Item::Text(
             "Help",
             Box::new(|| {
@@ -54,6 +55,7 @@ fn menu(tx: &Sender<UiMsg>) -> Vec<Item> {
             }),
         ),
         Item::Text("Quit", message(UiMsg::Quit)),
+        Item::Text("About handsfree", message(UiMsg::Open(Window::About))),
     ]
 }
 
@@ -102,4 +104,71 @@ pub fn run(tx: &Sender<UiMsg>) -> Result<(), TrayError> {
     }));
     gtk::main();
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::mpsc::channel;
+
+    /// The labels top to bottom, a separator as `-`.
+    fn labels(items: &[Item]) -> Vec<&'static str> {
+        items
+            .iter()
+            .map(|i| match i {
+                Item::Text(label, _) => *label,
+                Item::Separator => "-",
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_menu_order_is_status_settings_controls_help_quit_about() {
+        let (tx, _rx) = channel();
+        assert_eq!(
+            labels(&menu(&tx)),
+            [
+                "Status",
+                "Settings…",
+                "-",
+                "⏺  Record",
+                "⏸  Pause",
+                "⏹  Stop",
+                "↻  Reset",
+                "Highlight test",
+                "-",
+                "Help",
+                "Quit",
+                "About handsfree",
+            ]
+        );
+    }
+
+    #[test]
+    fn each_window_entry_sends_its_message_and_quit_sends_quit() {
+        let (tx, rx) = channel();
+        let items = menu(&tx);
+        let press = |label: &str| {
+            for item in &items {
+                if let Item::Text(l, handler) = item {
+                    if *l == label {
+                        handler();
+                    }
+                }
+            }
+        };
+        for (label, expected) in [
+            ("Status", UiMsg::Open(Window::Status)),
+            ("Settings…", UiMsg::Open(Window::Settings)),
+            ("About handsfree", UiMsg::Open(Window::About)),
+            ("Highlight test", UiMsg::HighlightTest),
+            ("Quit", UiMsg::Quit),
+        ] {
+            press(label);
+            assert_eq!(rx.try_recv().unwrap(), expected, "{label}");
+        }
+        // The run controls do nothing yet.
+        press("⏺  Record");
+        assert!(rx.try_recv().is_err());
+    }
 }

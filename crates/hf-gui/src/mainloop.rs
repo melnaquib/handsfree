@@ -4,23 +4,25 @@
 //! handles the message on the main thread.
 //!
 //! - Quit ends the loop, [`run`] returns and handsfree stops.
-//! - Settings and About: where the egui overlay window works (X11) they open as egui viewports of
-//!   the same loop (see `windows.rs`): no child process and no second winit event loop. A second
-//!   click focuses the open window; closing a window ends only that window. Where it does not
-//!   (Wayland, no overlay support) there is no egui window at all, because a compositor can reject
-//!   a tiny transparent root surface, and they open as separate processes (`handsfree settings`,
-//!   `handsfree about`) by [`ProcessHost`]. [`choose_host`] makes that choice.
+//! - Status, Settings and About open as egui viewports of the same loop (see `windows.rs`): no child
+//!   process and no second winit event loop. A second click focuses the open window; closing a
+//!   window ends only that window. The root window of the loop is the hidden overlay window where
+//!   the overlay works (X11) and, where it does not (Wayland), a real "handsfree status" window
+//!   that starts minimized and shows the run log (an experiment: a transparent 1x1 root was
+//!   rejected by a GNOME 50 compositor; see ADR 0008). Status on Wayland restores that root window.
+//! - Fallback: if there is no display for egui, `HANDSFREE_GUI_WINDOWS=processes` is set, or the
+//!   egui window fails or ends, Settings and About open as separate processes (`handsfree settings`,
+//!   `handsfree about`) by [`ProcessHost`]; Status has no process form (it shows this process's
+//!   live log), so it logs why and does nothing there. [`choose_host`] makes the first choice.
 //! - "Highlight test" shows one demo item in the overlay.
 //! - If the tray thread fails to start or panics, a message says so; [`run`] returns the error,
 //!   which the caller logs, instead of leaving a dead tray behind.
 //! - Every failure to open a window or start a process is logged as a warning with its reason, and
-//!   the tray keeps running. If the egui window fails while running, the main thread falls back to
-//!   [`ProcessHost`], so a menu entry never does nothing.
+//!   the tray keeps running.
 //!
-//! With no display there is no window and the main thread just handles the messages. On other
-//! platforms the tray is a stub (see `lib.rs`). The message handling and the host choice are covered
-//! by tests with fakes and the window state by tests with a headless harness; the threads, GTK and
-//! the real windows and processes are not (they need a desktop).
+//! On other platforms the tray is a stub (see `lib.rs`). The message handling and the host choice are
+//! covered by tests with fakes and the window state by tests with a headless harness; the threads,
+//! GTK and the real windows and processes are not (they need a desktop).
 
 use crate::app::GuiError;
 use crate::highlight::highlight_supported;
@@ -105,22 +107,36 @@ impl Drop for EndGuard {
     }
 }
 
-/// Which way Settings and About are opened.
+/// Which way Settings, About and Status are opened.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum HostKind {
-    /// As viewports of the egui loop (the overlay window works: X11).
+    /// As viewports of the egui loop, whose root window is the hidden overlay window (X11) or the
+    /// minimized status window (Wayland).
     Viewports,
-    /// As separate `handsfree settings` / `handsfree about` processes (Wayland, no overlay support).
+    /// As separate `handsfree settings` / `handsfree about` processes (no display for egui, forced
+    /// by `HANDSFREE_GUI_WINDOWS=processes`, or the egui window failed).
     Processes,
 }
 
-/// The host for a session: viewports only where the overlay window can exist (`overlay` is `Ok`).
-pub(crate) fn choose_host(overlay: &Result<(), GuiError>) -> HostKind {
-    if overlay.is_ok() {
+/// The environment variable that forces the separate-process windows (`processes`), in case the
+/// compositor accepts the root window but never draws the viewports.
+pub(crate) const WINDOWS_ENV: &str = "HANDSFREE_GUI_WINDOWS";
+
+/// The host for a session: viewports whenever there is a display for the egui window, unless
+/// `forced_processes`.
+pub(crate) fn choose_host(display: bool, forced_processes: bool) -> HostKind {
+    if display && !forced_processes {
         HostKind::Viewports
     } else {
         HostKind::Processes
     }
+}
+
+/// Whether there is a display to open windows on (X11 or Wayland).
+pub(crate) fn has_display() -> bool {
+    ["DISPLAY", "WAYLAND_DISPLAY"]
+        .iter()
+        .any(|v| std::env::var(v).is_ok_and(|s| !s.is_empty()))
 }
 
 /// Show the demo highlight in the saved style.
@@ -216,7 +232,16 @@ impl<S: Spawn> ProcessHost<S> {
 
 impl<S: Spawn> Host for ProcessHost<S> {
     fn open(&mut self, window: Window, minimized: bool) -> Opened {
+        if window == Window::Status {
+            // The status window shows this process's live log, which another process cannot read,
+            // so there is no cheap process form of it.
+            tracing::warn!(
+                "the status window needs the egui window of this process; it is not available while Settings and About open as separate processes"
+            );
+            return Opened::Failed;
+        }
         let (slot, args): (_, &[&str]) = match (window, minimized) {
+            (Window::Status, _) => return Opened::Failed,
             (Window::Settings, _) => (&mut self.settings, &["settings"]),
             (Window::About, false) => (&mut self.about, &["about"]),
             (Window::About, true) => (&mut self.about, &["about", "minimized"]),
@@ -266,9 +291,11 @@ pub(crate) fn run() -> Result<(), GuiError> {
         })
         .map_err(|e| GuiError(format!("the tray thread could not start: {e}")))?;
 
-    let overlay = highlight_supported().map_err(|e| GuiError(e.to_string()));
-    if choose_host(&overlay) == HostKind::Viewports {
-        let windows = Arc::new(Mutex::new(Windows::default()));
+    let forced = std::env::var(WINDOWS_ENV).is_ok_and(|v| v.eq_ignore_ascii_case("processes"));
+    if choose_host(has_display(), forced) == HostKind::Viewports {
+        // Where the overlay is unsupported (Wayland) the root window is the status window.
+        let root_is_status = highlight_supported().is_err();
+        let windows = Arc::new(Mutex::new(Windows::new(root_is_status)));
         let host: Arc<Mutex<dyn Host>> = Arc::new(Mutex::new(GuiHost {
             windows: Arc::clone(&windows),
         }));
@@ -284,8 +311,8 @@ pub(crate) fn run() -> Result<(), GuiError> {
             return ended;
         }
         tracing::warn!("the egui window ended; Settings and About now open as separate processes");
-    } else if let Err(why) = &overlay {
-        tracing::info!("no egui window ({why}); Settings and About open as separate processes");
+    } else {
+        tracing::info!("no egui window ({WINDOWS_ENV} or no display); Settings and About open as separate processes");
     }
     // No egui window (unsupported session, or it failed): handle the messages here, opening the
     // windows as processes.

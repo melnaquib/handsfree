@@ -171,6 +171,42 @@ pub(crate) fn viewport_builder() -> egui::ViewportBuilder {
         .with_active(false)
 }
 
+/// The root window where the overlay is unsupported: an ordinary, decorated "handsfree status"
+/// window (the log). It is shown and then minimized after its first frame, so the compositor has
+/// presented a frame before the window is minimized.
+pub(crate) fn status_root_viewport() -> egui::ViewportBuilder {
+    let mut viewport = egui::ViewportBuilder::default()
+        .with_title("handsfree status")
+        .with_inner_size([560.0, 380.0]);
+    if let Some((rgba, width, height)) = crate::app::icon_rgba() {
+        viewport = viewport.with_icon(egui::IconData {
+            rgba,
+            width,
+            height,
+        });
+    }
+    viewport
+}
+
+/// What the status root window does in a frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct RootActions {
+    /// Refuse the close request (closing the status window must not end the app).
+    pub(crate) cancel_close: bool,
+    /// Minimize the window.
+    pub(crate) minimize: bool,
+}
+
+/// The actions of the status root window in frame number `frame` (1 is the first). It minimizes
+/// itself after the first frame has been drawn, and a close request minimizes it instead of ending
+/// the app: only Quit ends the app.
+pub(crate) fn root_actions(frame: u32, close_requested: bool) -> RootActions {
+    RootActions {
+        cancel_close: close_requested,
+        minimize: close_requested || frame == 2,
+    }
+}
+
 /// What is on show.
 #[derive(Debug, Clone)]
 pub(crate) struct Scene {
@@ -242,6 +278,13 @@ impl Overlay {
     pub(crate) fn attach(&self, ctx: egui::Context) {
         *lock(&self.ctx) = Some(ctx);
         *lock(&self.status) = Status::Running;
+    }
+
+    /// The window exists, but only as the status window (and for Settings and About): the overlay
+    /// stays unavailable, with the reason from [`Overlay::fail`].
+    #[cfg(target_os = "linux")]
+    fn attach_windows_only(&self, ctx: egui::Context) {
+        *lock(&self.ctx) = Some(ctx);
     }
 
     /// The overlay cannot run (any more).
@@ -337,25 +380,40 @@ pub(crate) struct UiLoop {
 #[cfg(target_os = "linux")]
 pub(crate) fn run_on_main(ui_loop: UiLoop) -> Option<Result<(), GuiError>> {
     let overlay = &GLOBAL;
-    // Where the overlay is unsupported (Wayland, no display) there is no root window at all: a
-    // compositor may reject a tiny transparent surface, and Settings and About are then separate
-    // processes (see `mainloop.rs`).
-    if let Err(err) = highlight_supported() {
-        overlay.fail(err.0);
+    let supported = highlight_supported();
+    if !crate::mainloop::has_display() {
+        overlay.fail(supported.err().map_or_else(String::new, |e| e.0));
         return None;
     }
-    overlay.begin();
+    // Where the overlay works (X11) the root window is the hidden overlay window. Where it does not
+    // (Wayland) the root is a real, ordinary "handsfree status" window that starts minimized and
+    // shows the run log: a compositor rejected a transparent 1x1 root, so this is an experiment in
+    // whether a real window makes it accept the viewports of Settings and About.
+    let status_root = supported.is_err();
+    match &supported {
+        Err(err) => overlay.fail(err.0.clone()),
+        Ok(()) => overlay.begin(),
+    }
     let result = std::sync::Arc::clone(&ui_loop.result);
     let options = eframe::NativeOptions {
-        viewport: viewport_builder(),
+        viewport: if status_root {
+            status_root_viewport()
+        } else {
+            viewport_builder()
+        },
         ..Default::default()
     };
     let ran = eframe::run_native(
         "handsfree highlight",
         options,
         Box::new(move |cc| {
-            overlay.attach(cc.egui_ctx.clone());
+            if status_root {
+                overlay.attach_windows_only(cc.egui_ctx.clone());
+            } else {
+                overlay.attach(cc.egui_ctx.clone());
+            }
             let mut app = OverlayApp::new(overlay);
+            app.root_status = status_root;
             app.ui_loop = Some(ui_loop);
             Ok(Box::new(app))
         }),
@@ -378,6 +436,10 @@ struct OverlayApp {
     /// The generation whose geometry the window has.
     applied: Option<u64>,
     shown: bool,
+    /// The root window is the status window (Wayland), not the overlay window.
+    root_status: bool,
+    /// Frames drawn so far.
+    frames: u32,
     /// The tray's messages, handled in each frame (Linux).
     #[cfg(target_os = "linux")]
     ui_loop: Option<UiLoop>,
@@ -389,6 +451,8 @@ impl OverlayApp {
             overlay,
             applied: None,
             shown: false,
+            root_status: false,
+            frames: 0,
             #[cfg(target_os = "linux")]
             ui_loop: None,
         }
@@ -414,9 +478,37 @@ impl OverlayApp {
     }
 }
 
+impl OverlayApp {
+    /// One frame of the status root window: the run log, minimized after the first frame, and a
+    /// close request only minimizes it.
+    fn status_frame(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        self.frames = self.frames.saturating_add(1);
+        crate::app::theme(ctx);
+        let actions = root_actions(self.frames, ctx.input(|i| i.viewport().close_requested()));
+        if actions.cancel_close {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+        }
+        if actions.minimize {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+        }
+        if self.frames == 1 {
+            // A second frame is needed to minimize after the first one was presented.
+            ctx.request_repaint();
+        }
+        #[cfg(target_os = "linux")]
+        crate::status::show(ui);
+        #[cfg(not(target_os = "linux"))]
+        let _ = ui;
+    }
+}
+
 impl eframe::App for OverlayApp {
-    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
-        egui::Rgba::TRANSPARENT.to_array()
+    fn clear_color(&self, visuals: &egui::Visuals) -> [f32; 4] {
+        if self.root_status {
+            egui::Rgba::from(visuals.panel_fill).to_array()
+        } else {
+            egui::Rgba::TRANSPARENT.to_array()
+        }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -427,6 +519,10 @@ impl eframe::App for OverlayApp {
             if let Some(ui_loop) = &self.ui_loop {
                 lock(&ui_loop.windows).show(&ctx);
             }
+        }
+        if self.root_status {
+            self.status_frame(ui, &ctx);
+            return;
         }
         let now = Instant::now();
         let Some(scene) = self.overlay.current(now) else {
