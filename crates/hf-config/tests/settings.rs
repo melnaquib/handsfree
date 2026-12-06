@@ -114,3 +114,20 @@ fn gui_setting_defaults_on_and_can_be_turned_off() {
         .to_string()
         .contains("themes"));
 }
+
+#[test]
+fn plan_max_time_defaults_to_15_minutes_and_must_be_positive() {
+    let s = Settings::default();
+    assert_eq!(s.run.plan_max_time_secs, 900);
+    assert_eq!(s.run.plan_max_time(), std::time::Duration::from_secs(900));
+    let path = temp_file(Some("[run]\nplan_max_time_secs = 60\n"));
+    assert_eq!(
+        Settings::load_from(&path).unwrap().run.plan_max_time_secs,
+        60
+    );
+    let path = temp_file(Some("[run]\nplan_max_time_secs = 0\n"));
+    assert!(Settings::load_from(&path)
+        .unwrap_err()
+        .to_string()
+        .contains("plan_max_time_secs"));
+}

@@ -166,6 +166,8 @@ pub struct Run {
     /// Delay between steps, milliseconds. Older settings files call it `default_op_delay_ms`.
     #[serde(alias = "default_op_delay_ms")]
     pub default_step_delay_ms: u64,
+    /// The longest a plan may wait for anything (a plan, a run, a step's result), seconds.
+    pub plan_max_time_secs: u64,
 }
 
 /// A model endpoint. `api_key_env` is the NAME of an environment variable.
@@ -248,12 +250,21 @@ impl Default for Permissions {
     }
 }
 
+impl Run {
+    /// [`Run::plan_max_time_secs`] as a duration.
+    #[must_use]
+    pub fn plan_max_time(&self) -> std::time::Duration {
+        std::time::Duration::from_secs(self.plan_max_time_secs)
+    }
+}
+
 impl Default for Run {
     fn default() -> Self {
         Self {
             remember_permissions_across_sessions: false,
             pause_on_user_activity: true,
             default_step_delay_ms: 100,
+            plan_max_time_secs: 15 * 60,
         }
     }
 }
@@ -290,6 +301,9 @@ impl Settings {
         let bad = |setting, reason| Err(SettingsError::Invalid { setting, reason });
         if self.mcp.http.port == 0 {
             return bad("mcp.http.port", "must be 1 to 65535");
+        }
+        if self.run.plan_max_time_secs == 0 {
+            return bad("run.plan_max_time_secs", "must be greater than 0");
         }
         if self.screenshots.interval_secs == 0 {
             return bad("screenshots.interval_secs", "must be greater than 0");

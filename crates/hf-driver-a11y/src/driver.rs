@@ -5,7 +5,8 @@ use std::sync::{Arc, OnceLock, Weak};
 use std::time::Duration;
 
 use hf_driver::{
-    Driver, DriverHooks, DriverRunContext, ReportProgress, StepError, StepSet, StepTurn,
+    Driver, DriverHooks, DriverRunContext, Plan, PlanRuns, ReportProgress, Run, StepError, StepSet,
+    StepTurn,
 };
 use xa11y::Provider;
 
@@ -23,6 +24,8 @@ pub struct A11yDriver {
 
 #[derive(Default)]
 struct Inner {
+    /// The plans and runs this driver knows.
+    plan_runs: PlanRuns,
     /// The accessibility provider; none means the platform's own, found on first use.
     provider: Option<Arc<dyn Provider>>,
 }
@@ -30,6 +33,7 @@ struct Inner {
 impl fmt::Debug for Inner {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Inner")
+            .field("plan_runs", &self.plan_runs)
             .field("provider", &self.provider.as_ref().map(|_| "custom"))
             .finish_non_exhaustive()
     }
@@ -41,8 +45,15 @@ impl A11yDriver {
         A11yDriver {
             inner: Arc::new(Inner {
                 provider: Some(provider),
+                ..Inner::default()
             }),
         }
+    }
+
+    /// The plans and runs this driver knows, by id.
+    #[must_use]
+    pub fn plan_runs(&self) -> &PlanRuns {
+        &self.inner.plan_runs
     }
 
     /// The provider a step resolves its target in.
@@ -76,6 +87,14 @@ impl Driver for A11yDriver {
             }
         });
         Some(DriverHooks::new(self.id(), turn).with_report_progress(progress))
+    }
+
+    fn get_plan(&self, plan_id: &str) -> Option<Arc<dyn Plan>> {
+        self.inner.plan_runs.get_plan(plan_id)
+    }
+
+    fn get_run(&self, run_id: &str) -> Option<Arc<dyn Run>> {
+        self.inner.plan_runs.get_run(run_id)
     }
 
     fn id(&self) -> &str {

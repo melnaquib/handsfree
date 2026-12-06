@@ -8,6 +8,7 @@
 
 mod coord_middleware;
 mod error;
+mod plan;
 mod registry;
 mod sequence;
 mod step_set;
@@ -16,6 +17,7 @@ pub mod utils;
 use std::fmt::Display;
 use std::future::Future;
 use std::str::FromStr;
+use std::sync::Arc;
 
 use serde::de::DeserializeOwned;
 use serde::Serialize;
@@ -26,6 +28,7 @@ pub use hf_driver_macros::{
     driver, step_act, step_act_input, step_act_output, step_read, step_read_input, step_read_output,
 };
 pub use linkme;
+pub use plan::{Completed, EvalResult, MemoryRun, Plan, PlanRuns, Run, SequencePlan};
 pub use registry::{drivers, DriverEntry, ErasedDriver, DRIVERS};
 pub use sequence::{run_sequence, ApprovalMode, Call, SequenceError};
 pub use step_set::{
@@ -72,6 +75,18 @@ pub trait Driver {
     /// `step_turn` and `report_progress`. The hooks hold the driver's state
     /// weakly. The default is none: the driver is not coordinated.
     fn coord_hooks(&self) -> Option<DriverHooks> {
+        None
+    }
+
+    /// The plan with this id, if this driver has it. The default has none.
+    fn get_plan(&self, plan_id: &str) -> Option<Arc<dyn Plan>> {
+        let _ = plan_id;
+        None
+    }
+
+    /// The run with this id, if this driver has it. The default has none.
+    fn get_run(&self, run_id: &str) -> Option<Arc<dyn Run>> {
+        let _ = run_id;
         None
     }
 

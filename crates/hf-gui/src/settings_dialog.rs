@@ -195,6 +195,11 @@ impl SettingsDialog {
                     row(ui, "Default step delay (ms)", |ui| {
                         ui.add(egui::DragValue::new(&mut d.run.default_step_delay_ms))
                     });
+                    row(ui, "Plan max time (s)", |ui| {
+                        ui.add(
+                            egui::DragValue::new(&mut d.run.plan_max_time_secs).range(1..=86_400),
+                        )
+                    });
                 });
             }
             _ => {
