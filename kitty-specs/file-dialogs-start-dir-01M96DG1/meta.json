@@ -23,6 +23,7 @@
   "purpose_context": "Recording and replay want the file dialogs to open in a useful folder (last used, recordings folder). The three hf-gui functions get one plain Option<&Path> parameter set on rfd::FileDialog. No new type, crate or rfd feature.",
   "purpose_tldr": "pick_file, pick_files and save_file take an optional start directory.",
   "slug": "file-dialogs-start-dir-01M96DG1",
+  "status_phase": "1",
   "target_branch": "feat/file-dialogs-start-dir",
   "topology": "single_branch",
   "vcs": "git",
