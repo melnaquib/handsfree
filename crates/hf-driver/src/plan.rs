@@ -7,7 +7,7 @@
 //!
 //! Compiles only for now: the questions marked OPEN are the owner's.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
@@ -25,33 +25,108 @@ use crate::StepError;
 /// own type that also carries the `kind`.
 pub type EvalResult = Value;
 
-/// A plan, found by its id.
+/// A plan, found by its id: the static definition. What has happened is in the [`Run`], so a
+/// plan is a function of the run it is asked about, and one plan can have many runs.
+///
+/// The kinds (sequence, state machine, decision tree) differ in how [`Plan::next_steps`] chooses.
 #[async_trait]
 pub trait Plan: Send + Sync {
-    /// The plan's id.
+    /// The plan's id: what a `run_cxt` names.
     fn id(&self) -> &str;
+
+    /// A short human label.
+    fn name(&self) -> &str;
+
+    /// What the plan is for.
+    fn descr(&self) -> &str;
+
+    /// The step ids that may go now, given what the run has done. With a run that has done
+    /// nothing, the entry steps. Empty when there is nothing left to do.
+    fn next_steps(&self, run: &Run) -> Vec<String>;
+
+    /// Conditions that must hold before the step goes: `Expr`s of kind `bool`, scheme `cel`.
+    /// None by default.
+    fn pre_conds(&self, step_id: &str) -> Vec<Expr> {
+        let _ = step_id;
+        Vec::new()
+    }
+
+    /// Conditions that must hold on what the step gave back: `Expr`s of kind `bool`, scheme `cel`.
+    /// None by default.
+    fn post_conds(&self, step_id: &str) -> Vec<Expr> {
+        let _ = step_id;
+        Vec::new()
+    }
+
+    /// Whether a failure of this step only warns and the run goes on. By default a failure
+    /// stops the run.
+    fn warn_on_fail(&self, step_id: &str) -> bool {
+        let _ = step_id;
+        false
+    }
 
     /// Awaited before a step of this plan runs, with the call's `run_cxt` as the JSON it came in.
     /// Empty for now.
     async fn step_turn(&self, run_cxt: Option<Value>);
 
-    /// Evaluates one `Expr` of this plan.
+    /// Evaluates one `Expr` of this plan, in the state of `run`.
     ///
     /// # Errors
     /// `Unsupported` unless the plan evaluates that scheme.
-    async fn eval_expr(&self, expr: &Expr) -> Result<EvalResult, StepError>;
+    async fn eval_expr(&self, expr: &Expr, run: &Run) -> Result<EvalResult, StepError>;
 }
 
-/// A plan that runs its steps one after the other. Empty for now: it waits for nothing and
-/// evaluates nothing.
+/// A plan that runs its steps one after the other, in the order given. Evaluates nothing yet.
 #[derive(Debug, Clone)]
 pub struct SequencePlan {
     id: String,
+    name: String,
+    descr: String,
+    steps: Vec<String>,
+    warn_on_fail: BTreeSet<String>,
 }
 
 impl SequencePlan {
+    /// A plan with no steps, named after its id.
     pub fn new(id: impl Into<String>) -> Self {
-        Self { id: id.into() }
+        let id = id.into();
+        Self {
+            name: id.clone(),
+            id,
+            descr: String::new(),
+            steps: Vec::new(),
+            warn_on_fail: BTreeSet::new(),
+        }
+    }
+
+    #[must_use]
+    pub fn with_name(mut self, name: impl Into<String>) -> Self {
+        self.name = name.into();
+        self
+    }
+
+    #[must_use]
+    pub fn with_descr(mut self, descr: impl Into<String>) -> Self {
+        self.descr = descr.into();
+        self
+    }
+
+    /// The step ids, in the order they go.
+    #[must_use]
+    pub fn with_steps<I, S>(mut self, steps: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.steps = steps.into_iter().map(Into::into).collect();
+        self
+    }
+
+    /// Marks a step whose failure only warns.
+    #[must_use]
+    pub fn with_warn_on_fail(mut self, step_id: impl Into<String>) -> Self {
+        self.warn_on_fail.insert(step_id.into());
+        self
     }
 }
 
@@ -61,9 +136,35 @@ impl Plan for SequencePlan {
         &self.id
     }
 
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn descr(&self) -> &str {
+        &self.descr
+    }
+
+    /// The first step the run has not completed, none once the run has ended.
+    fn next_steps(&self, run: &Run) -> Vec<String> {
+        if run.ended().is_some() {
+            return Vec::new();
+        }
+        let done = run.completed();
+        self.steps
+            .iter()
+            .find(|s| !done.contains_key(s.as_str()))
+            .cloned()
+            .into_iter()
+            .collect()
+    }
+
+    fn warn_on_fail(&self, step_id: &str) -> bool {
+        self.warn_on_fail.contains(step_id)
+    }
+
     async fn step_turn(&self, _run_cxt: Option<Value>) {}
 
-    async fn eval_expr(&self, _expr: &Expr) -> Result<EvalResult, StepError> {
+    async fn eval_expr(&self, _expr: &Expr, _run: &Run) -> Result<EvalResult, StepError> {
         Err(StepError::Unsupported("eval_expr"))
     }
 }
@@ -76,21 +177,65 @@ pub struct Completed {
     pub value: Value,
 }
 
+/// How a run ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunEnd {
+    /// Ended by `plan_end` with `success = true`.
+    Success,
+    /// Ended by `plan_end` with `success = false`, or stopped by a step that failed.
+    Failure,
+    /// Ended by `plan_end` without saying.
+    Unspecified,
+}
+
+impl RunEnd {
+    /// The end `plan_end(success)` means.
+    #[must_use]
+    pub fn from_success(success: Option<bool>) -> Self {
+        match success {
+            Some(true) => RunEnd::Success,
+            Some(false) => RunEnd::Failure,
+            None => RunEnd::Unspecified,
+        }
+    }
+}
+
+/// A step that failed and what it said.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StepFailure {
+    pub step_id: String,
+    pub message: String,
+}
+
+#[derive(Debug, Default)]
+struct RunState {
+    completed: BTreeMap<String, Completed>,
+    ended: Option<RunEnd>,
+    failure: Option<StepFailure>,
+    warnings: Vec<StepFailure>,
+}
+
 /// One execution of a plan, found by its id. It keeps in memory which steps completed, when and
 /// with what value. A struct, not a trait: there is one kind of run. If runs ever need to be
 /// stored somewhere else, the storage becomes the trait, not the run.
 #[derive(Debug)]
 pub struct Run {
     plan_id: String,
-    completed: Mutex<BTreeMap<String, Completed>>,
+    state: Mutex<RunState>,
 }
 
 impl Run {
     pub fn new(plan_id: impl Into<String>) -> Self {
         Self {
             plan_id: plan_id.into(),
-            completed: Mutex::default(),
+            state: Mutex::default(),
         }
+    }
+
+    fn state(&self) -> std::sync::MutexGuard<'_, RunState> {
+        self.state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// The id of the plan this is a run of.
@@ -102,20 +247,59 @@ impl Run {
     /// Records that a step finished: when it started, when it ended and what it returned.
     /// Completing a step again replaces what was recorded.
     pub fn complete(&self, step_id: &str, start: SystemTime, end: SystemTime, value: Value) {
-        let mut done = self
+        self.state()
             .completed
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        done.insert(step_id.to_string(), Completed { start, end, value });
+            .insert(step_id.to_string(), Completed { start, end, value });
     }
 
     /// The steps completed so far, by step id.
     #[must_use]
     pub fn completed(&self) -> BTreeMap<String, Completed> {
-        self.completed
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone()
+        self.state().completed.clone()
+    }
+
+    /// Ends the run, as the `plan_end` step does. The first end stays; a later one is ignored.
+    pub fn end(&self, success: Option<bool>) {
+        self.state()
+            .ended
+            .get_or_insert(RunEnd::from_success(success));
+    }
+
+    /// A step failed and the plan does not say to go on: records it and ends the run with
+    /// [`RunEnd::Failure`].
+    pub fn fail(&self, step_id: &str, message: impl Into<String>) {
+        let mut st = self.state();
+        st.failure.get_or_insert(StepFailure {
+            step_id: step_id.to_string(),
+            message: message.into(),
+        });
+        st.ended.get_or_insert(RunEnd::Failure);
+    }
+
+    /// A step failed and the plan says to go on (`warn_on_fail`): records a warning only.
+    pub fn warn(&self, step_id: &str, message: impl Into<String>) {
+        self.state().warnings.push(StepFailure {
+            step_id: step_id.to_string(),
+            message: message.into(),
+        });
+    }
+
+    /// How the run ended, none while it goes on.
+    #[must_use]
+    pub fn ended(&self) -> Option<RunEnd> {
+        self.state().ended
+    }
+
+    /// The failure that stopped the run, if one did.
+    #[must_use]
+    pub fn failure(&self) -> Option<StepFailure> {
+        self.state().failure.clone()
+    }
+
+    /// The failures that only warned.
+    #[must_use]
+    pub fn warnings(&self) -> Vec<StepFailure> {
+        self.state().warnings.clone()
     }
 }
 

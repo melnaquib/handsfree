@@ -28,7 +28,7 @@ pub use hf_driver_macros::{
     driver, step_act, step_act_input, step_act_output, step_read, step_read_input, step_read_output,
 };
 pub use linkme;
-pub use plan::{Completed, EvalResult, Plan, PlanRuns, Run, SequencePlan};
+pub use plan::{Completed, EvalResult, Plan, PlanRuns, Run, RunEnd, SequencePlan, StepFailure};
 pub use registry::{drivers, DriverEntry, ErasedDriver, DRIVERS};
 pub use sequence::{run_sequence, ApprovalMode, Call, SequenceError};
 pub use step_set::{

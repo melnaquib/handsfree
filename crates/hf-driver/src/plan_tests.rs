@@ -19,7 +19,7 @@ async fn a_sequence_plan_does_not_evaluate_exprs_yet() {
         body: "1".into(),
     };
     assert!(matches!(
-        plan.eval_expr(&expr).await,
+        plan.eval_expr(&expr, &Run::new("p1")).await,
         Err(StepError::Unsupported(_))
     ));
 }
@@ -89,4 +89,74 @@ async fn wait_plan_returns_a_plan_added_later() {
     tokio::task::yield_now().await;
     pr.add_plan(Arc::new(SequencePlan::new("p1")));
     assert_eq!(waiter.await.unwrap().unwrap(), "p1");
+}
+
+#[test]
+fn a_plan_has_id_name_and_descr() {
+    let p = SequencePlan::new("p1");
+    assert_eq!((p.id(), p.name(), p.descr()), ("p1", "p1", ""));
+    let p = p.with_name("Login").with_descr("Logs in");
+    assert_eq!((p.name(), p.descr()), ("Login", "Logs in"));
+}
+
+#[test]
+fn a_sequence_gives_the_first_step_not_yet_completed() {
+    let p = SequencePlan::new("p1").with_steps(["a", "b", "c"]);
+    let run = Run::new("p1");
+    assert_eq!(p.next_steps(&run), ["a"]);
+    let t = SystemTime::UNIX_EPOCH;
+    run.complete("a", t, t, json!(null));
+    assert_eq!(p.next_steps(&run), ["b"]);
+    run.complete("b", t, t, json!(null));
+    run.complete("c", t, t, json!(null));
+    assert!(p.next_steps(&run).is_empty());
+}
+
+#[test]
+fn no_steps_go_once_the_run_has_ended() {
+    let p = SequencePlan::new("p1").with_steps(["a", "b"]);
+    let run = Run::new("p1");
+    run.end(Some(true));
+    assert!(p.next_steps(&run).is_empty());
+}
+
+#[test]
+fn conditions_are_empty_by_default() {
+    let p = SequencePlan::new("p1");
+    assert!(p.pre_conds("a").is_empty() && p.post_conds("a").is_empty());
+}
+
+#[test]
+fn a_failure_stops_the_run_unless_the_plan_says_warn() {
+    let p = SequencePlan::new("p1")
+        .with_steps(["a", "b"])
+        .with_warn_on_fail("b");
+    assert!(!p.warn_on_fail("a"));
+    assert!(p.warn_on_fail("b"));
+
+    let run = Run::new("p1");
+    run.warn("b", "slow");
+    assert_eq!(run.ended(), None);
+    assert_eq!(run.warnings().len(), 1);
+
+    run.fail("a", "boom");
+    assert_eq!(run.ended(), Some(RunEnd::Failure));
+    assert_eq!(run.failure().unwrap().step_id, "a");
+}
+
+#[test]
+fn plan_end_maps_its_success_flag_and_the_first_end_stays() {
+    for (flag, end) in [
+        (Some(true), RunEnd::Success),
+        (Some(false), RunEnd::Failure),
+        (None, RunEnd::Unspecified),
+    ] {
+        let run = Run::new("p1");
+        run.end(flag);
+        assert_eq!(run.ended(), Some(end));
+    }
+    let run = Run::new("p1");
+    run.end(Some(true));
+    run.end(Some(false));
+    assert_eq!(run.ended(), Some(RunEnd::Success));
 }
