@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "mission_slug": "plan-def-01M96N9M",
+  "mission_id": "01M96N9MSX7HAJ76V24V1KXHPB",
+  "mission_branch": "kitty/mission-plan-def-01M96N9M",
+  "target_branch": "feat/plan-def",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "crates/hf-core/src/expr.rs",
+        "crates/hf-driver/Cargo.toml",
+        "crates/hf-driver/src/lib.rs",
+        "crates/hf-driver/src/plan_def.rs",
+        "crates/hf-driver/src/plan_def_tests.rs"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "workspace"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "docs/drivers/README.md",
+        "docs/drivers/plan-def.md"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-12-06T21:52:55.264482+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "59a3d1ef8d60f2f1198ed94d4d5a06419d366277"
+}
