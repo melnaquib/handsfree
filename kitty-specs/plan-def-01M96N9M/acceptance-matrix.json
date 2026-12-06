@@ -38,10 +38,10 @@
       "criterion_id": "FR-004",
       "description": "Verify FR-004 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "crates/hf-driver/src/plan_def_tests.rs ids_parse_and_print_the_same_text, helpers_build_depth_parent_and_pass, a_step_id_is_a_json_string, the_schema_is_generated_and_has_the_id_pattern",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T21:59:30.624896+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
