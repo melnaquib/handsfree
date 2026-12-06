@@ -9,6 +9,7 @@ use std::process::ExitCode;
 fn main() -> ExitCode {
     match parse_args(std::env::args().skip(1)) {
         Ok(Command::Serve) => {}
+        Ok(Command::Doctor) => return run_doctor(),
         Ok(window) => return show_window(window),
         Err(err) => {
             eprintln!("handsfree: {err}");
@@ -56,7 +57,7 @@ fn show_window(window: Command) -> ExitCode {
     let shown = match window {
         Command::About { minimized } => hf_gui::about_window(minimized),
         Command::Settings { minimized } => hf_gui::settings_window(minimized),
-        Command::Serve => return ExitCode::SUCCESS,
+        Command::Serve | Command::Doctor => return ExitCode::SUCCESS,
     };
     match shown {
         Ok(()) => ExitCode::SUCCESS,
@@ -71,4 +72,18 @@ fn show_window(window: Command) -> ExitCode {
 fn show_window(_: Command) -> ExitCode {
     eprintln!("handsfree: this build has no GUI");
     ExitCode::from(EXIT_USAGE)
+}
+
+/// `handsfree doctor`: install the GNOME highlight extension and print what was done.
+fn run_doctor() -> ExitCode {
+    match handsfree::doctor::run_doctor() {
+        Ok(report) => {
+            print!("{report}");
+            ExitCode::SUCCESS
+        }
+        Err(err) => {
+            eprintln!("handsfree: {err}");
+            ExitCode::from(EXIT_FAILURE)
+        }
+    }
 }

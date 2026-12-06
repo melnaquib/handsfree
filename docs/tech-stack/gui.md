@@ -17,3 +17,10 @@ The GUI controls handsfree itself (tray, About, Settings, message boxes). It add
 - Settings and About are separate short-lived windows (`handsfree settings`, `handsfree about`), started by the tray. Wayland never redraws a hidden or minimized window and cannot un-minimize one, so a hidden or minimized root window cannot work there.
 - Ubuntu GNOME shows the tray through the `ubuntu-appindicators` extension. A tray menu has text items, separators, checkmarks and submenus only; icons on items are not exported by the GTK backend.
 - Other platforms: the tray reports "unsupported" until it is ported.
+
+## Highlight overlay (GNOME)
+GNOME's Mutter has no layer-shell and apps cannot place or raise windows, so the highlight is drawn by a GNOME Shell extension (`crates/handsfree/extension/`, GJS, GNOME 45 module style, Wayland and X11).
+- The extension draws a non-reactive `St.Widget` with `Main.layoutManager.addTopChrome(widget, {affectsInputRegion: false})` and exports `io.github.melnaquib.handsfree.Highlight` on the session bus, object path `/io/github/melnaquib/handsfree/Highlight`: `Show(x, y, w, h)` (four `int32`, screen pixels) and `Hide()`.
+- `handsfree::highlight` is the client. `Overlay` swallows a missing overlay (one warning per episode, no failed run). Calls go through the `gdbus` tool behind the `Highlighter` trait because `zbus` is not an approved dependency; a `zbus` client replaces `GdbusHighlighter` without touching callers. Other connection options considered: Unix socket, subprocess pipe, file watch.
+- The extension files are embedded in the binary with `include_str!`; `handsfree doctor` writes them (only when changed) and runs `gnome-extensions enable`. Wayland needs a log out and in once.
+- Not tested on a real GNOME session: the GJS code in a running Shell, click-through, stacking above fullscreen windows, the log-out step. Unit tests cover rectangle validation, the `gdbus` command, the once-per-episode warning, the doctor install in a temporary directory, and text checks on the extension. Done means run: the owner confirms on Ubuntu GNOME.

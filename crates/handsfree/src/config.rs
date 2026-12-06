@@ -69,10 +69,12 @@ pub enum Command {
         /// Start minimized.
         minimized: bool,
     },
+    /// Install the GNOME highlight extension and exit (`handsfree doctor`).
+    Doctor,
 }
 
 /// Parse the command line (without the program name). There are no options; the only arguments
-/// are the window names `settings` and `about`.
+/// are the window names `settings` and `about`, and `doctor`.
 ///
 /// # Errors
 /// [`StartError::UnknownArgument`] naming the first argument.
@@ -89,6 +91,7 @@ where
         Some("about") => Ok(Command::About {
             minimized: args.next().as_deref() == Some("minimized"),
         }),
+        Some("doctor") => Ok(Command::Doctor),
         Some(arg) => Err(StartError::UnknownArgument(arg.to_string())),
     }
 }
@@ -112,6 +115,7 @@ mod tests {
             parse_args(vec!["about".into(), "minimized".into()]).unwrap(),
             Command::About { minimized: true }
         );
+        assert_eq!(parse_args(vec!["doctor".into()]).unwrap(), Command::Doctor);
     }
 
     #[test]
