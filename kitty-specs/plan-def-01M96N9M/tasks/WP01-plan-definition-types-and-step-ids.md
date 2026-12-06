@@ -17,6 +17,9 @@ requirement_refs:
 planning_base_branch: feat/plan-def
 merge_target_branch: feat/plan-def
 branch_strategy: Planning artifacts for this mission were generated on feat/plan-def. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/plan-def unless the human explicitly redirects the landing branch.
+base_branch: kitty/mission-plan-def-01M96N9M
+base_commit: 78cb3f3310e0b63382f7fdf2e3f44f5b2efd1940
+created_at: '2026-12-06T21:53:01.365787+00:00'
 subtasks:
 - T001
 - T002
