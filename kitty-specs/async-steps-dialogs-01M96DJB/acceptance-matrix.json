@@ -38,10 +38,10 @@
       "criterion_id": "FR-004",
       "description": "Verify FR-004 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "hf-gui dialog_async_tests.rs (wait_async answer, timeout, late answer, panic, no runtime hold, function shapes); the real box is NOT seen on a display",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:22.394449+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
