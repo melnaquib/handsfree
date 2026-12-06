@@ -1,4 +1,16 @@
 {
+  "acceptance_history": [
+    {
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-06T18:46:28.292870+00:00",
+      "accepted_by": "melnaquib",
+      "accepted_from_commit": "fce92adb74b99311a04b126b90c7ecaf036046c8"
+    }
+  ],
+  "acceptance_mode": "pr",
+  "accepted_at": "2026-12-06T18:46:28.292870+00:00",
+  "accepted_by": "melnaquib",
+  "accepted_from_commit": "fce92adb74b99311a04b126b90c7ecaf036046c8",
   "baseline_merge_commit": "968baaef03e3e924f329fa862fedeb5a8773cf18",
   "created_at": "2026-12-06T18:36:08.602754+00:00",
   "flattened": false,
