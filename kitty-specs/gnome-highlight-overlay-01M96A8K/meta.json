@@ -24,6 +24,7 @@
   "purpose_context": "GNOME has no layer-shell, so the handsfree highlight cannot be drawn by the app itself. A bundled GNOME Shell extension draws it and the handsfree binary drives it over the session bus; a doctor command installs it.",
   "purpose_tldr": "Show a click-through highlight rectangle on GNOME desktops through a small shell extension.",
   "slug": "gnome-highlight-overlay-01M96A8K",
+  "status_phase": "1",
   "target_branch": "feat/gnome-highlight-overlay",
   "topology": "coord",
   "vcs": "git",
