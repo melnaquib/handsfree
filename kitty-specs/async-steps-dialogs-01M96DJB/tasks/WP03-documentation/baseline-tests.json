@@ -1,0 +1,13 @@
+{
+  "wp_id": "WP03",
+  "captured_at": "2026-12-06T19:50:58Z",
+  "base_branch": "feat/async-steps-dialogs",
+  "base_commit": "bf7c14cce2467261233f88f60547a163047ecf9c",
+  "test_runner": "pytest",
+  "total": 0,
+  "passed": 0,
+  "failed": 0,
+  "skipped": 0,
+  "failures": [],
+  "source_identity": "GateCoverageScopeSource/junit_xml"
+}
