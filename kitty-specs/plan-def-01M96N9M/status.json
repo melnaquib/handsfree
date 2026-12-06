@@ -1,7 +1,7 @@
 {
-  "event_count": 8,
-  "last_event_id": "01M96NSVERCQPKKSKSM0NZTTFJ",
-  "materialized_at": "2026-12-06T21:57:45.560581+00:00",
+  "event_count": 10,
+  "last_event_id": "01M96NSZSMX6240FX99PK7RY9H",
+  "materialized_at": "2026-12-06T21:57:50.003682+00:00",
   "mission_number": "",
   "mission_slug": "plan-def-01M96N9M",
   "mission_type": "software-dev",
@@ -12,9 +12,9 @@
     "claimed": 0,
     "done": 1,
     "for_review": 0,
-    "in_progress": 0,
+    "in_progress": 1,
     "in_review": 0,
-    "planned": 1
+    "planned": 0
   },
   "work_packages": {
     "WP01": {
@@ -48,11 +48,14 @@
       }
     },
     "WP02": {
-      "actor": "finalize-tasks",
+      "actor": "claude",
+      "agent": "claude",
       "force_count": 0,
-      "lane": "planned",
-      "last_event_id": "01M96NFEJMM4E9F9R0RC8Z562H",
-      "last_transition_at": "2026-12-06T21:52:04.692875+00:00"
+      "lane": "in_progress",
+      "last_event_id": "01M96NSZSMX6240FX99PK7RY9H",
+      "last_transition_at": "2026-12-06T21:57:50.003682+00:00",
+      "shell_pid": 3839576,
+      "shell_pid_created_at": "1796594263.46"
     }
   }
 }
