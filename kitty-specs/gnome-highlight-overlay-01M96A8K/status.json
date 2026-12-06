@@ -1,10 +1,10 @@
 {
-  "event_count": 1,
-  "last_event_id": "01M96AECDZ5MSRM8RJN6N7XXH3",
-  "materialized_at": "2026-12-06T18:39:15.391589+00:00",
+  "event_count": 3,
+  "last_event_id": "01M96AHT8F6E387F4GQV7NK5E6",
+  "materialized_at": "2026-12-06T18:41:07.854627+00:00",
   "mission_number": "",
   "mission_slug": "gnome-highlight-overlay-01M96A8K",
-  "mission_type": "",
+  "mission_type": "software-dev",
   "summary": {
     "approved": 0,
     "blocked": 0,
@@ -12,17 +12,25 @@
     "claimed": 0,
     "done": 0,
     "for_review": 0,
-    "in_progress": 0,
+    "in_progress": 1,
     "in_review": 0,
-    "planned": 1
+    "planned": 0
   },
   "work_packages": {
     "WP01": {
-      "actor": "finalize-tasks",
+      "actor": "claude",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 0,
-      "lane": "planned",
-      "last_event_id": "01M96AECDZ5MSRM8RJN6N7XXH3",
-      "last_transition_at": "2026-12-06T18:39:15.391589+00:00"
+      "lane": "in_progress",
+      "last_event_id": "01M96AHT8F6E387F4GQV7NK5E6",
+      "last_transition_at": "2026-12-06T18:41:07.854627+00:00",
+      "model": "__resolved_model_absent__",
+      "provider": "__resolved_provider_absent__",
+      "role": "implementer",
+      "shell_pid": 3561093,
+      "shell_pid_created_at": "1796582460.33"
     }
   }
 }
