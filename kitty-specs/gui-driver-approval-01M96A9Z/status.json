@@ -20,10 +20,15 @@
     "WP01": {
       "actor": "claude",
       "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 0,
       "lane": "in_progress",
       "last_event_id": "01M96AN0DACE0VE2Z0VNYZ5XFW",
       "last_transition_at": "2026-12-06T18:42:52.457040+00:00",
+      "model": "__resolved_model_absent__",
+      "provider": "__resolved_provider_absent__",
+      "role": "implementer",
       "shell_pid": 3569287,
       "shell_pid_created_at": "1796582569.22"
     },
