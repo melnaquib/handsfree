@@ -43,7 +43,7 @@ impl Driver for Seq {
     fn sequence_approval(&self) -> ApprovalMode {
         self.mode
     }
-    fn begin_plan(
+    async fn begin_plan(
         &self,
         _: &DriverRunContext<()>,
         s: &[Call],
@@ -84,8 +84,8 @@ fn the_modes_are_ordered_from_the_loosest_to_the_strictest() {
     assert_eq!(serde_json::to_string(&PerStep).unwrap(), "\"per_step\"");
 }
 
-#[test]
-fn a_later_step_uses_a_field_of_an_earlier_result() {
+#[tokio::test]
+async fn a_later_step_uses_a_field_of_an_earlier_result() {
     let d = Seq::new().unwrap();
     let out = run_sequence(
         &d,
@@ -100,6 +100,7 @@ fn a_later_step_uses_a_field_of_an_earlier_result() {
         ],
         None,
     )
+    .await
     .unwrap();
     assert_eq!(out[1], json!({ "target": "b", "args": { "count": 2 } }));
     assert_eq!(
@@ -108,8 +109,8 @@ fn a_later_step_uses_a_field_of_an_earlier_result() {
     );
 }
 
-#[test]
-fn bad_references_and_unknown_ops_fail_before_anything_runs() {
+#[tokio::test]
+async fn bad_references_and_unknown_ops_fail_before_anything_runs() {
     let d = Seq::new().unwrap();
     for calls in [
         vec![call("echo", Some("$call[0]"), Value::Null)],
@@ -119,16 +120,18 @@ fn bad_references_and_unknown_ops_fail_before_anything_runs() {
             call("echo", Some("$call[0].zip"), Value::Null),
         ],
     ] {
-        let e = run_sequence(&d, &d.start_run(), &calls, None);
+        let e = run_sequence(&d, &d.start_run(), &calls, None).await;
         assert!(e.is_err());
     }
     // The last case fails at run time (nothing at the path), the others before any call.
-    let e = run_sequence(&d, &d.start_run(), &[call("nope", None, Value::Null)], None).unwrap_err();
+    let e = run_sequence(&d, &d.start_run(), &[call("nope", None, Value::Null)], None)
+        .await
+        .unwrap_err();
     assert!(e.done.is_empty() && matches!(e.error, StepError::UnknownStep(_)));
 }
 
-#[test]
-fn the_first_failure_stops_the_sequence_and_keeps_earlier_results() {
+#[tokio::test]
+async fn the_first_failure_stops_the_sequence_and_keeps_earlier_results() {
     let d = Seq::new().unwrap();
     let e = run_sequence(
         &d,
@@ -140,27 +143,38 @@ fn the_first_failure_stops_the_sequence_and_keeps_earlier_results() {
         ],
         None,
     )
+    .await
     .unwrap_err();
     assert_eq!((e.call, e.step.as_str(), e.done.len()), (1, "boom", 1));
     assert_eq!(d.log.lock().unwrap().last().unwrap(), "end");
 }
 
-#[test]
-fn the_plan_ends_even_when_a_step_panics() {
+#[tokio::test]
+async fn the_plan_ends_even_when_a_step_panics() {
     fn bang(_: Option<&str>, _: Value) -> StepResult {
         panic!("step panicked")
     }
     let mut d = Seq::new().unwrap();
     d.steps.add_act("bang", bang).unwrap();
-    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        run_sequence(&d, &d.start_run(), &[call("bang", None, Value::Null)], None)
-    }));
-    assert!(result.is_err());
+    let d = std::sync::Arc::new(d);
+    let task = {
+        let d = std::sync::Arc::clone(&d);
+        tokio::spawn(async move {
+            run_sequence(
+                &*d,
+                &d.start_run(),
+                &[call("bang", None, Value::Null)],
+                None,
+            )
+            .await
+        })
+    };
+    assert!(task.await.unwrap_err().is_panic());
     assert_eq!(d.log.lock().unwrap().last().unwrap(), "end");
 }
 
-#[test]
-fn the_driver_is_told_which_steps_take_values_from_results() {
+#[tokio::test]
+async fn the_driver_is_told_which_steps_take_values_from_results() {
     let d = Seq::new().unwrap();
     run_sequence(
         &d,
@@ -172,6 +186,7 @@ fn the_driver_is_told_which_steps_take_values_from_results() {
         ],
         None,
     )
+    .await
     .unwrap();
     assert_eq!(
         *d.log.lock().unwrap(),
@@ -185,18 +200,21 @@ fn the_driver_is_told_which_steps_take_values_from_results() {
     );
 }
 
-#[test]
-fn a_call_can_tighten_the_mode_but_not_loosen_it() {
+#[tokio::test]
+async fn a_call_can_tighten_the_mode_but_not_loosen_it() {
     let mut d = Seq::new().unwrap();
     d.mode = ApprovalMode::AtStart;
-    let run = |d: &Seq, r| {
+    async fn run(d: &Seq, r: Option<ApprovalMode>) -> String {
         d.log.lock().unwrap().clear();
-        run_sequence(d, &d.start_run(), &[], r).unwrap();
+        run_sequence(d, &d.start_run(), &[], r).await.unwrap();
         d.log.lock().unwrap()[0].clone()
-    };
-    assert_eq!(run(&d, Some(ApprovalMode::PerStep)), "begin 0 PerStep");
-    assert_eq!(run(&d, Some(ApprovalMode::None)), "begin 0 AtStart");
-    assert_eq!(run(&d, None), "begin 0 AtStart");
+    }
+    assert_eq!(
+        run(&d, Some(ApprovalMode::PerStep)).await,
+        "begin 0 PerStep"
+    );
+    assert_eq!(run(&d, Some(ApprovalMode::None)).await, "begin 0 AtStart");
+    assert_eq!(run(&d, None).await, "begin 0 AtStart");
 }
 
 #[test]

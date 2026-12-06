@@ -86,7 +86,7 @@ pub struct SequenceError {
 ///
 /// # Errors
 /// The first failing call, with the results of the calls before it.
-pub fn run_sequence<D: Driver>(
+pub async fn run_sequence<D: Driver>(
     driver: &D,
     ctx: &DriverRunContext<D::Run>,
     calls: &[Call],
@@ -106,6 +106,7 @@ pub fn run_sequence<D: Driver>(
     let _end = EndPlan { driver, ctx };
     driver
         .begin_plan(ctx, calls, mode)
+        .await
         .map_err(|e| fail(0, e, Vec::new()))?;
     let mut done: Vec<Value> = Vec::new();
     let mut failure = None;

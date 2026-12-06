@@ -1,5 +1,10 @@
 //! The steps of [`A11yDriver`], in the one `impl` block pmcp's `#[mcp_server]` allows per type.
 //! Their input and output structs are in `steps_read.rs` and `steps_act.rs`.
+//!
+//! Every step is an `async fn`. A step that calls xa11y, starts a process or touches the clipboard
+//! does it inside `blocking`, so a slow desktop call never holds a runtime worker; a step that
+//! asks the human awaits the dialog, so only that step waits. The futures must be `Send` (the
+//! tool handler pmcp generates is `#[async_trait]`): no xa11y element is held across an `.await`.
 
 use std::process::{Command, Stdio};
 use std::time::Duration;
@@ -9,7 +14,7 @@ use pmcp::RequestHandlerExtra;
 use xa11y::capture::CaptureOptions;
 use xa11y::Role;
 
-use crate::driver::A11yDriver;
+use crate::driver::{blocking, A11yDriver};
 use crate::info::{NodeInfo, WindowInfo};
 use crate::steps_act::*;
 use crate::steps_read::*;
@@ -28,7 +33,7 @@ const CLICK_ACTIONS: [&str; 4] = ["press", "click", "toggle", "activate"];
 impl A11yDriver {
     /// Asks the configured `llm` endpoint (see the `llm` settings).
     #[step_read]
-    pub fn call_llm(
+    pub async fn call_llm(
         &self,
         input: CallLlmStepInput,
         _extra: RequestHandlerExtra,
@@ -39,7 +44,7 @@ impl A11yDriver {
 
     /// Asks the configured `jev` endpoint (see the `jev` settings).
     #[step_read]
-    pub fn call_jev(
+    pub async fn call_jev(
         &self,
         input: CallJevStepInput,
         _extra: RequestHandlerExtra,
@@ -50,53 +55,65 @@ impl A11yDriver {
 
     /// Info about a window.
     #[step_read]
-    pub fn window_info(
+    pub async fn window_info(
         &self,
         input: WindowInfoStepInput,
         _extra: RequestHandlerExtra,
     ) -> Result<WindowInfoStepOutput, StepError> {
-        let el = input.window.resolve(&self.provider()?)?;
-        Ok(WindowInfoStepOutput {
-            window: WindowInfo::of(el.data(), el.pid()),
+        let d = self.clone();
+        blocking(move || {
+            let el = input.window.resolve(&d.provider()?)?;
+            Ok(WindowInfoStepOutput {
+                window: WindowInfo::of(el.data(), el.pid()),
+            })
         })
+        .await
     }
 
     /// Info about a node.
     #[step_read]
-    pub fn node_info(
+    pub async fn node_info(
         &self,
         input: NodeInfoStepInput,
         _extra: RequestHandlerExtra,
     ) -> Result<NodeInfoStepOutput, StepError> {
-        Ok(NodeInfoStepOutput {
-            node: NodeInfo::of(input.node.resolve(&self.provider()?)?.data()),
+        let d = self.clone();
+        blocking(move || {
+            Ok(NodeInfoStepOutput {
+                node: NodeInfo::of(input.node.resolve(&d.provider()?)?.data()),
+            })
         })
+        .await
     }
 
     /// The tree of a window or node.
     #[step_read]
-    pub fn tree(
+    pub async fn tree(
         &self,
         input: TreeStepInput,
         _extra: RequestHandlerExtra,
     ) -> Result<TreeStepOutput, StepError> {
-        let options = CaptureOptions::new()
-            .max_depth(input.depth.unwrap_or(DEFAULT_DEPTH))
-            .max_nodes(input.nodes.unwrap_or(DEFAULT_NODES));
-        let capture = input
-            .root
-            .resolve(&self.provider()?)?
-            .capture(&options)
-            .map_err(StepError::failed)?;
-        Ok(TreeStepOutput {
-            tree: NodeInfo::from_capture(&capture, 0),
+        let d = self.clone();
+        blocking(move || {
+            let options = CaptureOptions::new()
+                .max_depth(input.depth.unwrap_or(DEFAULT_DEPTH))
+                .max_nodes(input.nodes.unwrap_or(DEFAULT_NODES));
+            let capture = input
+                .root
+                .resolve(&d.provider()?)?
+                .capture(&options)
+                .map_err(StepError::failed)?;
+            Ok(TreeStepOutput {
+                tree: NodeInfo::from_capture(&capture, 0),
+            })
         })
+        .await
     }
 
     /// Asks the human a Yes/No question and waits. Only a press of Yes is `confirmed`; No, a closed
     /// box, a timeout and no dialog available are all `false`.
     #[step_act(plan(human_ix = "wait"))]
-    pub fn user_confirm(
+    pub async fn user_confirm(
         &self,
         input: UserConfirmStepInput,
         _extra: RequestHandlerExtra,
@@ -106,14 +123,15 @@ impl A11yDriver {
                 input.title.as_deref().unwrap_or(DIALOG_TITLE),
                 &input.message,
                 input.timeout_ms.map(Duration::from_millis),
-            ),
+            )
+            .await,
         })
     }
 
     /// Tells the human something and waits for OK. `acknowledged` is `false` after a timeout or
     /// when no dialog is available.
     #[step_act(plan(human_ix = "notify"))]
-    pub fn user_notify(
+    pub async fn user_notify(
         &self,
         input: UserNotifyStepInput,
         _extra: RequestHandlerExtra,
@@ -123,7 +141,8 @@ impl A11yDriver {
                 input.title.as_deref().unwrap_or(DIALOG_TITLE),
                 &input.message,
                 input.timeout_ms.map(Duration::from_millis),
-            ),
+            )
+            .await,
         })
     }
 
@@ -133,7 +152,7 @@ impl A11yDriver {
         safety(destructive = false, idempotent = true),
         plan(changes_ui = false)
     )]
-    pub fn run_end(
+    pub async fn run_end(
         &self,
         input: RunEndStepInput,
         _extra: RequestHandlerExtra,
@@ -144,130 +163,160 @@ impl A11yDriver {
 
     /// Brings a window to the front, or focuses a node.
     #[step_act]
-    pub fn focus(
+    pub async fn focus(
         &self,
         input: FocusStepInput,
         _extra: RequestHandlerExtra,
     ) -> Result<FocusStepOutput, StepError> {
-        let el = input.target.resolve(&self.provider()?)?;
-        if el.data().role == Role::Window {
-            el.activate()
-        } else {
-            el.focus()
-        }
-        .map_err(StepError::failed)?;
-        Ok(FocusStepOutput { dispatched: true })
+        let d = self.clone();
+        blocking(move || {
+            let el = input.target.resolve(&d.provider()?)?;
+            if el.data().role == Role::Window {
+                el.activate()
+            } else {
+                el.focus()
+            }
+            .map_err(StepError::failed)?;
+            Ok(FocusStepOutput { dispatched: true })
+        })
+        .await
     }
 
     /// Closes a window. The app may ask to save, so the result never says the window is gone.
     #[step_act]
-    pub fn close_window(
+    pub async fn close_window(
         &self,
         input: CloseWindowStepInput,
         _extra: RequestHandlerExtra,
     ) -> Result<CloseWindowStepOutput, StepError> {
-        input
-            .window
-            .resolve(&self.provider()?)?
-            .close()
-            .map_err(StepError::failed)?;
-        Ok(CloseWindowStepOutput { dispatched: true })
+        let d = self.clone();
+        blocking(move || {
+            input
+                .window
+                .resolve(&d.provider()?)?
+                .close()
+                .map_err(StepError::failed)?;
+            Ok(CloseWindowStepOutput { dispatched: true })
+        })
+        .await
     }
 
     /// Performs an accessibility action on a node.
     #[step_act]
-    pub fn invoke(
+    pub async fn invoke(
         &self,
         input: InvokeStepInput,
         _extra: RequestHandlerExtra,
     ) -> Result<InvokeStepOutput, StepError> {
-        input
-            .node
-            .resolve(&self.provider()?)?
-            .perform_action(&input.name)
-            .map_err(StepError::failed)?;
-        Ok(InvokeStepOutput { dispatched: true })
+        let d = self.clone();
+        blocking(move || {
+            input
+                .node
+                .resolve(&d.provider()?)?
+                .perform_action(&input.name)
+                .map_err(StepError::failed)?;
+            Ok(InvokeStepOutput { dispatched: true })
+        })
+        .await
     }
 
     /// Tries the accessibility actions that mean "click".
     #[step_act]
-    pub fn click(
+    pub async fn click(
         &self,
         input: ClickStepInput,
         _extra: RequestHandlerExtra,
     ) -> Result<ClickStepOutput, StepError> {
-        let el = input.node.resolve(&self.provider()?)?;
-        let name = CLICK_ACTIONS
-            .iter()
-            .find(|a| el.data().actions.iter().any(|x| x == *a))
-            .ok_or_else(|| StepError::BadArgs("the node has no action to click".into()))?;
-        el.perform_action(name).map_err(StepError::failed)?;
-        Ok(ClickStepOutput { dispatched: true })
+        let d = self.clone();
+        blocking(move || {
+            let el = input.node.resolve(&d.provider()?)?;
+            let name = CLICK_ACTIONS
+                .iter()
+                .find(|a| el.data().actions.iter().any(|x| x == *a))
+                .ok_or_else(|| StepError::BadArgs("the node has no action to click".into()))?;
+            el.perform_action(name).map_err(StepError::failed)?;
+            Ok(ClickStepOutput { dispatched: true })
+        })
+        .await
     }
 
     /// Sets the value of a node.
     #[step_act]
-    pub fn set_value(
+    pub async fn set_value(
         &self,
         input: SetValueStepInput,
         _extra: RequestHandlerExtra,
     ) -> Result<SetValueStepOutput, StepError> {
-        input
-            .node
-            .resolve(&self.provider()?)?
-            .set_value(&input.value)
-            .map_err(StepError::failed)?;
-        Ok(SetValueStepOutput { dispatched: true })
+        let d = self.clone();
+        blocking(move || {
+            input
+                .node
+                .resolve(&d.provider()?)?
+                .set_value(&input.value)
+                .map_err(StepError::failed)?;
+            Ok(SetValueStepOutput { dispatched: true })
+        })
+        .await
     }
 
     /// Types text into a node.
     #[step_act]
-    pub fn type_text(
+    pub async fn type_text(
         &self,
         input: TypeTextStepInput,
         _extra: RequestHandlerExtra,
     ) -> Result<TypeTextStepOutput, StepError> {
-        input
-            .node
-            .resolve(&self.provider()?)?
-            .type_text(&input.text)
-            .map_err(StepError::failed)?;
-        Ok(TypeTextStepOutput { dispatched: true })
+        let d = self.clone();
+        blocking(move || {
+            input
+                .node
+                .resolve(&d.provider()?)?
+                .type_text(&input.text)
+                .map_err(StepError::failed)?;
+            Ok(TypeTextStepOutput { dispatched: true })
+        })
+        .await
     }
 
     /// Starts a program directly, with no shell.
     #[step_act]
-    pub fn launch_program(
+    pub async fn launch_program(
         &self,
         input: LaunchProgramStepInput,
         _extra: RequestHandlerExtra,
     ) -> Result<LaunchProgramStepOutput, StepError> {
-        let mut child = Command::new(input.program)
-            .args(input.args.unwrap_or_default())
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(StepError::failed)?;
-        let pid = child.id();
-        std::thread::spawn(move || {
-            let _ = child.wait();
-        });
-        Ok(LaunchProgramStepOutput {
-            dispatched: true,
-            pid,
+        blocking(move || {
+            let mut child = Command::new(input.program)
+                .args(input.args.unwrap_or_default())
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .map_err(StepError::failed)?;
+            let pid = child.id();
+            std::thread::spawn(move || {
+                let _ = child.wait();
+            });
+            Ok(LaunchProgramStepOutput {
+                dispatched: true,
+                pid,
+            })
         })
+        .await
     }
 
     /// Opens a file or URL with the default handler.
     #[step_act]
-    pub fn open_target(
+    pub async fn open_target(
         &self,
         input: OpenTargetStepInput,
         _extra: RequestHandlerExtra,
     ) -> Result<OpenTargetStepOutput, StepError> {
-        opener::open(&input.target).map_err(StepError::failed)?;
-        Ok(OpenTargetStepOutput { dispatched: true })
+        blocking(move || {
+            opener::open(&input.target).map_err(StepError::failed)?;
+            Ok(OpenTargetStepOutput { dispatched: true })
+        })
+        .await
     }
 
     /// Puts text on the clipboard. The text is kept until something else is copied.
@@ -275,30 +324,36 @@ impl A11yDriver {
         safety(idempotent = true),
         plan(changes_ui = false, uses_input = false, needs_focus = false)
     )]
-    pub fn clipboard_copy(
+    pub async fn clipboard_copy(
         &self,
         input: ClipboardCopyStepInput,
         _extra: RequestHandlerExtra,
     ) -> Result<ClipboardCopyStepOutput, StepError> {
-        self.clipboard().copy(&input.text)?;
-        Ok(ClipboardCopyStepOutput { dispatched: true })
+        let d = self.clone();
+        blocking(move || {
+            d.clipboard().copy(&input.text)?;
+            Ok(ClipboardCopyStepOutput { dispatched: true })
+        })
+        .await
     }
 
     /// Puts text on the clipboard, sends the paste chord to the focused element, and puts the
     /// previous clipboard text back. Only text is restored. Fails when the session has no usable
     /// clipboard (GNOME on Wayland has no data-control protocol).
     #[step_act]
-    pub fn clipboard_paste(
+    pub async fn clipboard_paste(
         &self,
         input: ClipboardPasteStepInput,
         _extra: RequestHandlerExtra,
     ) -> Result<ClipboardPasteStepOutput, StepError> {
-        let out = self
-            .clipboard()
-            .paste(&input.text, input.chord.as_deref())?;
-        Ok(ClipboardPasteStepOutput {
-            dispatched: out.dispatched,
-            restored: out.restored,
+        let d = self.clone();
+        blocking(move || {
+            let out = d.clipboard().paste(&input.text, input.chord.as_deref())?;
+            Ok(ClipboardPasteStepOutput {
+                dispatched: out.dispatched,
+                restored: out.restored,
+            })
         })
+        .await
     }
 }

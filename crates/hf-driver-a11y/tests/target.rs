@@ -79,8 +79,8 @@ fn an_expr_object_is_an_invalid_argument() {
     assert!(matches!(e, StepError::BadArgs(_)), "{e}");
 }
 
-#[test]
-fn a_step_resolves_its_target_through_the_drivers_provider() {
+#[tokio::test]
+async fn a_step_resolves_its_target_through_the_drivers_provider() {
     let d = A11yDriver::with_provider(provider());
     let out = d
         .node_info(
@@ -90,6 +90,7 @@ fn a_step_resolves_its_target_through_the_drivers_provider() {
             },
             RequestHandlerExtra::default(),
         )
+        .await
         .unwrap();
     assert_eq!(out.node.role, "button");
     let e = d
@@ -100,6 +101,7 @@ fn a_step_resolves_its_target_through_the_drivers_provider() {
             },
             RequestHandlerExtra::default(),
         )
+        .await
         .unwrap_err();
     assert!(matches!(e, StepError::BadTarget(_)), "{e}");
 }
