@@ -28,7 +28,8 @@
       "last_transition_at": "2026-12-06T19:37:58.498745+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Implemented; gate green"
+        "Implemented; gate green",
+        "Review passed: diff limited to file dialog fns, tests per FR, gate green"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
