@@ -18,10 +18,10 @@
       "criterion_id": "FR-002",
       "description": "Verify FR-002 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "hf-brand tests: defaults are the theme orange and dark text, follow the theme file; hf-config test: unset colours equal the brand defaults",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:26.128945+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
