@@ -10,5 +10,7 @@
   "purpose_tldr": "Plans with acting steps and the user_confirm/user_notify steps ask the human through hf_gui dialogs; no answer means denied.",
   "slug": "gui-driver-approval-01M96A9Z",
   "target_branch": "feat/gui-driver-approval",
-  "topology": "single_branch"
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-06T18:42:52.298800+00:00"
 }
