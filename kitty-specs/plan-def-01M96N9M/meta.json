@@ -23,6 +23,7 @@
   "purpose_context": "Plans need a definition format that can be stored, sent and described by a JSON schema. This mission adds the data types and the positional step ids only; loading a definition into a Plan comes later.",
   "purpose_tldr": "JSON-serializable PlanDef, StepSpec and StepId types in hf-driver, not loadable into a Plan yet.",
   "slug": "plan-def-01M96N9M",
+  "status_phase": "1",
   "target_branch": "feat/plan-def",
   "topology": "single_branch",
   "vcs": "git",
