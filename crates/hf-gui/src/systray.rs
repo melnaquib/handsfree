@@ -28,8 +28,9 @@ enum Item {
 #[error("{0}")]
 pub struct TrayError(String);
 
-/// The menu, top to bottom: Status, Settings…, a separator, the run controls (there is no run
-/// engine yet, so they do nothing) and the highlight test, a separator, Help, Quit, and About last.
+/// The menu, top to bottom, in the usual tray order: Status, a separator, the run controls (there is
+/// no run engine yet, so they do nothing), a separator, Settings…, the highlight test, a separator,
+/// Help, About handsfree, a separator, and Quit last.
 fn menu(tx: &Sender<UiMsg>) -> Vec<Item> {
     let nothing = || -> Handler { Box::new(|| {}) };
     let message = |msg: UiMsg| -> Handler {
@@ -38,12 +39,13 @@ fn menu(tx: &Sender<UiMsg>) -> Vec<Item> {
     };
     vec![
         Item::Text("Status", message(UiMsg::Open(Window::Status))),
-        Item::Text("Settings…", message(UiMsg::Open(Window::Settings))),
         Item::Separator,
         Item::Text("⏺  Record", nothing()),
         Item::Text("⏸  Pause", nothing()),
         Item::Text("⏹  Stop", nothing()),
         Item::Text("↻  Reset", nothing()),
+        Item::Separator,
+        Item::Text("Settings…", message(UiMsg::Open(Window::Settings))),
         Item::Text("Highlight test", message(UiMsg::HighlightTest)),
         Item::Separator,
         Item::Text(
@@ -54,8 +56,9 @@ fn menu(tx: &Sender<UiMsg>) -> Vec<Item> {
                 }
             }),
         ),
-        Item::Text("Quit", message(UiMsg::Quit)),
         Item::Text("About handsfree", message(UiMsg::Open(Window::About))),
+        Item::Separator,
+        Item::Text("Quit", message(UiMsg::Quit)),
     ]
 }
 
@@ -123,23 +126,25 @@ mod tests {
     }
 
     #[test]
-    fn the_menu_order_is_status_settings_controls_help_quit_about() {
+    fn the_menu_order_is_status_controls_settings_help_about_quit() {
         let (tx, _rx) = channel();
         assert_eq!(
             labels(&menu(&tx)),
             [
                 "Status",
-                "Settings…",
                 "-",
                 "⏺  Record",
                 "⏸  Pause",
                 "⏹  Stop",
                 "↻  Reset",
+                "-",
+                "Settings…",
                 "Highlight test",
                 "-",
                 "Help",
-                "Quit",
                 "About handsfree",
+                "-",
+                "Quit",
             ]
         );
     }
