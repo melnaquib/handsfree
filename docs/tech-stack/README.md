@@ -44,7 +44,7 @@ Library first: a row's example link is where the code starts and whose shape it 
 | GUI            | egui, eframe ([examples](https://github.com/emilk/egui/tree/main/examples)) | [GUI principles](gui.md) |
 | GUI widgets    | [egui-elegance](https://github.com/matrix-research-inc/egui-elegance) 0.21 (its `examples/widgets.rs`) | [gui-theming](gui-theming.md) |
 | System tray    | tray-icon ([egui example](https://github.com/tauri-apps/tray-icon/blob/dev/examples/egui.rs)) | GTK thread on Linux, as in the example |
-| Message dialogs | [rfd](https://github.com/PolyMeilex/rfd) (native Yes/No, OK/Cancel boxes; xdg-portal) | `hf_gui::ask`, `confirm`; no text input |
+| Message and file dialogs | [rfd](https://github.com/PolyMeilex/rfd) (native Yes/No, OK/Cancel boxes and open/save file dialogs; xdg-portal) | `hf_gui::ask`, `confirm`, `pick_file`, `pick_files`, `save_file`; no text input |
 | GUI testing    | egui_kittest (kittest, AccessKit)          |                                        |
 | Screen capture | gstreamer-rs, plugins added as needed      | video, KVM capture                     |
 | Linux a11y     | xa11y (exact pin)                          | other a11y crates only if needed       |

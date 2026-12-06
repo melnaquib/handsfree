@@ -3,7 +3,14 @@
 //! They are native OS message boxes (`rfd`), so any thread can call them and block for the
 //! answer. Anything that is not an explicit Yes is not a yes: a timeout and a closed box are
 //! `false` in [`confirm`]. There is no text input.
+//!
+//! File dialogs: [`pick_file`], [`pick_files`] and [`save_file`] are native open and save boxes
+//! (`rfd::FileDialog`) with the same timeout. Their answer is `None` when the human cancelled
+//! or nobody answered in time; the two are not told apart. They only return paths: nothing is
+//! opened, created or written. Filters are plain `&[(&str, &[&str])]` pairs of a name and
+//! extensions, for example `&[("Recording", &["json"])]`; no filters shows every file.
 
+use std::path::PathBuf;
 use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
@@ -47,6 +54,78 @@ pub fn ask(
 #[must_use]
 pub fn confirm(title: &str, message: &str, level: MessageLevel, timeout: Option<Duration>) -> bool {
     ask(title, message, level, MessageButtons::YesNo, timeout) == Some(MessageDialogResult::Yes)
+}
+
+/// The bare extensions of one filter: whitespace, a leading `*.` or `.` and empty entries removed.
+fn filter_extensions(extensions: &[&str]) -> Vec<String> {
+    extensions
+        .iter()
+        .map(|e| e.trim())
+        .map(|e| {
+            e.strip_prefix("*.")
+                .or_else(|| e.strip_prefix('.'))
+                .unwrap_or(e)
+        })
+        .filter(|e| !e.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+/// A native file dialog with a title and filters; a filter with no usable extension is skipped.
+fn file_dialog(title: &str, filters: &[(&str, &[&str])]) -> rfd::FileDialog {
+    filters.iter().fold(
+        rfd::FileDialog::new().set_title(title),
+        |dialog, (name, exts)| {
+            let exts = filter_extensions(exts);
+            if exts.is_empty() {
+                dialog
+            } else {
+                dialog.add_filter(*name, &exts)
+            }
+        },
+    )
+}
+
+/// Let the human choose one existing file. `None`: cancelled, or nobody answered within
+/// `timeout`. The dialog itself cannot be shown in a test; it is only checked on a real desktop.
+#[must_use]
+pub fn pick_file(
+    title: &str,
+    filters: &[(&str, &[&str])],
+    timeout: Option<Duration>,
+) -> Option<PathBuf> {
+    let dialog = file_dialog(title, filters);
+    wait(move || dialog.pick_file(), timeout).flatten()
+}
+
+/// Let the human choose one or more existing files. `None`: cancelled, or nobody answered
+/// within `timeout`. Not shown in tests, like [`pick_file`].
+#[must_use]
+pub fn pick_files(
+    title: &str,
+    filters: &[(&str, &[&str])],
+    timeout: Option<Duration>,
+) -> Option<Vec<PathBuf>> {
+    let dialog = file_dialog(title, filters);
+    wait(move || dialog.pick_files(), timeout).flatten()
+}
+
+/// Let the human choose where to save, starting from the suggested `file_name` (ignored when
+/// empty). Returns only the path; the file is neither created nor written, and the dialog's own
+/// overwrite warning is the only check. `None`: cancelled, or nobody answered within `timeout`.
+/// Not shown in tests, like [`pick_file`].
+#[must_use]
+pub fn save_file(
+    title: &str,
+    file_name: &str,
+    filters: &[(&str, &[&str])],
+    timeout: Option<Duration>,
+) -> Option<PathBuf> {
+    let mut dialog = file_dialog(title, filters);
+    if !file_name.is_empty() {
+        dialog = dialog.set_file_name(file_name);
+    }
+    wait(move || dialog.save_file(), timeout).flatten()
 }
 
 #[cfg(test)]

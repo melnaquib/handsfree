@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "mission_slug": "file-dialogs-01M96A8N",
+  "mission_id": "01M96A8NZVJ72J5KS5SSFF4W8Q",
+  "mission_branch": "kitty/mission-file-dialogs-01M96A8N",
+  "target_branch": "feat/file-dialogs",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "crates/hf-gui/src/dialog.rs",
+        "crates/hf-gui/src/dialog_tests.rs",
+        "crates/hf-gui/src/lib.rs",
+        "docs/tech-stack/README.md",
+        "docs/tech-stack/gui.md"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-12-06T18:37:56.996918+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "e7b3e15bf6c26abc4be7ccc6329de069962def22"
+}
