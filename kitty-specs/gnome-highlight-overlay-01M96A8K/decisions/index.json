@@ -119,6 +119,26 @@
       "status": "resolved",
       "step_id": null,
       "summary_json": null
+    },
+    {
+      "created_at": "2026-12-06T18:38:40.684624Z",
+      "decision_id": "01M96ADAHC677CYVKZMRVD7VCT",
+      "final_answer": "One work package (supersedes the earlier two)",
+      "input_key": "wp_split_final",
+      "mission_id": "01M96A8KXZE23KQXT6QF3C5QP7",
+      "mission_slug": "gnome-highlight-overlay-01M96A8K",
+      "opened_by": "cli",
+      "options": [],
+      "origin_flow": "plan",
+      "other_answer": true,
+      "question": "Final work package count?",
+      "rationale": "Small ticket; lane and review overhead of two packages is not worth it",
+      "resolved_at": "2026-12-06T18:38:42.624808Z",
+      "resolved_by": "agent-default",
+      "slot_key": "plan.wp_split_final",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
     }
   ],
   "mission_id": "01M96A8KXZE23KQXT6QF3C5QP7",

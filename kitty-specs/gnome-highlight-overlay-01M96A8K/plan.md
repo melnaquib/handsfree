@@ -50,5 +50,4 @@ No charter file exists for this project; CONTRIBUTING rules apply (TDD, no new d
 
 ## Work packages
 
-1. WP01: extension files and `highlight` module with tests.
-2. WP02: `doctor` module, `handsfree doctor` argument, docs (depends on WP01 for the embedded files).
+One work package (WP01): extension files, `highlight` module, `doctor` module, `handsfree doctor` argument, docs. The ticket is small and the pieces share the embedded files; a split would only add lane overhead.
