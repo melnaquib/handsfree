@@ -2,97 +2,97 @@
   "mission_slug": "gui-driver-approval-01M96A9Z",
   "mission_number": "",
   "mission_type": "software-dev",
-  "overall_verdict": "pending",
+  "overall_verdict": "pass",
   "criteria": [
     {
       "criterion_id": "FR-001",
-      "description": "Verify FR-001 is satisfied",
+      "description": "hf_driver::human::install installs two fn pointers once",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "crates/hf-driver/tests/human_installed.rs",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:30:00+00:00",
+      "notes": "cargo test passed for hf-driver, hf-driver-a11y, handsfree"
     },
     {
       "criterion_id": "FR-002",
-      "description": "Verify FR-002 is satisfied",
+      "description": "confirm, notify and approve_plan deny with nothing installed",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "crates/hf-driver/tests/human_denied.rs",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:30:00+00:00",
+      "notes": "cargo test passed for hf-driver, hf-driver-a11y, handsfree"
     },
     {
       "criterion_id": "FR-003",
-      "description": "Verify FR-003 is satisfied",
+      "description": "a plan with an act step asks once unless mode none",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "crates/hf-driver/tests/human_installed.rs",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:30:00+00:00",
+      "notes": "cargo test passed for hf-driver, hf-driver-a11y, handsfree"
     },
     {
       "criterion_id": "FR-004",
-      "description": "Verify FR-004 is satisfied",
+      "description": "No gives StepError::Denied; no step runs",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "crates/hf-driver/tests/human_installed.rs",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:30:00+00:00",
+      "notes": "cargo test passed for hf-driver, hf-driver-a11y, handsfree"
     },
     {
       "criterion_id": "FR-005",
-      "description": "Verify FR-005 is satisfied",
+      "description": "A11yDriver::begin_plan calls human::approve_plan",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "crates/hf-driver-a11y/tests/human_steps_installed.rs",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:30:00+00:00",
+      "notes": "cargo test passed for hf-driver, hf-driver-a11y, handsfree"
     },
     {
       "criterion_id": "FR-006",
-      "description": "Verify FR-006 is satisfied",
+      "description": "user_confirm returns confirmed from the hook",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "crates/hf-driver-a11y/tests/human_steps_installed.rs, common_steps.rs",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:30:00+00:00",
+      "notes": "cargo test passed for hf-driver, hf-driver-a11y, handsfree"
     },
     {
       "criterion_id": "FR-007",
-      "description": "Verify FR-007 is satisfied",
+      "description": "user_notify returns acknowledged from the hook",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "crates/hf-driver-a11y/tests/human_steps_installed.rs",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:30:00+00:00",
+      "notes": "cargo test passed for hf-driver, hf-driver-a11y, handsfree"
     },
     {
       "criterion_id": "FR-008",
-      "description": "Verify FR-008 is satisfied",
+      "description": "EguiGui::start installs hf_gui boxes; they fit DialogFn",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "evidence": "crates/handsfree/src/gui.rs test the_boxes_are_driver_dialogs",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:30:00+00:00",
+      "notes": "cargo test passed for hf-driver, hf-driver-a11y, handsfree"
     },
     {
       "criterion_id": "FR-009",
-      "description": "Verify FR-009 is satisfied",
-      "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
-      "notes": "TODO: replace with a real acceptance criterion"
+      "description": "help/README.md has an Approval dialog section",
+      "proof_type": "manual_review",
+      "evidence": "help/README.md",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:30:00+00:00",
+      "notes": "cargo test passed for hf-driver, hf-driver-a11y, handsfree"
     }
   ],
   "negative_invariants": []
