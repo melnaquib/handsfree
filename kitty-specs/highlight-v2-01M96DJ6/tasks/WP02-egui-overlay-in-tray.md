@@ -10,6 +10,9 @@ requirement_refs:
 planning_base_branch: feat/highlight-v2
 merge_target_branch: feat/highlight-v2
 branch_strategy: Planning artifacts for this mission were generated on feat/highlight-v2. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/highlight-v2 unless the human explicitly redirects the landing branch.
+base_branch: kitty/mission-highlight-v2-01M96DJ6
+base_commit: 0449ce46da07ab005479a9ff61235d0457920ef9
+created_at: '2026-12-06T19:44:40.231470+00:00'
 subtasks:
 - T004
 - T005
