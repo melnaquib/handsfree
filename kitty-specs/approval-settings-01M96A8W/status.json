@@ -28,7 +28,8 @@
       "last_transition_at": "2026-12-06T18:43:10.863570+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "WP01 implemented"
+        "WP01 implemented",
+        "Review passed: defaults, parsing, unknown keys, zero timeout and round trip covered; clippy clean; no new dependency"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
