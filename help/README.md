@@ -27,7 +27,7 @@ handsfree reads a TOML settings file (saved and loaded with confy). Location: `h
 | `highlight` | `border_color`, `fill_color`, `label_text_color`, `label_background_color` (`#RRGGBB` or `#RRGGBBAA`; empty is the brand orange); `border_thickness` (pixels, 3); `default_duration_ms` (3000). See [Highlight overlay](#highlight-overlay). |
 | `llm`, `jev` | `enabled`, `endpoint`, `model`, `api_key_env` (the NAME of an environment variable holding the key, never the key) |
 
-The tray menu has Settings…, About handsfree (name, version, licence, project link), Help (opens this documentation in your browser) and Quit. Settings and About open as their own windows (you can also run `handsfree settings` or `handsfree about`). Settings edits every setting: Save writes and closes, Apply writes and stays open, Reset goes back to what is saved, Cancel closes. Changes apply the next time handsfree starts. Only the `mcp` and `gui` groups change behaviour today; the others are stored for upcoming features. Record, Pause and Stop are not available yet.
+The tray menu has Settings…, About handsfree (name, version, licence, project link), Help (opens this documentation in your browser) and Quit. Settings and About open as windows of the running handsfree (a second click brings the open one to the front; closing one does not stop handsfree; you can also run `handsfree settings` or `handsfree about`). Settings edits every setting: Save writes and closes, Apply writes and stays open, Reset goes back to what is saved, Cancel closes. Changes apply the next time handsfree starts. Only the `mcp` and `gui` groups change behaviour today; the others are stored for upcoming features. Record, Pause and Stop are not available yet.
 
 ## Approval dialog
 

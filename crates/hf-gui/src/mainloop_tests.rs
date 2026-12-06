@@ -2,14 +2,14 @@ use super::*;
 
 #[derive(Default)]
 struct Fake {
-    opened: Vec<Vec<String>>,
+    opened: Vec<(Window, bool)>,
     tests: u32,
 }
 
 impl Host for Fake {
-    fn open(&mut self, args: &[&str]) {
-        self.opened
-            .push(args.iter().map(|a| (*a).to_string()).collect());
+    fn open(&mut self, window: Window, minimized: bool) -> Opened {
+        self.opened.push((window, minimized));
+        Opened::New
     }
     fn highlight_test(&mut self) {
         self.tests += 1;
@@ -29,14 +29,21 @@ fn quit_stops_with_success() {
 fn open_and_the_highlight_test_go_to_the_host_and_the_loop_goes_on() {
     let mut host = Fake::default();
     assert!(matches!(
-        dispatch(UiMsg::Open(&["settings"]), &mut host),
+        dispatch(UiMsg::Open(Window::Settings), &mut host),
         Flow::Continue
     ));
     assert!(matches!(
         dispatch(UiMsg::HighlightTest, &mut host),
         Flow::Continue
     ));
-    assert_eq!(host.opened, vec![vec!["settings".to_string()]]);
+    assert!(matches!(
+        dispatch(UiMsg::Open(Window::About), &mut host),
+        Flow::Continue
+    ));
+    assert_eq!(
+        host.opened,
+        vec![(Window::Settings, false), (Window::About, false)]
+    );
     assert_eq!(host.tests, 1);
 }
 
@@ -77,4 +84,30 @@ fn a_tray_thread_that_finished_normally_sends_nothing_from_its_guard() {
     let (tx, rx) = channel();
     drop(EndGuard { tx, done: true });
     assert!(rx.try_recv().is_err());
+}
+
+#[test]
+fn opening_a_window_never_stops_the_loop_only_quit_and_a_dead_tray_do() {
+    let mut host = Fake::default();
+    for window in [Window::Settings, Window::About, Window::Settings] {
+        assert!(matches!(
+            dispatch(UiMsg::Open(window), &mut host),
+            Flow::Continue
+        ));
+    }
+    assert!(matches!(
+        dispatch(UiMsg::Quit, &mut host),
+        Flow::Stop(Ok(()))
+    ));
+}
+
+#[test]
+fn the_gui_host_opens_windows_in_the_shared_state_and_focuses_a_second_request() {
+    let windows = Arc::new(Mutex::new(Windows::default()));
+    let mut host = GuiHost {
+        windows: Arc::clone(&windows),
+    };
+    assert_eq!(host.open(Window::About, true), Opened::New);
+    assert_eq!(host.open(Window::About, false), Opened::Focused);
+    assert!(windows.lock().unwrap().is_open(Window::About));
 }

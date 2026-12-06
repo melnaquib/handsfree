@@ -71,13 +71,13 @@ impl RunConfig {
 pub enum Command {
     /// Run handsfree (no argument).
     Serve,
-    /// Show the Settings window and exit (`handsfree settings`; the tray starts it). `minimized`
+    /// Show the Settings window and exit (`handsfree settings`, used without the tray; the tray opens its own window). `minimized`
     /// (`handsfree settings minimized`) starts it minimized.
     Settings {
         /// Start minimized.
         minimized: bool,
     },
-    /// Show the About window and exit (`handsfree about`; the tray starts it). `minimized`
+    /// Show the About window and exit (`handsfree about`, used without the tray; the tray opens its own window). `minimized`
     /// (`handsfree about minimized`) starts it minimized.
     About {
         /// Start minimized.

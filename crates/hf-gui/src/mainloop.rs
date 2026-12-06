@@ -4,19 +4,23 @@
 //! handles the message on the main thread.
 //!
 //! - Quit ends the loop, [`run`] returns and handsfree stops.
-//! - Settings and About start `handsfree settings` / `handsfree about` as separate processes.
+//! - Settings and About open as egui viewports of the same loop (see `windows.rs`): no child
+//!   process and no second winit event loop (the old reason for one process per window). A second
+//!   click focuses the open window. Closing a window ends only that window.
 //! - "Highlight test" shows one demo item in the overlay.
 //! - If the tray thread fails to start or panics, a message says so; [`run`] returns the error,
 //!   which the caller logs, instead of leaving a dead tray behind.
 //!
-//! Without a session that can show the overlay (Wayland, no display) there is no egui window and the
-//! main thread just handles the messages. On other platforms the tray is a stub (see `lib.rs`).
-//! The channel handling is covered by tests with a fake host; the threads, GTK and the window are
-//! not (they need a desktop).
+//! The egui loop runs whenever there is a display: the root window is the hidden overlay window, or
+//! (where the overlay is unsupported, as on Wayland, which never redraws a hidden window) a
+//! transparent 1x1 one, so the viewports are drawn. With no display there is no window and the main
+//! thread just handles the messages. On other platforms the tray is a stub (see `lib.rs`). The
+//! message handling is covered by tests with a fake host and the window state by tests with a
+//! headless harness; the threads, GTK and the real windows are not (they need a desktop).
 
 use crate::app::GuiError;
 use crate::overlay::{highlight_show, run_on_main, wake_ui, OverlayItem, UiLoop};
-use std::process::{Child, Command, Stdio};
+use crate::windows::{Opened, Window, Windows};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 
@@ -25,8 +29,8 @@ use std::sync::{Arc, Mutex};
 pub(crate) enum UiMsg {
     /// Stop handsfree.
     Quit,
-    /// Start `handsfree <args>` (a window), unless the last one started is still open.
-    Open(&'static [&'static str]),
+    /// Open a window, or focus it when it is already open.
+    Open(Window),
     /// Show the demo highlight.
     HighlightTest,
     /// The tray thread ended: `Ok` when its loop returned, `Err` with the reason when it failed to
@@ -36,8 +40,8 @@ pub(crate) enum UiMsg {
 
 /// What handling a message needs from the outside world.
 pub(crate) trait Host: Send {
-    /// Start `handsfree <args>` unless a window of the same kind is still open.
-    fn open(&mut self, args: &[&str]);
+    /// Open `window`, or focus it when it is already open; `minimized` is for a new window.
+    fn open(&mut self, window: Window, minimized: bool) -> Opened;
     /// Show the demo highlight.
     fn highlight_test(&mut self);
 }
@@ -56,7 +60,7 @@ pub(crate) fn dispatch(msg: UiMsg, host: &mut dyn Host) -> Flow {
     match msg {
         UiMsg::Quit => Flow::Stop(Ok(())),
         UiMsg::Open(args) => {
-            host.open(args);
+            host.open(args, false);
             Flow::Continue
         }
         UiMsg::HighlightTest => {
@@ -95,37 +99,16 @@ impl Drop for EndGuard {
     }
 }
 
-/// Starts the window processes and shows the demo highlight.
-#[derive(Default)]
-struct ProcessHost {
-    settings: Option<Child>,
-    about: Option<Child>,
+/// Opens the windows in the egui loop and shows the demo highlight.
+struct GuiHost {
+    windows: Arc<Mutex<Windows>>,
 }
 
-impl Host for ProcessHost {
-    fn open(&mut self, args: &[&str]) {
-        let slot = if args.first() == Some(&"about") {
-            &mut self.about
-        } else {
-            &mut self.settings
-        };
-        if slot
-            .as_mut()
-            .is_some_and(|c| matches!(c.try_wait(), Ok(None)))
-        {
-            return;
-        }
-        let started = std::env::current_exe().and_then(|exe| {
-            Command::new(exe)
-                .args(args)
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .spawn()
-        });
-        match started {
-            Ok(child) => *slot = Some(child),
-            Err(e) => tracing::warn!("the {} window could not start: {e}", args.join(" ")),
-        }
+impl Host for GuiHost {
+    fn open(&mut self, window: Window, minimized: bool) -> Opened {
+        let opened = lock(&self.windows).open(window, minimized);
+        wake_ui();
+        opened
     }
 
     fn highlight_test(&mut self) {
@@ -169,13 +152,17 @@ pub(crate) fn run() -> Result<(), GuiError> {
         })
         .map_err(|e| GuiError(format!("the tray thread could not start: {e}")))?;
 
-    let host: Arc<Mutex<dyn Host>> = Arc::new(Mutex::new(ProcessHost::default()));
+    let windows = Arc::new(Mutex::new(Windows::default()));
+    let host: Arc<Mutex<dyn Host>> = Arc::new(Mutex::new(GuiHost {
+        windows: Arc::clone(&windows),
+    }));
     // The About window is there from the start, minimized, so it is in the dock.
-    lock(&host).open(&["about", "minimized"]);
+    lock(&host).open(Window::About, true);
     let result = Arc::new(Mutex::new(None));
     let ui_loop = UiLoop {
         rx: Arc::clone(&rx),
         host: Arc::clone(&host),
+        windows,
         result,
     };
     if let Some(ended) = run_on_main(ui_loop) {
