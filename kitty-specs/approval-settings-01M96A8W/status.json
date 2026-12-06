@@ -1,7 +1,7 @@
 {
-  "event_count": 9,
-  "last_event_id": "01M96ANJCFE6BRZ757E2E5W7YX",
-  "materialized_at": "2026-12-06T18:43:10.863570+00:00",
+  "event_count": 11,
+  "last_event_id": "01M96ANZYNENR6W193K5NJ06W4",
+  "materialized_at": "2026-12-06T18:43:24.756814+00:00",
   "mission_number": "",
   "mission_slug": "approval-settings-01M96A8W",
   "mission_type": "software-dev",
@@ -12,9 +12,9 @@
     "claimed": 0,
     "done": 0,
     "for_review": 0,
-    "in_progress": 0,
+    "in_progress": 1,
     "in_review": 0,
-    "planned": 3
+    "planned": 2
   },
   "work_packages": {
     "WP01": {
@@ -55,11 +55,14 @@
       "last_transition_at": "2026-12-06T18:39:25.107301+00:00"
     },
     "WP03": {
-      "actor": "finalize-tasks",
+      "actor": "claude",
+      "agent": "claude",
       "force_count": 0,
-      "lane": "planned",
-      "last_event_id": "01M96AEP3SGFJ7ZD0ZAEAFJMAB",
-      "last_transition_at": "2026-12-06T18:39:25.305915+00:00"
+      "lane": "in_progress",
+      "last_event_id": "01M96ANZYNENR6W193K5NJ06W4",
+      "last_transition_at": "2026-12-06T18:43:24.756814+00:00",
+      "shell_pid": 3571749,
+      "shell_pid_created_at": "1796582598.48"
     },
     "WP04": {
       "actor": "finalize-tasks",
