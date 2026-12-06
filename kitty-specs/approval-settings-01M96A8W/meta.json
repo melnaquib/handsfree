@@ -10,5 +10,7 @@
   "purpose_tldr": "Settings and dialog carry the approval timeout (default 120 s) and the sequence approval mode (default at_start); the a11y driver can be given them.",
   "slug": "approval-settings-01M96A8W",
   "target_branch": "feat/approval-settings",
-  "topology": "single_branch"
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-06T18:40:31.367355+00:00"
 }
