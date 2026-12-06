@@ -2,6 +2,6 @@
   "uuid": "handsfree-highlight@melnaquib.github.io",
   "name": "handsfree highlight",
   "description": "Draws click-through highlight rectangles, with optional titles and descriptions, for handsfree. Driven over D-Bus: io.github.melnaquib.handsfree.Highlight (Show, SetStyle, Hide).",
-  "shell-version": ["45", "46", "47", "48"],
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
   "url": "https://github.com/melnaquib/handsfree"
 }

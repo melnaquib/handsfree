@@ -39,7 +39,7 @@ When a plan that acts on the desktop starts, handsfree shows one message box tha
 
 ## Highlight overlay on GNOME
 
-On GNOME, handsfree shows click-through highlight rectangles, each with an optional title and description, through a small GNOME Shell extension. Run `handsfree doctor` once: it copies the extension to `~/.local/share/gnome-shell/extensions/handsfree-highlight@melnaquib.github.io` and asks GNOME to enable it. On Wayland, log out and in once so GNOME finds the extension; then, if the doctor says it could not enable it, run `gnome-extensions enable handsfree-highlight@melnaquib.github.io` (or switch it on in the Extensions app). Running the doctor again is safe, and needed after updating handsfree. Without the extension no highlight is drawn and handsfree logs one warning. The extension works on GNOME 45 to 48, Wayland and X11.
+On GNOME, handsfree shows click-through highlight rectangles, each with an optional title and description, through a small GNOME Shell extension. Run `handsfree doctor` once: it copies the extension to `~/.local/share/gnome-shell/extensions/handsfree-highlight@melnaquib.github.io` and asks GNOME to enable it. On Wayland, log out and in once so GNOME finds the extension; then, if the doctor says it could not enable it, run `gnome-extensions enable handsfree-highlight@melnaquib.github.io` (or switch it on in the Extensions app). Running the doctor again is safe, and needed after updating handsfree. Without the extension no highlight is drawn and handsfree logs one warning. The extension works on GNOME 45 to 50, Wayland and X11.
 
 ## Reading the desktop (accessibility driver)
 

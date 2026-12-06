@@ -350,7 +350,7 @@ fn the_extension_only_accepts_styles_in_the_shape_the_client_writes() {
 #[test]
 fn the_metadata_names_the_uuid_and_gnome_45_and_up() {
     assert!(METADATA_JSON.contains(&format!("\"uuid\": \"{EXTENSION_UUID}\"")));
-    for v in ["45", "46", "47", "48"] {
+    for v in ["45", "46", "47", "48", "49", "50"] {
         assert!(METADATA_JSON.contains(&format!("\"{v}\"")));
     }
 }
