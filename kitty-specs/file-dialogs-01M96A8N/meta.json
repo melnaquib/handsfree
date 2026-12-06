@@ -10,5 +10,7 @@
   "purpose_tldr": "Three plain hf-gui functions over rfd::FileDialog for the planned recording and replay features.",
   "slug": "file-dialogs-01M96A8N",
   "target_branch": "feat/file-dialogs",
-  "topology": "single_branch"
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-06T18:38:40.947603+00:00"
 }
