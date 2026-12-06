@@ -9,6 +9,9 @@ requirement_refs:
 planning_base_branch: feat/highlight-overlay
 merge_target_branch: feat/highlight-overlay
 branch_strategy: Planning artifacts for this mission were generated on feat/highlight-overlay. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/highlight-overlay unless the human explicitly redirects the landing branch.
+base_branch: kitty/mission-highlight-overlay-01M96A92
+base_commit: f3d032ea3f2139584e4eb3720c619fdcccb07d67
+created_at: '2026-12-06T18:46:22.103008+00:00'
 subtasks:
 - T004
 - T005
