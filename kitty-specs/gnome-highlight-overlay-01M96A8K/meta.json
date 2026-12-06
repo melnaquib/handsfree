@@ -11,5 +11,7 @@
   "purpose_tldr": "Show a click-through highlight rectangle on GNOME desktops through a small shell extension.",
   "slug": "gnome-highlight-overlay-01M96A8K",
   "target_branch": "feat/gnome-highlight-overlay",
-  "topology": "coord"
+  "topology": "coord",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-06T18:40:55.507513+00:00"
 }
