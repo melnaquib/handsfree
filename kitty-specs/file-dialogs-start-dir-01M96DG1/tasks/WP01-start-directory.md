@@ -16,6 +16,8 @@ planning_base_branch: feat/file-dialogs-start-dir
 merge_target_branch: feat/file-dialogs-start-dir
 branch_strategy: Planning artifacts for this mission were generated on feat/file-dialogs-start-dir. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/file-dialogs-start-dir unless the human explicitly redirects the landing branch.
 base_branch: kitty/mission-file-dialogs-start-dir-01M96DG1
+base_commit: 39debccb841c81b2293afbf4030da2b317b0445f
+created_at: '2026-12-06T19:34:12.252289+00:00'
 subtasks:
 - T001
 - T002
