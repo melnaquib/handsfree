@@ -51,7 +51,7 @@ The driver library can also act: focus, invoke, click through accessibility acti
 A highlight is a list of rectangles, each with an optional title and description, drawn above all windows; clicks go through to the window below. Everything shown is hidden after a duration (3 seconds by default) or when hidden explicitly.
 
 - **GNOME:** drawn by the extension above (Wayland and X11). Try it from a terminal: `handsfree highlight X Y WIDTH HEIGHT [SECONDS] [--title TEXT] [--descr TEXT]` (pixels). It prints why and exits with code 1 when the extension is missing.
-- **X11, Windows, macOS:** drawn by the tray app in one transparent window; there is no command-line way to reach it from another process. Use "Highlight test" in the tray menu to see it. On Wayland and XWayland it is unsupported and nothing is drawn.
+- **X11, Windows, macOS:** drawn by the tray app in one transparent window; there is no command-line way to reach it from another process. "Highlight test" in the tray menu shows a test rectangle (title "handsfree", description "highlight test") the same way the real highlight is shown: through the GNOME extension on GNOME, and through the tray's window on X11; if it cannot be shown, handsfree logs a warning with the reason. On Wayland and XWayland it is unsupported and nothing is drawn.
 - **Settings** (Settings, General, Highlight): border colour, fill colour, border thickness, default duration, and the label text and background colours. A colour is `#RRGGBB` or `#RRGGBBAA`; empty uses the handsfree orange. Changes apply the next time handsfree starts.
 - Neither the GNOME extension nor the tray window has been seen on a real screen yet.
 

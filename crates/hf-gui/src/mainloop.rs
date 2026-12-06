@@ -16,7 +16,10 @@
 //!   egui window fails or ends, Settings and About open as separate processes (`handsfree settings`,
 //!   `handsfree about`) by [`ProcessHost`]; Status has no process form (it shows this process's
 //!   live log), so it logs why and does nothing there. [`choose_host`] makes the first choice.
-//! - "Highlight test" shows one demo item in the overlay.
+//! - "Highlight test" calls the callback the host installed with [`set_highlight_test`] (handsfree
+//!   supplies one that goes through its platform-aware `Overlay`: the GNOME extension on GNOME, the
+//!   egui overlay elsewhere). hf-gui cannot depend on handsfree, and drawing with egui directly
+//!   always failed on Wayland. A failing or panicking callback is a warning, never a stop.
 //! - If the tray thread fails to start or panics, a message says so; [`run`] returns the error,
 //!   which the caller logs, instead of leaving a dead tray behind.
 //! - Every failure to open a window or start a process is logged as a warning with its reason, and
@@ -28,7 +31,7 @@
 
 use crate::app::GuiError;
 use crate::highlight::highlight_supported;
-use crate::overlay::{highlight_show, run_on_main, wake_ui, OverlayItem, UiLoop};
+use crate::overlay::{run_on_main, wake_ui, UiLoop};
 use crate::windows::{Opened, Window, Windows};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -141,23 +144,49 @@ pub(crate) fn has_display() -> bool {
         .any(|v| std::env::var(v).is_ok_and(|s| !s.is_empty()))
 }
 
-/// Show the demo highlight in the saved style.
-fn demo_highlight() {
-    let style = hf_config::Settings::load()
-        .map(|s| s.highlight)
-        .unwrap_or_default()
-        .style();
-    let item = OverlayItem {
-        x: 200,
-        y: 200,
-        w: 320,
-        h: 160,
-        title: "handsfree highlight".to_string(),
-        descr: "This is the highlight test from the tray menu.".to_string(),
+/// What the tray's "Highlight test" runs: shows a test rectangle and reports why it could not.
+pub type HighlightTest = Arc<dyn Fn() -> Result<(), String> + Send + Sync>;
+
+static HIGHLIGHT_TEST: Mutex<Option<HighlightTest>> = Mutex::new(None);
+
+/// Install what the tray's "Highlight test" entry runs (the host does this before [`crate::run`]).
+/// It runs on a thread of its own, so a slow D-Bus call never blocks the window. `Err(reason)` is
+/// logged as a warning.
+pub fn set_highlight_test(callback: HighlightTest) {
+    *lock(&HIGHLIGHT_TEST) = Some(callback);
+}
+
+/// Run the highlight test callback on a thread of its own. A missing callback, an `Err` and a panic
+/// are each a warning with the reason; none of them stops the loop. Returns the thread so a test
+/// can wait for it.
+pub(crate) fn run_highlight_test(
+    callback: Option<HighlightTest>,
+) -> Option<std::thread::JoinHandle<()>> {
+    let Some(callback) = callback else {
+        tracing::warn!("the highlight test could not run: the host installed no highlight");
+        return None;
     };
-    if let Err(e) = highlight_show(&[item], &style, style.default_duration) {
-        tracing::warn!("the highlight test could not be shown: {e}");
+    let spawned = std::thread::Builder::new()
+        .name("handsfree-highlight-test".to_string())
+        .spawn(move || {
+            match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback())) {
+                Ok(Ok(())) => {}
+                Ok(Err(why)) => tracing::warn!("the highlight test could not be shown: {why}"),
+                Err(_) => tracing::warn!("the highlight test failed: it panicked"),
+            }
+        });
+    match spawned {
+        Ok(handle) => Some(handle),
+        Err(e) => {
+            tracing::warn!("the highlight test could not start: {e}");
+            None
+        }
     }
+}
+
+/// The installed highlight test, if any.
+fn installed_highlight_test() -> Option<HighlightTest> {
+    lock(&HIGHLIGHT_TEST).clone()
 }
 
 /// Opens the windows in the egui loop.
@@ -173,7 +202,7 @@ impl Host for GuiHost {
     }
 
     fn highlight_test(&mut self) {
-        demo_highlight();
+        run_highlight_test(installed_highlight_test());
     }
 }
 
@@ -267,7 +296,7 @@ impl<S: Spawn> Host for ProcessHost<S> {
     }
 
     fn highlight_test(&mut self) {
-        demo_highlight();
+        run_highlight_test(installed_highlight_test());
     }
 }
 

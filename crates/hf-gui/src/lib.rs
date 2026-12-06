@@ -41,6 +41,17 @@ pub use overlay::{
     highlight_hide, highlight_show, OverlayItem, MAX_DESCR_CHARS, MAX_ITEMS, MAX_TITLE_CHARS,
 };
 
+#[cfg(target_os = "linux")]
+pub use mainloop::{set_highlight_test, HighlightTest};
+
+/// What the tray's "Highlight test" runs; other platforms have no tray yet, so it is never called.
+#[cfg(not(target_os = "linux"))]
+pub type HighlightTest = std::sync::Arc<dyn Fn() -> Result<(), String> + Send + Sync>;
+
+/// Install what the tray's "Highlight test" runs (no tray on this platform yet: it is ignored).
+#[cfg(not(target_os = "linux"))]
+pub fn set_highlight_test(_callback: HighlightTest) {}
+
 /// Show the tray and block until the user chooses Quit. Call it on the main thread: egui (the
 /// highlight overlay window) runs there and the tray runs on a thread of its own (Linux only for now;
 /// other platforms get an error).

@@ -37,4 +37,4 @@ Chosen option 2.
 
 ## Confirmation
 
-The owner runs `handsfree doctor`, logs in again, and `handsfree highlight 100 100 300 200 --title Test --descr "Hello"` on GNOME, and the tray's "Highlight test" on X11.
+The owner runs `handsfree doctor`, logs in again, and `handsfree highlight 100 100 300 200 --title Test --descr "Hello"` on GNOME, and the tray's "Highlight test" on both (the tray runs a callback installed by handsfree that goes through `Overlay`, so it uses the extension on GNOME and the egui window on X11; hf-gui cannot depend on handsfree).

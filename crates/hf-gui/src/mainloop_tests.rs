@@ -198,3 +198,59 @@ fn a_process_that_cannot_start_is_a_failure_and_the_loop_goes_on() {
         Flow::Stop(Ok(()))
     ));
 }
+
+fn counting_callback(
+    result: Result<(), String>,
+) -> (HighlightTest, Arc<std::sync::atomic::AtomicU32>) {
+    let calls = Arc::new(std::sync::atomic::AtomicU32::new(0));
+    let seen = Arc::clone(&calls);
+    let callback: HighlightTest = Arc::new(move || {
+        seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        result.clone()
+    });
+    (callback, calls)
+}
+
+#[test]
+fn the_highlight_test_calls_the_installed_callback_once() {
+    let (callback, calls) = counting_callback(Ok(()));
+    run_highlight_test(Some(callback)).unwrap().join().unwrap();
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+}
+
+#[test]
+fn a_failing_or_panicking_callback_is_a_warning_and_the_loop_goes_on() {
+    let (failing, calls) = counting_callback(Err("the extension is not installed".into()));
+    run_highlight_test(Some(failing)).unwrap().join().unwrap();
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+    let panicking: HighlightTest = Arc::new(|| panic!("boom"));
+    run_highlight_test(Some(panicking)).unwrap().join().unwrap();
+    // No callback installed: nothing runs and nothing stops.
+    assert!(run_highlight_test(None).is_none());
+    // The message handler keeps the loop going whatever the callback does.
+    let mut host = Fake::default();
+    assert!(matches!(
+        dispatch(UiMsg::HighlightTest, &mut host),
+        Flow::Continue
+    ));
+    assert_eq!(host.tests, 1);
+}
+
+#[test]
+fn the_real_hosts_run_the_installed_callback_for_the_highlight_message() {
+    let (callback, calls) = counting_callback(Err("unavailable".into()));
+    set_highlight_test(callback);
+    let mut host = ProcessHost::new(FakeSpawn::default());
+    assert!(matches!(
+        dispatch(UiMsg::HighlightTest, &mut host),
+        Flow::Continue
+    ));
+    // The callback runs on its own thread; wait for it.
+    for _ in 0..200 {
+        if calls.load(std::sync::atomic::Ordering::SeqCst) > 0 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+}
