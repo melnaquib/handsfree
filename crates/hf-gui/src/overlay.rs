@@ -171,19 +171,6 @@ pub(crate) fn viewport_builder() -> egui::ViewportBuilder {
         .with_active(false)
 }
 
-/// The root window: the overlay window, hidden until there is something to show. Where the overlay
-/// is not supported (Wayland, which never redraws a hidden window) it is visible instead, so the
-/// viewports of Settings and About are drawn; it is still transparent, undecorated, click-through
-/// and out of the taskbar, and 1x1 pixel.
-pub(crate) fn root_viewport(overlay_supported: bool) -> egui::ViewportBuilder {
-    let builder = viewport_builder();
-    if overlay_supported {
-        builder
-    } else {
-        builder.with_visible(true)
-    }
-}
-
 /// What is on show.
 #[derive(Debug, Clone)]
 pub(crate) struct Scene {
@@ -255,12 +242,6 @@ impl Overlay {
     pub(crate) fn attach(&self, ctx: egui::Context) {
         *lock(&self.ctx) = Some(ctx);
         *lock(&self.status) = Status::Running;
-    }
-
-    /// The window exists, but only for Settings and About: the overlay stays unavailable.
-    #[cfg(target_os = "linux")]
-    fn attach_windows_only(&self, ctx: egui::Context) {
-        *lock(&self.ctx) = Some(ctx);
     }
 
     /// The overlay cannot run (any more).
@@ -351,36 +332,29 @@ pub(crate) struct UiLoop {
 
 /// Run the overlay window on the calling thread (the main thread) until it closes, handling the
 /// tray's messages in its frames. Returns `Some(result)` when a message (Quit, a failed tray) ended
-/// the loop, and `None` when the window ended or could not start; the caller then keeps handling
-/// messages without a window.
+/// the loop, and `None` when there is no window (unsupported session) or it ended or could not start;
+/// the caller then keeps handling messages without egui.
 #[cfg(target_os = "linux")]
 pub(crate) fn run_on_main(ui_loop: UiLoop) -> Option<Result<(), GuiError>> {
     let overlay = &GLOBAL;
-    let supported = highlight_supported();
-    if !has_display() {
-        overlay.fail(supported.err().map_or_else(String::new, |e| e.0));
+    // Where the overlay is unsupported (Wayland, no display) there is no root window at all: a
+    // compositor may reject a tiny transparent surface, and Settings and About are then separate
+    // processes (see `mainloop.rs`).
+    if let Err(err) = highlight_supported() {
+        overlay.fail(err.0);
         return None;
     }
-    if let Err(err) = &supported {
-        // No overlay, but the windows still need the egui loop.
-        overlay.fail(err.0.clone());
-    } else {
-        overlay.begin();
-    }
+    overlay.begin();
     let result = std::sync::Arc::clone(&ui_loop.result);
     let options = eframe::NativeOptions {
-        viewport: root_viewport(supported.is_ok()),
+        viewport: viewport_builder(),
         ..Default::default()
     };
     let ran = eframe::run_native(
         "handsfree highlight",
         options,
         Box::new(move |cc| {
-            if supported.is_ok() {
-                overlay.attach(cc.egui_ctx.clone());
-            } else {
-                overlay.attach_windows_only(cc.egui_ctx.clone());
-            }
+            overlay.attach(cc.egui_ctx.clone());
             let mut app = OverlayApp::new(overlay);
             app.ui_loop = Some(ui_loop);
             Ok(Box::new(app))
@@ -396,14 +370,6 @@ pub(crate) fn run_on_main(ui_loop: UiLoop) -> Option<Result<(), GuiError>> {
         overlay.fail(why);
     }
     ended
-}
-
-/// Whether there is a display to open windows on (X11 or Wayland).
-#[cfg(target_os = "linux")]
-fn has_display() -> bool {
-    ["DISPLAY", "WAYLAND_DISPLAY"]
-        .iter()
-        .any(|v| std::env::var(v).is_ok_and(|s| !s.is_empty()))
 }
 
 /// Draws the scene and moves, resizes, shows and hides the window.

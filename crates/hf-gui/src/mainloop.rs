@@ -4,23 +4,29 @@
 //! handles the message on the main thread.
 //!
 //! - Quit ends the loop, [`run`] returns and handsfree stops.
-//! - Settings and About open as egui viewports of the same loop (see `windows.rs`): no child
-//!   process and no second winit event loop (the old reason for one process per window). A second
-//!   click focuses the open window. Closing a window ends only that window.
+//! - Settings and About: where the egui overlay window works (X11) they open as egui viewports of
+//!   the same loop (see `windows.rs`): no child process and no second winit event loop. A second
+//!   click focuses the open window; closing a window ends only that window. Where it does not
+//!   (Wayland, no overlay support) there is no egui window at all, because a compositor can reject
+//!   a tiny transparent root surface, and they open as separate processes (`handsfree settings`,
+//!   `handsfree about`) by [`ProcessHost`]. [`choose_host`] makes that choice.
 //! - "Highlight test" shows one demo item in the overlay.
 //! - If the tray thread fails to start or panics, a message says so; [`run`] returns the error,
 //!   which the caller logs, instead of leaving a dead tray behind.
+//! - Every failure to open a window or start a process is logged as a warning with its reason, and
+//!   the tray keeps running. If the egui window fails while running, the main thread falls back to
+//!   [`ProcessHost`], so a menu entry never does nothing.
 //!
-//! The egui loop runs whenever there is a display: the root window is the hidden overlay window, or
-//! (where the overlay is unsupported, as on Wayland, which never redraws a hidden window) a
-//! transparent 1x1 one, so the viewports are drawn. With no display there is no window and the main
-//! thread just handles the messages. On other platforms the tray is a stub (see `lib.rs`). The
-//! message handling is covered by tests with a fake host and the window state by tests with a
-//! headless harness; the threads, GTK and the real windows are not (they need a desktop).
+//! With no display there is no window and the main thread just handles the messages. On other
+//! platforms the tray is a stub (see `lib.rs`). The message handling and the host choice are covered
+//! by tests with fakes and the window state by tests with a headless harness; the threads, GTK and
+//! the real windows and processes are not (they need a desktop).
 
 use crate::app::GuiError;
+use crate::highlight::highlight_supported;
 use crate::overlay::{highlight_show, run_on_main, wake_ui, OverlayItem, UiLoop};
 use crate::windows::{Opened, Window, Windows};
+use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 
@@ -99,7 +105,44 @@ impl Drop for EndGuard {
     }
 }
 
-/// Opens the windows in the egui loop and shows the demo highlight.
+/// Which way Settings and About are opened.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum HostKind {
+    /// As viewports of the egui loop (the overlay window works: X11).
+    Viewports,
+    /// As separate `handsfree settings` / `handsfree about` processes (Wayland, no overlay support).
+    Processes,
+}
+
+/// The host for a session: viewports only where the overlay window can exist (`overlay` is `Ok`).
+pub(crate) fn choose_host(overlay: &Result<(), GuiError>) -> HostKind {
+    if overlay.is_ok() {
+        HostKind::Viewports
+    } else {
+        HostKind::Processes
+    }
+}
+
+/// Show the demo highlight in the saved style.
+fn demo_highlight() {
+    let style = hf_config::Settings::load()
+        .map(|s| s.highlight)
+        .unwrap_or_default()
+        .style();
+    let item = OverlayItem {
+        x: 200,
+        y: 200,
+        w: 320,
+        h: 160,
+        title: "handsfree highlight".to_string(),
+        descr: "This is the highlight test from the tray menu.".to_string(),
+    };
+    if let Err(e) = highlight_show(&[item], &style, style.default_duration) {
+        tracing::warn!("the highlight test could not be shown: {e}");
+    }
+}
+
+/// Opens the windows in the egui loop.
 struct GuiHost {
     windows: Arc<Mutex<Windows>>,
 }
@@ -112,21 +155,92 @@ impl Host for GuiHost {
     }
 
     fn highlight_test(&mut self) {
-        let style = hf_config::Settings::load()
-            .map(|s| s.highlight)
-            .unwrap_or_default()
-            .style();
-        let item = OverlayItem {
-            x: 200,
-            y: 200,
-            w: 320,
-            h: 160,
-            title: "handsfree highlight".to_string(),
-            descr: "This is the highlight test from the tray menu.".to_string(),
-        };
-        if let Err(e) = highlight_show(&[item], &style, style.default_duration) {
-            tracing::warn!("the highlight test could not be shown: {e}");
+        demo_highlight();
+    }
+}
+
+/// A started window process.
+pub(crate) trait Running {
+    /// Whether it has not exited yet.
+    fn is_running(&mut self) -> bool;
+}
+
+impl Running for Child {
+    fn is_running(&mut self) -> bool {
+        matches!(self.try_wait(), Ok(None))
+    }
+}
+
+/// Starts `handsfree <args>`; a seam so tests start nothing.
+pub(crate) trait Spawn: Send {
+    /// Start the process.
+    ///
+    /// # Errors
+    /// The executable could not be found or started.
+    fn spawn(&mut self, args: &[&str]) -> std::io::Result<Box<dyn Running + Send>>;
+}
+
+/// Starts this executable again with the window's arguments.
+pub(crate) struct SelfSpawn;
+
+impl Spawn for SelfSpawn {
+    fn spawn(&mut self, args: &[&str]) -> std::io::Result<Box<dyn Running + Send>> {
+        let child = std::env::current_exe().and_then(|exe| {
+            Command::new(exe)
+                .args(args)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .spawn()
+        })?;
+        Ok(Box::new(child))
+    }
+}
+
+/// Opens Settings and About as separate processes, one of each at a time (the process cannot be
+/// focused, so a second request while it runs does nothing). A failure is a warning, never silent.
+pub(crate) struct ProcessHost<S: Spawn = SelfSpawn> {
+    spawner: S,
+    settings: Option<Box<dyn Running + Send>>,
+    about: Option<Box<dyn Running + Send>>,
+}
+
+impl<S: Spawn> ProcessHost<S> {
+    pub(crate) fn new(spawner: S) -> Self {
+        Self {
+            spawner,
+            settings: None,
+            about: None,
         }
+    }
+}
+
+impl<S: Spawn> Host for ProcessHost<S> {
+    fn open(&mut self, window: Window, minimized: bool) -> Opened {
+        let (slot, args): (_, &[&str]) = match (window, minimized) {
+            (Window::Settings, _) => (&mut self.settings, &["settings"]),
+            (Window::About, false) => (&mut self.about, &["about"]),
+            (Window::About, true) => (&mut self.about, &["about", "minimized"]),
+        };
+        if slot.as_mut().is_some_and(|p| p.is_running()) {
+            return Opened::Focused;
+        }
+        match self.spawner.spawn(args) {
+            Ok(process) => {
+                *slot = Some(process);
+                Opened::New
+            }
+            Err(e) => {
+                tracing::warn!(
+                    "the {window:?} window could not start (handsfree {}): {e}",
+                    args.join(" ")
+                );
+                Opened::Failed
+            }
+        }
+    }
+
+    fn highlight_test(&mut self) {
+        demo_highlight();
     }
 }
 
@@ -152,29 +266,37 @@ pub(crate) fn run() -> Result<(), GuiError> {
         })
         .map_err(|e| GuiError(format!("the tray thread could not start: {e}")))?;
 
-    let windows = Arc::new(Mutex::new(Windows::default()));
-    let host: Arc<Mutex<dyn Host>> = Arc::new(Mutex::new(GuiHost {
-        windows: Arc::clone(&windows),
-    }));
-    // The About window is there from the start, minimized, so it is in the dock.
-    lock(&host).open(Window::About, true);
-    let result = Arc::new(Mutex::new(None));
-    let ui_loop = UiLoop {
-        rx: Arc::clone(&rx),
-        host: Arc::clone(&host),
-        windows,
-        result,
-    };
-    if let Some(ended) = run_on_main(ui_loop) {
-        return ended;
+    let overlay = highlight_supported().map_err(|e| GuiError(e.to_string()));
+    if choose_host(&overlay) == HostKind::Viewports {
+        let windows = Arc::new(Mutex::new(Windows::default()));
+        let host: Arc<Mutex<dyn Host>> = Arc::new(Mutex::new(GuiHost {
+            windows: Arc::clone(&windows),
+        }));
+        // The About window is there from the start, minimized, so it is in the dock.
+        lock(&host).open(Window::About, true);
+        let ui_loop = UiLoop {
+            rx: Arc::clone(&rx),
+            host,
+            windows,
+            result: Arc::new(Mutex::new(None)),
+        };
+        if let Some(ended) = run_on_main(ui_loop) {
+            return ended;
+        }
+        tracing::warn!("the egui window ended; Settings and About now open as separate processes");
+    } else if let Err(why) = &overlay {
+        tracing::info!("no egui window ({why}); Settings and About open as separate processes");
     }
-    // No window (unsupported session, or it ended): handle the messages here.
+    // No egui window (unsupported session, or it failed): handle the messages here, opening the
+    // windows as processes.
+    let mut host = ProcessHost::new(SelfSpawn);
+    host.open(Window::About, true);
     loop {
         let msg = lock(&rx).recv();
         let Ok(msg) = msg else {
             return Err(GuiError("the tray thread is gone".to_string()));
         };
-        if let Flow::Stop(result) = dispatch(msg, &mut *lock(&host)) {
+        if let Flow::Stop(result) = dispatch(msg, &mut host) {
             return result;
         }
     }
