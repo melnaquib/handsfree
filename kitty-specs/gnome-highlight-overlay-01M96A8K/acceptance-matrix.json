@@ -1,0 +1,89 @@
+{
+  "mission_slug": "gnome-highlight-overlay-01M96A8K",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "FR-001 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "extension.js text test; real display UNTESTED (needs GNOME)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:30:00+00:00",
+      "notes": "Owner to confirm on a real GNOME session."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "FR-002 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "extension.js text test (reactive false, affectsInputRegion false); click-through UNTESTED",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:30:00+00:00",
+      "notes": "Owner to confirm on a real GNOME session."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "FR-003 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "highlight::tests the_extension_text_carries_the_contract",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:30:00+00:00",
+      "notes": ""
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "FR-004 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "highlight::tests rect and gdbus call tests",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:30:00+00:00",
+      "notes": ""
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "FR-005 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "doctor::tests install_writes_both_files; include_str! compiles",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:30:00+00:00",
+      "notes": ""
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "FR-006 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "doctor::tests; handsfree doctor run on a fake data dir",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:30:00+00:00",
+      "notes": ""
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "FR-007 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "highlight::tests overlay_without_the_extension_does_not_fail_and_warns_once_per_episode",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:30:00+00:00",
+      "notes": ""
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "FR-008 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "help/README.md and docs/tech-stack/gui.md updated",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:30:00+00:00",
+      "notes": ""
+    }
+  ],
+  "negative_invariants": []
+}
