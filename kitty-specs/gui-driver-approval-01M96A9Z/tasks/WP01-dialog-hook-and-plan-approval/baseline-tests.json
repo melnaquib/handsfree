@@ -1,0 +1,13 @@
+{
+  "wp_id": "WP01",
+  "captured_at": "2026-12-06T18:42:56Z",
+  "base_branch": "feat/gui-driver-approval",
+  "base_commit": "af7c4f2c53f9245a9c374119ef6854d8ae5c4757",
+  "test_runner": "pytest",
+  "total": 0,
+  "passed": 0,
+  "failed": 0,
+  "skipped": 0,
+  "failures": [],
+  "source_identity": "GateCoverageScopeSource/junit_xml"
+}

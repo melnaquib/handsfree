@@ -1,0 +1,31 @@
+{
+  "accept_commit": "49e99bb1936e25534472ad045dea8fbb64d9b906",
+  "acceptance_history": [
+    {
+      "accept_commit": "49e99bb1936e25534472ad045dea8fbb64d9b906",
+      "acceptance_mode": "local",
+      "accepted_at": "2026-12-06T18:55:56.898649+00:00",
+      "accepted_by": "melnaquib",
+      "accepted_from_commit": "2c4156f4d0cae224650a7c6e87485efb4a85a0f8"
+    }
+  ],
+  "acceptance_mode": "local",
+  "accepted_at": "2026-12-06T18:55:56.898649+00:00",
+  "accepted_by": "melnaquib",
+  "accepted_from_commit": "2c4156f4d0cae224650a7c6e87485efb4a85a0f8",
+  "created_at": "2026-12-06T18:36:51.380958+00:00",
+  "flattened": false,
+  "friendly_name": "Driver approval through the GUI",
+  "mission_id": "01M96A9ZQYXW0PX9RWWPHFRKR9",
+  "mission_number": null,
+  "mission_slug": "gui-driver-approval-01M96A9Z",
+  "mission_type": "software-dev",
+  "purpose_context": "Beads ticket hf-kkz.11. hf_gui::ask and confirm exist but nothing calls them. The driver library gets a plain-function hook the host installs, so hf-driver never depends on the GUI crate.",
+  "purpose_tldr": "Plans with acting steps and the user_confirm/user_notify steps ask the human through hf_gui dialogs; no answer means denied.",
+  "slug": "gui-driver-approval-01M96A9Z",
+  "status_phase": "1",
+  "target_branch": "feat/gui-driver-approval",
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-06T18:42:52.298800+00:00"
+}

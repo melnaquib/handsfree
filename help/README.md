@@ -26,7 +26,11 @@ handsfree reads a TOML settings file (saved and loaded with confy). Location: `h
 | `gui` | `enabled` (true): show the tray icon. Set it to false on a server without a display. |
 | `llm`, `jev` | `enabled`, `endpoint`, `model`, `api_key_env` (the NAME of an environment variable holding the key, never the key) |
 
-The tray menu has Settings…, About handsfree (name, version, licence, project link), Help (opens this documentation in your browser) and Quit. Settings and About open as their own windows (you can also run `handsfree settings` or `handsfree about`). Settings edits every setting: Save writes and closes, Apply writes and stays open, Reset goes back to what is saved, Cancel closes. Changes apply the next time handsfree starts. Only the `mcp` and `gui` groups change behaviour today; the others are stored for upcoming features. Record, Pause, Stop and the approval dialog are not available yet.
+The tray menu has Settings…, About handsfree (name, version, licence, project link), Help (opens this documentation in your browser) and Quit. Settings and About open as their own windows (you can also run `handsfree settings` or `handsfree about`). Settings edits every setting: Save writes and closes, Apply writes and stays open, Reset goes back to what is saved, Cancel closes. Changes apply the next time handsfree starts. Only the `mcp` and `gui` groups change behaviour today; the others are stored for upcoming features. Record, Pause and Stop are not available yet.
+
+## Approval dialog
+
+When a plan that acts on the desktop starts, handsfree shows one message box that lists the steps (names only, never what they type) and asks Yes or No. Yes lets the plan run. No, closing the box, or running without the tray (`gui.enabled = false`, or no display) means the plan does not run: anything that is not a Yes is a No. The box has no default button, so you must choose. A plan can also ask you a question or tell you something with its own steps; a question that times out counts as No, but the box stays on screen until you close it and a late answer is ignored. Plans cannot be started from MCP yet, so you will not see this box in everyday use for now.
 
 ## Known limits
 
@@ -36,4 +40,4 @@ The tray menu has Settings…, About handsfree (name, version, licence, project 
 
 The accessibility driver library can list windows and read their elements by id or by selector, such as `button[name='OK']`. It only reads; it never clicks or types. Results are limited in size and say when they were cut. Password fields show `[redacted]`. Selectors are exactly the accessibility library's (xa11y) selectors; the driver adds no syntax of its own. These reads become available as MCP tools in a later release; see [accessibility driver](../docs/drivers/a11y/README.md).
 
-The driver library can also act: focus, invoke, click through accessibility actions, set values, type text, launch apps and open files. Every action asks you first by default (the approval dialog), password fields always ask, and each result says what was sent and what was confirmed. Mouse, key and scroll, and the MCP tools for actions, come later.
+The driver library can also act: focus, invoke, click through accessibility actions, set values, type text, launch apps and open files. Each result says what was sent and what was confirmed. Asking before each single step is not built yet; see [Approval dialog](#approval-dialog) for the one question a whole plan gets. Mouse, key and scroll, and the MCP tools for actions, come later.

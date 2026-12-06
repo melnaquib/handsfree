@@ -6,8 +6,8 @@ use std::time::Duration;
 
 use crate::clipboard::ClipboardPort;
 use hf_driver::{
-    Driver, DriverHooks, DriverRunContext, Plan, PlanRuns, ReportProgress, Run, StepError, StepSet,
-    StepTurn,
+    human, ApprovalMode, Call, Driver, DriverHooks, DriverRunContext, Plan, PlanRuns,
+    ReportProgress, Run, StepError, StepSet, StepTurn,
 };
 use xa11y::Provider;
 
@@ -138,8 +138,18 @@ impl Driver for A11yDriver {
         DriverRunContext::empty()
     }
 
-    // The plan hooks (`sequence_approval`, `begin_plan`, `before_call`, `end_plan`) are the
-    // trait's: they do nothing yet.
+    /// Asks the human once before a plan that acts (see [`human::approve_plan`]). The steps are
+    /// told apart by [`Driver::steps`], so this asks nothing until the steps are registered there.
+    fn begin_plan(
+        &self,
+        _ctx: &DriverRunContext<()>,
+        calls: &[Call],
+        mode: ApprovalMode,
+    ) -> Result<(), StepError> {
+        human::approve_plan(self.steps(), calls, mode)
+    }
+
+    // `sequence_approval`, `before_call` and `end_plan` are the trait's: they do nothing yet.
 }
 
 fn make_a11y() -> Box<dyn hf_driver::ErasedDriver> {

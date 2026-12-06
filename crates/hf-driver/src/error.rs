@@ -24,6 +24,9 @@ pub enum StepError {
     /// The driver does not do this (a discovery call it does not override, for example).
     #[error("unsupported: {0}")]
     Unsupported(&'static str),
+    /// The human did not approve (or nobody could be asked): the plan or step does not run.
+    #[error("denied: {0}")]
+    Denied(String),
     /// The driver's own error.
     #[error(transparent)]
     Failed(Box<dyn std::error::Error + Send + Sync>),

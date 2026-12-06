@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "mission_slug": "gui-driver-approval-01M96A9Z",
+  "mission_id": "01M96A9ZQYXW0PX9RWWPHFRKR9",
+  "mission_branch": "kitty/mission-gui-driver-approval-01M96A9Z",
+  "target_branch": "feat/gui-driver-approval",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "crates/hf-driver/src/error.rs",
+        "crates/hf-driver/src/human.rs",
+        "crates/hf-driver/src/human_tests.rs",
+        "crates/hf-driver/src/lib.rs",
+        "crates/hf-driver/tests/human_denied.rs",
+        "crates/hf-driver/tests/human_installed.rs"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "crates/handsfree/Cargo.toml",
+        "crates/handsfree/src/gui.rs",
+        "crates/hf-driver-a11y/src/driver.rs",
+        "crates/hf-driver-a11y/src/steps.rs",
+        "crates/hf-driver-a11y/tests/common_steps.rs",
+        "crates/hf-driver-a11y/tests/plan_approval.rs",
+        "docs/drivers/README.md",
+        "docs/drivers/a11y/README.md",
+        "help/README.md"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-12-06T18:41:49.772923+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "701fa8dd04f1a1408ce86e567bb80f3cf10f8622"
+}
