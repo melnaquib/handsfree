@@ -118,7 +118,8 @@
       "last_transition_at": "2026-12-06T19:56:52.072744+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "WP04 implemented"
+        "WP04 implemented",
+        "Review passed: extension syntax-checked with node and its colour check exercised against the client's format; interface types in extension.js asserted equal to the client by a test; docs, help, ADR 0008 updated; fmt, clippy (both feature sets) and all tests of the four crates clean. Extension NOT run on GNOME."
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
