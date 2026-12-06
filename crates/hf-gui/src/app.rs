@@ -1,5 +1,7 @@
-//! The two windows the tray starts: Settings and About. Each is a plain eframe window that ends
-//! when the user is done with it.
+//! The standalone Settings and About windows (`handsfree settings`, `handsfree about`, used without
+//! the tray). Each is a plain eframe window of its own process that ends when the user is done with
+//! it. With the tray running, the same content is shown as viewports of its one egui loop (see
+//! `windows.rs`).
 
 use crate::about;
 use crate::settings_dialog::{DialogEvent, SettingsDialog};
@@ -25,7 +27,7 @@ pub(crate) fn icon_rgba() -> Option<(Vec<u8>, u32, u32)> {
 }
 
 /// The handsfree look: the light or dark theme that matches the system.
-fn theme(ctx: &egui::Context) {
+pub(crate) fn theme(ctx: &egui::Context) {
     match ctx.theme() {
         egui::Theme::Dark => Theme::slate(),
         egui::Theme::Light => Theme::frost(),

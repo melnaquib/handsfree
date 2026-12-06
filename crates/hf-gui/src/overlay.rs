@@ -171,6 +171,19 @@ pub(crate) fn viewport_builder() -> egui::ViewportBuilder {
         .with_active(false)
 }
 
+/// The root window: the overlay window, hidden until there is something to show. Where the overlay
+/// is not supported (Wayland, which never redraws a hidden window) it is visible instead, so the
+/// viewports of Settings and About are drawn; it is still transparent, undecorated, click-through
+/// and out of the taskbar, and 1x1 pixel.
+pub(crate) fn root_viewport(overlay_supported: bool) -> egui::ViewportBuilder {
+    let builder = viewport_builder();
+    if overlay_supported {
+        builder
+    } else {
+        builder.with_visible(true)
+    }
+}
+
 /// What is on show.
 #[derive(Debug, Clone)]
 pub(crate) struct Scene {
@@ -242,6 +255,12 @@ impl Overlay {
     pub(crate) fn attach(&self, ctx: egui::Context) {
         *lock(&self.ctx) = Some(ctx);
         *lock(&self.status) = Status::Running;
+    }
+
+    /// The window exists, but only for Settings and About: the overlay stays unavailable.
+    #[cfg(target_os = "linux")]
+    fn attach_windows_only(&self, ctx: egui::Context) {
+        *lock(&self.ctx) = Some(ctx);
     }
 
     /// The overlay cannot run (any more).
@@ -324,6 +343,8 @@ impl Overlay {
 pub(crate) struct UiLoop {
     pub(crate) rx: std::sync::Arc<Mutex<std::sync::mpsc::Receiver<crate::mainloop::UiMsg>>>,
     pub(crate) host: std::sync::Arc<Mutex<dyn crate::mainloop::Host>>,
+    /// The tray's Settings and About windows, drawn as viewports each frame.
+    pub(crate) windows: std::sync::Arc<Mutex<crate::windows::Windows>>,
     /// Set when a message ended the loop.
     pub(crate) result: std::sync::Arc<Mutex<Option<Result<(), GuiError>>>>,
 }
@@ -335,21 +356,31 @@ pub(crate) struct UiLoop {
 #[cfg(target_os = "linux")]
 pub(crate) fn run_on_main(ui_loop: UiLoop) -> Option<Result<(), GuiError>> {
     let overlay = &GLOBAL;
-    if let Err(err) = highlight_supported() {
-        overlay.fail(err.0);
+    let supported = highlight_supported();
+    if !has_display() {
+        overlay.fail(supported.err().map_or_else(String::new, |e| e.0));
         return None;
     }
-    overlay.begin();
+    if let Err(err) = &supported {
+        // No overlay, but the windows still need the egui loop.
+        overlay.fail(err.0.clone());
+    } else {
+        overlay.begin();
+    }
     let result = std::sync::Arc::clone(&ui_loop.result);
     let options = eframe::NativeOptions {
-        viewport: viewport_builder(),
+        viewport: root_viewport(supported.is_ok()),
         ..Default::default()
     };
     let ran = eframe::run_native(
         "handsfree highlight",
         options,
         Box::new(move |cc| {
-            overlay.attach(cc.egui_ctx.clone());
+            if supported.is_ok() {
+                overlay.attach(cc.egui_ctx.clone());
+            } else {
+                overlay.attach_windows_only(cc.egui_ctx.clone());
+            }
             let mut app = OverlayApp::new(overlay);
             app.ui_loop = Some(ui_loop);
             Ok(Box::new(app))
@@ -365,6 +396,14 @@ pub(crate) fn run_on_main(ui_loop: UiLoop) -> Option<Result<(), GuiError>> {
         overlay.fail(why);
     }
     ended
+}
+
+/// Whether there is a display to open windows on (X11 or Wayland).
+#[cfg(target_os = "linux")]
+fn has_display() -> bool {
+    ["DISPLAY", "WAYLAND_DISPLAY"]
+        .iter()
+        .any(|v| std::env::var(v).is_ok_and(|s| !s.is_empty()))
 }
 
 /// Draws the scene and moves, resizes, shows and hides the window.
@@ -417,7 +456,12 @@ impl eframe::App for OverlayApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         #[cfg(target_os = "linux")]
-        self.handle_messages(&ctx);
+        {
+            self.handle_messages(&ctx);
+            if let Some(ui_loop) = &self.ui_loop {
+                lock(&ui_loop.windows).show(&ctx);
+            }
+        }
         let now = Instant::now();
         let Some(scene) = self.overlay.current(now) else {
             if self.shown {

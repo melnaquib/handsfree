@@ -3,10 +3,11 @@
 //!
 //! As in the `tray-icon` egui example, the tray needs GTK on Linux, and GTK runs on a thread of its
 //! own while egui has the main thread (see `mainloop.rs`). A menu entry does not act itself: it
-//! sends a message to the main thread. There is no egui here.
+//! sends a message to the main thread (Settings and About are windows of its egui loop). There is no egui here.
 
 use crate::app::icon_rgba;
 use crate::mainloop::{send, UiMsg};
+use crate::windows::Window;
 use hf_brand::BRAND;
 use std::sync::mpsc::Sender;
 use thiserror::Error;
@@ -42,8 +43,8 @@ fn menu(tx: &Sender<UiMsg>) -> Vec<Item> {
         Item::Text("↻  Reset", nothing()),
         Item::Separator,
         Item::Text("Highlight test", message(UiMsg::HighlightTest)),
-        Item::Text("Settings…", message(UiMsg::Open(&["settings"]))),
-        Item::Text("About handsfree", message(UiMsg::Open(&["about"]))),
+        Item::Text("Settings…", message(UiMsg::Open(Window::Settings))),
+        Item::Text("About handsfree", message(UiMsg::Open(Window::About))),
         Item::Text(
             "Help",
             Box::new(|| {

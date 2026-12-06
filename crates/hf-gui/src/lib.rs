@@ -3,13 +3,12 @@
 //! The GUI controls handsfree itself; it adds no way to act on the desktop. Other code asks the
 //! human through [`ask`] and [`confirm`].
 //!
-//! The tray is one process and each window (Settings, About) is another: the tray starts
-//! `handsfree settings` or `handsfree about`. A window is an ordinary visible window that ends when
-//! it is closed, because on Wayland a hidden or minimized window is never redrawn, so it could not
-//! be asked to come back.
+//! With the tray running there is one process and one egui event loop, on the main thread (the tray's
+//! GTK loop is on a thread of its own). Settings and About are viewports of that loop, opened by
+//! messages from the tray menu (see `mainloop.rs`, `windows.rs`). `handsfree settings` and
+//! `handsfree about` still run as standalone windows without the tray.
 //!
-//! The highlight overlay is the exception: it is one hidden, click-through window inside the tray
-//! process, driven by [`highlight_show`] and [`highlight_hide`] (see `overlay.rs`).
+//! The highlight overlay is one hidden, click-through window of the same loop, driven by [`highlight_show`] and [`highlight_hide`] (see `overlay.rs`).
 
 mod about;
 mod app;
@@ -21,6 +20,8 @@ mod overlay;
 mod settings_dialog;
 #[cfg(target_os = "linux")]
 mod systray;
+#[cfg(target_os = "linux")]
+mod windows;
 
 pub use app::{about_window, settings_window, GuiError};
 pub use dialog::{
