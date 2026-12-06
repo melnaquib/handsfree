@@ -1,0 +1,13 @@
+{
+  "wp_id": "WP03",
+  "captured_at": "2026-12-06T19:48:08Z",
+  "base_branch": "feat/highlight-v2",
+  "base_commit": "f3444ee782552dff41bf9a422c9ba54fe8b3f471",
+  "test_runner": "pytest",
+  "total": 0,
+  "passed": 0,
+  "failed": 0,
+  "skipped": 0,
+  "failures": [],
+  "source_identity": "GateCoverageScopeSource/junit_xml"
+}
