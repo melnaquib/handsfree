@@ -28,7 +28,8 @@
       "last_transition_at": "2026-12-06T18:51:39.247381+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Ready for review"
+        "Ready for review",
+        "Review passed: files within owned set, no new dependency, tests cover FR-003..FR-007 and NFR-002, clippy and tests green, JS read against GNOME 45 API (reactive false, affectsInputRegion false)"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
