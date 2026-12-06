@@ -100,11 +100,25 @@ export default class HandsfreeHighlight extends Extension {
     // Widgets that draw nothing of their own to the input region: the pointer and keyboard go
     // straight to the window below. Not reactive, out of struts and fullscreen tracking.
     _chrome(widget) {
-        Main.layoutManager.addTopChrome(widget, {
-            affectsInputRegion: false,
-            affectsStruts: false,
-            trackFullscreen: false,
-        });
+        try {
+            Main.layoutManager.addTopChrome(widget, {
+                affectsInputRegion: false,
+                affectsStruts: false,
+                trackFullscreen: false,
+            });
+        } catch (e) {
+            // GNOME Shell 50 does not know `affectsInputRegion`: add the widget with the
+            // options it knows, then take it out of the input region again if it was put in.
+            Main.layoutManager.addTopChrome(widget, {
+                affectsStruts: false,
+                trackFullscreen: false,
+            });
+            try {
+                Main.layoutManager.untrackChrome(widget);
+            } catch (_e) {
+                // Not tracked: nothing to remove.
+            }
+        }
     }
 
     _newEntry() {
