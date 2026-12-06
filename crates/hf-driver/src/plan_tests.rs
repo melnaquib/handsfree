@@ -31,7 +31,7 @@ async fn a_sequence_plans_step_turn_returns_at_once() {
 
 #[test]
 fn a_run_remembers_what_was_completed() {
-    let run = MemoryRun::new("p1");
+    let run = Run::new("p1");
     assert_eq!(run.plan_id(), "p1");
     assert!(run.completed().is_empty());
     let start = SystemTime::UNIX_EPOCH;
@@ -46,7 +46,7 @@ fn a_run_remembers_what_was_completed() {
 
 #[test]
 fn completing_a_step_again_replaces_it() {
-    let run = MemoryRun::new("p1");
+    let run = Run::new("p1");
     let t = SystemTime::UNIX_EPOCH;
     run.complete("s1", t, t, json!(1));
     run.complete("s1", t, t, json!(2));
@@ -57,7 +57,7 @@ fn completing_a_step_again_replaces_it() {
 fn plan_runs_keeps_plans_and_runs_by_id() {
     let pr = PlanRuns::new();
     pr.add_plan(Arc::new(SequencePlan::new("p1")));
-    pr.add_run("r1", Arc::new(MemoryRun::new("p1")));
+    pr.add_run("r1", Arc::new(Run::new("p1")));
     assert_eq!(pr.get_plan("p1").unwrap().id(), "p1");
     assert_eq!(pr.get_run("r1").unwrap().plan_id(), "p1");
     assert!(pr.get_plan("nope").is_none());

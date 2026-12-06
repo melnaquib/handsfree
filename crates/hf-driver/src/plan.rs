@@ -76,41 +76,32 @@ pub struct Completed {
     pub value: Value,
 }
 
-/// One execution of a plan, found by its id.
-pub trait Run: Send + Sync {
-    /// The id of the plan this is a run of.
-    fn plan_id(&self) -> &str;
-
-    /// Records that a step finished: when it started, when it ended and what it returned.
-    /// Completing a step again replaces what was recorded.
-    fn complete(&self, step_id: &str, start: SystemTime, end: SystemTime, value: Value);
-
-    /// The steps completed so far, by step id.
-    fn completed(&self) -> BTreeMap<String, Completed>;
-}
-
-/// A run that keeps what completed in memory.
+/// One execution of a plan, found by its id. It keeps in memory which steps completed, when and
+/// with what value. A struct, not a trait: there is one kind of run. If runs ever need to be
+/// stored somewhere else, the storage becomes the trait, not the run.
 #[derive(Debug)]
-pub struct MemoryRun {
+pub struct Run {
     plan_id: String,
     completed: Mutex<BTreeMap<String, Completed>>,
 }
 
-impl MemoryRun {
+impl Run {
     pub fn new(plan_id: impl Into<String>) -> Self {
         Self {
             plan_id: plan_id.into(),
             completed: Mutex::default(),
         }
     }
-}
 
-impl Run for MemoryRun {
-    fn plan_id(&self) -> &str {
+    /// The id of the plan this is a run of.
+    #[must_use]
+    pub fn plan_id(&self) -> &str {
         &self.plan_id
     }
 
-    fn complete(&self, step_id: &str, start: SystemTime, end: SystemTime, value: Value) {
+    /// Records that a step finished: when it started, when it ended and what it returned.
+    /// Completing a step again replaces what was recorded.
+    pub fn complete(&self, step_id: &str, start: SystemTime, end: SystemTime, value: Value) {
         let mut done = self
             .completed
             .lock()
@@ -118,7 +109,9 @@ impl Run for MemoryRun {
         done.insert(step_id.to_string(), Completed { start, end, value });
     }
 
-    fn completed(&self) -> BTreeMap<String, Completed> {
+    /// The steps completed so far, by step id.
+    #[must_use]
+    pub fn completed(&self) -> BTreeMap<String, Completed> {
         self.completed
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -132,7 +125,7 @@ impl Run for MemoryRun {
 #[derive(Debug, Default)]
 pub struct PlanRuns {
     plans: WaitMap<String, Arc<dyn Plan>>,
-    runs: WaitMap<String, Arc<dyn Run>>,
+    runs: WaitMap<String, Arc<Run>>,
 }
 
 impl PlanRuns {
@@ -147,7 +140,7 @@ impl PlanRuns {
     }
 
     /// Adds a run under `run_id`, replacing one with that id.
-    pub fn add_run(&self, run_id: impl Into<String>, run: Arc<dyn Run>) {
+    pub fn add_run(&self, run_id: impl Into<String>, run: Arc<Run>) {
         self.runs.insert(run_id.into(), run);
     }
 
@@ -159,7 +152,7 @@ impl PlanRuns {
 
     /// The run now, if it was added.
     #[must_use]
-    pub fn get_run(&self, run_id: &str) -> Option<Arc<dyn Run>> {
+    pub fn get_run(&self, run_id: &str) -> Option<Arc<Run>> {
         self.runs.get(&run_id.to_string())
     }
 
@@ -179,16 +172,12 @@ impl PlanRuns {
     ///
     /// # Errors
     /// [`WaitError::Timeout`] if it was not added in time.
-    pub async fn wait_run(
-        &self,
-        run_id: &str,
-        max_wait: Duration,
-    ) -> Result<Arc<dyn Run>, WaitError> {
+    pub async fn wait_run(&self, run_id: &str, max_wait: Duration) -> Result<Arc<Run>, WaitError> {
         self.runs.wait(&run_id.to_string(), max_wait).await
     }
 
     /// Forgets a finished run.
-    pub fn remove_run(&self, run_id: &str) -> Option<Arc<dyn Run>> {
+    pub fn remove_run(&self, run_id: &str) -> Option<Arc<Run>> {
         self.runs.remove(&run_id.to_string())
     }
 }

@@ -28,7 +28,7 @@ pub use hf_driver_macros::{
     driver, step_act, step_act_input, step_act_output, step_read, step_read_input, step_read_output,
 };
 pub use linkme;
-pub use plan::{Completed, EvalResult, MemoryRun, Plan, PlanRuns, Run, SequencePlan};
+pub use plan::{Completed, EvalResult, Plan, PlanRuns, Run, SequencePlan};
 pub use registry::{drivers, DriverEntry, ErasedDriver, DRIVERS};
 pub use sequence::{run_sequence, ApprovalMode, Call, SequenceError};
 pub use step_set::{
@@ -85,7 +85,7 @@ pub trait Driver {
     }
 
     /// The run with this id, if this driver has it. The default has none.
-    fn get_run(&self, run_id: &str) -> Option<Arc<dyn Run>> {
+    fn get_run(&self, run_id: &str) -> Option<Arc<Run>> {
         let _ = run_id;
         None
     }

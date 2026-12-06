@@ -93,7 +93,7 @@ impl Driver for A11yDriver {
         self.inner.plan_runs.get_plan(plan_id)
     }
 
-    fn get_run(&self, run_id: &str) -> Option<Arc<dyn Run>> {
+    fn get_run(&self, run_id: &str) -> Option<Arc<Run>> {
         self.inner.plan_runs.get_run(run_id)
     }
 
