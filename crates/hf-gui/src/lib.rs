@@ -11,6 +11,7 @@
 mod about;
 mod app;
 mod dialog;
+mod highlight;
 mod settings_dialog;
 #[cfg(target_os = "linux")]
 mod systray;
@@ -20,6 +21,7 @@ pub use dialog::{
     ask, confirm, pick_file, pick_files, save_file, MessageButtons, MessageDialogResult,
     MessageLevel,
 };
+pub use highlight::{highlight_supported, highlight_window};
 
 /// Show the tray and block until the user chooses Quit.
 ///
