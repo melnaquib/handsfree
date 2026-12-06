@@ -1,4 +1,16 @@
 {
+  "acceptance_history": [
+    {
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-06T18:58:01.788804+00:00",
+      "accepted_by": "melnaquib",
+      "accepted_from_commit": "4e328355d4abbe0163a2cb09470a2231331ce08f"
+    }
+  ],
+  "acceptance_mode": "pr",
+  "accepted_at": "2026-12-06T18:58:01.788804+00:00",
+  "accepted_by": "melnaquib",
+  "accepted_from_commit": "4e328355d4abbe0163a2cb09470a2231331ce08f",
   "created_at": "2026-12-06T18:36:15.534398+00:00",
   "flattened": false,
   "friendly_name": "Approval timeout and sequence approval settings",
