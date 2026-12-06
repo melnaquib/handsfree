@@ -1,19 +1,19 @@
 {
-  "event_count": 16,
-  "last_event_id": "01M96BDMJP5DXY5WBV4AAG7MFR",
-  "materialized_at": "2026-12-06T18:56:19.542821+00:00",
+  "event_count": 17,
+  "last_event_id": "01M96BDV5KQABFS6H2PFP9WEQX",
+  "materialized_at": "2026-12-06T18:56:26.291370+00:00",
   "mission_number": "",
   "mission_slug": "approval-settings-01M96A8W",
   "mission_type": "software-dev",
   "summary": {
-    "approved": 1,
+    "approved": 2,
     "blocked": 0,
     "canceled": 0,
     "claimed": 0,
     "done": 0,
     "for_review": 1,
     "in_progress": 0,
-    "in_review": 1,
+    "in_review": 0,
     "planned": 1
   },
   "work_packages": {
@@ -53,14 +53,20 @@
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 0,
-      "lane": "in_review",
-      "last_event_id": "01M96BDMJP5DXY5WBV4AAG7MFR",
-      "last_transition_at": "2026-12-06T18:56:19.542821+00:00",
+      "lane": "approved",
+      "last_event_id": "01M96BDV5KQABFS6H2PFP9WEQX",
+      "last_transition_at": "2026-12-06T18:56:26.291370+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
         "WP02 implemented"
       ],
       "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/tmp/claude-1000/-mnt-data1-data1-p-handsfree-ws-handsfree/2554b879-a72f-446e-bc9a-4c35e8a4c7b5/scratchpad/am-clone/kitty-specs/approval-settings-01M96A8W/tasks/WP02-settings-dialog/review-cycle-1.md",
+        "reference": "review-cycle://approval-settings-01M96A8W/WP02-settings-dialog/review-cycle-1.md",
+        "reviewer": "claude",
+        "verdict": "approved"
+      },
       "role": "reviewer",
       "shell_pid": 3656746,
       "shell_pid_created_at": "1796583377.83",
