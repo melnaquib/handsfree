@@ -1,0 +1,13 @@
+{
+  "wp_id": "WP01",
+  "captured_at": "2026-12-06T18:41:57Z",
+  "base_branch": "feat/gnome-highlight-overlay",
+  "base_commit": "9e8fa7a603d9f2383207184c486a8c5178f203ca",
+  "test_runner": "pytest",
+  "total": 0,
+  "passed": 0,
+  "failed": 0,
+  "skipped": 0,
+  "failures": [],
+  "source_identity": "GateCoverageScopeSource/junit_xml"
+}
