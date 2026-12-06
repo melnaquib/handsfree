@@ -16,7 +16,10 @@ mod settings_dialog;
 mod systray;
 
 pub use app::{about_window, settings_window, GuiError};
-pub use dialog::{ask, confirm, MessageButtons, MessageDialogResult, MessageLevel};
+pub use dialog::{
+    ask, confirm, pick_file, pick_files, save_file, MessageButtons, MessageDialogResult,
+    MessageLevel,
+};
 
 /// Show the tray and block until the user chooses Quit.
 ///

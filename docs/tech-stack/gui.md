@@ -6,7 +6,7 @@ The GUI controls handsfree itself (tray, About, Settings, message boxes). It add
 
 ## Rules
 1. **Library first.** Start from the library's own example (links in [tech-stack](README.md)) and keep its shape. Do not wrap a library type in one of ours (buttons, icons, dialogs, menus, handles). Use `egui`, `eframe`, `rfd`, `tray-icon` and `opener` as they are.
-2. **Plain functions.** A menu entry runs a plain function. A dialog is a function call (`ask`, `confirm`). No traits for one implementation, no handle or approver structs, no placeholder implementations.
+2. **Plain functions.** A menu entry runs a plain function. A dialog is a function call (`ask`, `confirm`, `pick_file`, `pick_files`, `save_file`). No traits for one implementation, no handle or approver structs, no placeholder implementations.
 3. **One home per thing.** `systray.rs` owns the tray and its menu. `app.rs` starts the two windows. Each window is one file.
 4. **Brand comes from `hf-brand`.** Names, links and icons are never copied into code ([naming](../naming.md)).
 5. **No gate-only builds.** Nothing the user needs sits behind a `cfg` that the quality gate does not compile. A platform difference is a `cfg(target_os)` branch with both sides built where possible.
