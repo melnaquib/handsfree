@@ -88,10 +88,10 @@
       "criterion_id": "FR-009",
       "description": "Verify FR-009 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "highlight_tests: Overlay default duration, per-call wins, warns once per episode, try_show returns the error, detect, choose_backend",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:44.649834+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
