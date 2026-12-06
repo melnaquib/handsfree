@@ -10,5 +10,7 @@
   "purpose_tldr": "One highlight API for an array of rectangles with optional title and description, drawn by a GNOME extension over D-Bus (zbus) or by an egui overlay inside the tray app, with colours and timing in settings.",
   "slug": "highlight-v2-01M96DJ6",
   "target_branch": "feat/highlight-v2",
-  "topology": "single_branch"
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-06T19:39:35.694406+00:00"
 }
