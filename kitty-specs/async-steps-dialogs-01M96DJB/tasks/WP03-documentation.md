@@ -10,6 +10,9 @@ requirement_refs:
 planning_base_branch: feat/async-steps-dialogs
 merge_target_branch: feat/async-steps-dialogs
 branch_strategy: Planning artifacts for this mission were generated on feat/async-steps-dialogs. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/async-steps-dialogs unless the human explicitly redirects the landing branch.
+base_branch: kitty/mission-async-steps-dialogs-01M96DJB
+base_commit: d99581532a685210ac918e48e1348c8fa5293e97
+created_at: '2026-12-06T19:50:52.647850+00:00'
 subtasks:
 - T010
 - T011
