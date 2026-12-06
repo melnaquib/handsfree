@@ -15,6 +15,8 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
+use tokio::sync::oneshot;
+
 pub use rfd::{MessageButtons, MessageDialogResult, MessageLevel};
 
 /// Run `show` and wait for its result. `None` means `timeout` passed first. The box that was
@@ -55,6 +57,60 @@ pub fn ask(
 pub fn confirm(title: &str, message: &str, level: MessageLevel, timeout: Option<Duration>) -> bool {
     ask(title, message, level, MessageButtons::YesNo, timeout) == Some(MessageDialogResult::Yes)
 }
+
+/// The async twin of [`wait`]: run `show` on its own thread and await its result over a oneshot.
+/// `None` means `timeout` passed first, or the thread ended without an answer (it panicked). The
+/// box that was opened cannot be dismissed from here, so after a timeout it stays on screen and
+/// its late answer goes to a closed channel and is ignored. Needs a tokio runtime for the timeout.
+async fn wait_async<R: Send + 'static>(
+    show: impl FnOnce() -> R + Send + 'static,
+    timeout: Option<Duration>,
+) -> Option<R> {
+    let (tx, rx) = oneshot::channel();
+    thread::spawn(move || {
+        let _ = tx.send(show());
+    });
+    match timeout {
+        None => rx.await.ok(),
+        Some(timeout) => tokio::time::timeout(timeout, rx).await.ok()?.ok(),
+    }
+}
+
+/// Show a message box and await the answer. Only this future waits: the box runs on its own thread
+/// and the runtime goes on with other work. `None`: nobody answered within `timeout` (the box stays
+/// on screen, its late answer is ignored), or the box thread failed. With no timeout the future
+/// waits as long as the box is open. Call it from a tokio runtime. Like [`ask`], not shown in
+/// tests; checked on a real desktop.
+pub async fn ask_async(
+    title: &str,
+    message: &str,
+    level: MessageLevel,
+    buttons: MessageButtons,
+    timeout: Option<Duration>,
+) -> Option<MessageDialogResult> {
+    let dialog = rfd::MessageDialog::new()
+        .set_title(title)
+        .set_description(message)
+        .set_level(level)
+        .set_buttons(buttons);
+    wait_async(move || dialog.show(), timeout).await
+}
+
+/// A Yes/No question to await. Only a press of Yes is `true`; No, a closed box and a timeout are
+/// `false`. See [`ask_async`].
+pub async fn confirm_async(
+    title: &str,
+    message: &str,
+    level: MessageLevel,
+    timeout: Option<Duration>,
+) -> bool {
+    ask_async(title, message, level, MessageButtons::YesNo, timeout).await
+        == Some(MessageDialogResult::Yes)
+}
+
+#[cfg(test)]
+#[path = "dialog_async_tests.rs"]
+mod async_tests;
 
 /// The bare extensions of one filter: whitespace, a leading `*.` or `.` and empty entries removed.
 fn filter_extensions(extensions: &[&str]) -> Vec<String> {

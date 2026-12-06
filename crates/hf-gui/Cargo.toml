@@ -17,6 +17,8 @@ opener = { workspace = true }
 png = "0.18"
 rfd = { workspace = true }
 thiserror = { workspace = true }
+# For ask_async: a oneshot and a timeout; nothing else of tokio is used here.
+tokio = { workspace = true, features = ["sync", "time"] }
 tracing = { workspace = true }
 tray-icon = "0.26"
 

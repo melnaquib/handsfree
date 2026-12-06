@@ -21,6 +21,7 @@ pub use dialog::{
     ask, confirm, pick_file, pick_files, save_file, MessageButtons, MessageDialogResult,
     MessageLevel,
 };
+pub use dialog::{ask_async, confirm_async};
 pub use highlight::{highlight_supported, highlight_window};
 
 /// Show the tray and block until the user chooses Quit.
