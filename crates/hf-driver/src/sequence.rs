@@ -39,6 +39,19 @@ impl ApprovalMode {
     }
 }
 
+impl From<hf_config::SequenceApproval> for ApprovalMode {
+    /// The settings value as the driver's mode; the variants correspond one to one.
+    fn from(value: hf_config::SequenceApproval) -> Self {
+        use hf_config::SequenceApproval as S;
+        match value {
+            S::None => Self::None,
+            S::AtStart => Self::AtStart,
+            S::PerStepAct => Self::PerStepAct,
+            S::PerStep => Self::PerStep,
+        }
+    }
+}
+
 /// One call of a sequence.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 pub struct Call {
