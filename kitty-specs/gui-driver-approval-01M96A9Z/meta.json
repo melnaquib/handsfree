@@ -23,6 +23,7 @@
   "purpose_context": "Beads ticket hf-kkz.11. hf_gui::ask and confirm exist but nothing calls them. The driver library gets a plain-function hook the host installs, so hf-driver never depends on the GUI crate.",
   "purpose_tldr": "Plans with acting steps and the user_confirm/user_notify steps ask the human through hf_gui dialogs; no answer means denied.",
   "slug": "gui-driver-approval-01M96A9Z",
+  "status_phase": "1",
   "target_branch": "feat/gui-driver-approval",
   "topology": "single_branch",
   "vcs": "git",
