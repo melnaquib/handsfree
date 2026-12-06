@@ -8,10 +8,10 @@
       "criterion_id": "FR-001",
       "description": "Verify FR-001 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "tests/steps.rs, clipboard_steps.rs, run_end.rs, common_steps.rs, human_steps_installed.rs await every one of the 18 steps; tools.rs lists the same 18 tools",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:14.522378+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
