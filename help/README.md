@@ -10,7 +10,7 @@ Start it with `cargo run -p handsfree` (or the `handsfree` executable). There ar
 - **Local only:** HTTP accepts connections from this computer only.
 - **Logs:** on standard error, each line with a run id. Standard output carries MCP messages only.
 - **Stopping:** choose Quit in the tray menu, close stdin, or press Ctrl+C / send SIGTERM. Everything stops and the process exits with code 0. Keep stdin open until a reply arrives; closing it right after a request can drop the reply.
-- **Failures:** a busy port exits with code 1 and names the address; any command-line argument other than `settings` and `about` exits with code 2 and names it.
+- **Failures:** a busy port exits with code 1 and names the address; any command-line argument other than `settings`, `about` and `doctor` exits with code 2 and names it.
 
 ## Settings
 
@@ -31,6 +31,10 @@ The tray menu has Settings…, About handsfree (name, version, licence, project 
 ## Known limits
 
 - **System tray:** the tray shows the handsfree icon and the menu above. On GNOME it needs an AppIndicator extension (on Ubuntu: `ubuntu-appindicators`, enabled by default). If the tray cannot start, handsfree logs one warning and keeps running without it.
+
+## Highlight overlay on GNOME
+
+On GNOME, handsfree shows a click-through highlight rectangle through a small GNOME Shell extension. Run `handsfree doctor` once: it copies the extension to `~/.local/share/gnome-shell/extensions/handsfree-highlight@melnaquib.github.io` and asks GNOME to enable it. On Wayland, log out and in once so GNOME finds the extension; then, if the doctor says it could not enable it, run `gnome-extensions enable handsfree-highlight@melnaquib.github.io` (or switch it on in the Extensions app). Running the doctor again is safe. Without the extension no highlight is drawn and handsfree logs one warning. The extension works on GNOME 45 to 48, Wayland and X11. Other desktops have no highlight yet.
 
 ## Reading the desktop (accessibility driver)
 
