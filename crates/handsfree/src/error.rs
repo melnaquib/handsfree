@@ -8,6 +8,9 @@ pub enum StartError {
     /// A command-line argument was given; none are accepted yet.
     #[error("unknown argument: {0}")]
     UnknownArgument(String),
+    /// `handsfree highlight` got a missing or non-numeric argument.
+    #[error("usage: handsfree highlight X Y WIDTH HEIGHT [SECONDS]: {0}")]
+    HighlightUsage(String),
     /// The HTTP address is not a loopback address.
     #[error("refusing to serve HTTP on non-loopback address {0}")]
     NotLoopback(SocketAddr),

@@ -5,6 +5,8 @@ use handsfree::logging::{self, RunId};
 use handsfree::{parse_args, run, Command, RunConfig, EXIT_FAILURE, EXIT_USAGE};
 use hf_config::{settings_path, Settings};
 use std::process::ExitCode;
+#[cfg(feature = "gui")]
+use std::time::Duration;
 
 fn main() -> ExitCode {
     match parse_args(std::env::args().skip(1)) {
@@ -50,12 +52,23 @@ fn launcher() -> Option<Box<dyn handsfree::GuiLauncher>> {
     None
 }
 
-/// `handsfree settings` and `handsfree about`: one window, then exit.
+/// `handsfree settings`, `about` and `highlight`: one window, then exit.
 #[cfg(feature = "gui")]
 fn show_window(window: Command) -> ExitCode {
     let shown = match window {
         Command::About { minimized } => hf_gui::about_window(minimized),
         Command::Settings { minimized } => hf_gui::settings_window(minimized),
+        Command::Highlight {
+            x,
+            y,
+            width,
+            height,
+            seconds,
+        } => {
+            // A negative, NaN or huge duration becomes zero, which the overlay refuses.
+            let duration = Duration::try_from_secs_f32(seconds).unwrap_or_default();
+            hf_gui::highlight_window(x, y, width, height, duration)
+        }
         Command::Serve => return ExitCode::SUCCESS,
     };
     match shown {

@@ -10,7 +10,7 @@ Start it with `cargo run -p handsfree` (or the `handsfree` executable). There ar
 - **Local only:** HTTP accepts connections from this computer only.
 - **Logs:** on standard error, each line with a run id. Standard output carries MCP messages only.
 - **Stopping:** choose Quit in the tray menu, close stdin, or press Ctrl+C / send SIGTERM. Everything stops and the process exits with code 0. Keep stdin open until a reply arrives; closing it right after a request can drop the reply.
-- **Failures:** a busy port exits with code 1 and names the address; any command-line argument other than `settings` and `about` exits with code 2 and names it.
+- **Failures:** a busy port exits with code 1 and names the address; any command-line argument other than `settings`, `about` and `highlight` exits with code 2 and names it.
 
 ## Settings
 
@@ -37,3 +37,6 @@ The tray menu has Settings…, About handsfree (name, version, licence, project 
 The accessibility driver library can list windows and read their elements by id or by selector, such as `button[name='OK']`. It only reads; it never clicks or types. Results are limited in size and say when they were cut. Password fields show `[redacted]`. Selectors are exactly the accessibility library's (xa11y) selectors; the driver adds no syntax of its own. These reads become available as MCP tools in a later release; see [accessibility driver](../docs/drivers/a11y/README.md).
 
 The driver library can also act: focus, invoke, click through accessibility actions, set values, type text, launch apps and open files. Every action asks you first by default (the approval dialog), password fields always ask, and each result says what was sent and what was confirmed. Mouse, key and scroll, and the MCP tools for actions, come later.
+
+## Highlight overlay
+`handsfree highlight X Y WIDTH HEIGHT [SECONDS]` draws a red rectangle border at those screen coordinates (in points) for SECONDS (default 3), above all other windows. Clicks go through it to the window below. It works on X11, Windows and macOS. On Wayland it prints that it is unsupported and exits with code 1, because Wayland does not let an application place a window at screen coordinates or keep it on top. It was built without access to a display, so it has not yet been seen on screen.

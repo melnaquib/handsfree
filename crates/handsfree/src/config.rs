@@ -53,7 +53,7 @@ impl RunConfig {
 }
 
 /// What the command line asks for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Command {
     /// Run handsfree (no argument).
     Serve,
@@ -69,13 +69,48 @@ pub enum Command {
         /// Start minimized.
         minimized: bool,
     },
+    /// Show the click-through highlight overlay and exit (`handsfree highlight X Y WIDTH HEIGHT
+    /// [SECONDS]`). Positions and sizes are screen points.
+    Highlight {
+        /// Left edge.
+        x: f32,
+        /// Top edge.
+        y: f32,
+        /// Width.
+        width: f32,
+        /// Height.
+        height: f32,
+        /// How long it stays.
+        seconds: f32,
+    },
+}
+
+/// How long the highlight stays when no duration is given.
+pub const DEFAULT_HIGHLIGHT_SECONDS: f32 = 3.0;
+
+/// Read the arguments of `highlight`: four numbers and an optional duration.
+fn parse_highlight<I: Iterator<Item = String>>(mut args: I) -> Result<Command, StartError> {
+    let mut number = |name: &str, default: Option<f32>| match args.next() {
+        Some(text) => text
+            .parse::<f32>()
+            .map_err(|_| StartError::HighlightUsage(format!("{name} is not a number: {text}"))),
+        None => default.ok_or_else(|| StartError::HighlightUsage(format!("{name} is missing"))),
+    };
+    Ok(Command::Highlight {
+        x: number("X", None)?,
+        y: number("Y", None)?,
+        width: number("WIDTH", None)?,
+        height: number("HEIGHT", None)?,
+        seconds: number("SECONDS", Some(DEFAULT_HIGHLIGHT_SECONDS))?,
+    })
 }
 
 /// Parse the command line (without the program name). There are no options; the only arguments
-/// are the window names `settings` and `about`.
+/// are the window names `settings` and `about`, and `highlight` with its numbers.
 ///
 /// # Errors
-/// [`StartError::UnknownArgument`] naming the first argument.
+/// [`StartError::UnknownArgument`] naming the first argument, or [`StartError::HighlightUsage`]
+/// for a missing or non-numeric `highlight` argument.
 pub fn parse_args<I>(args: I) -> Result<Command, StartError>
 where
     I: IntoIterator<Item = String>,
@@ -89,6 +124,7 @@ where
         Some("about") => Ok(Command::About {
             minimized: args.next().as_deref() == Some("minimized"),
         }),
+        Some("highlight") => parse_highlight(args),
         Some(arg) => Err(StartError::UnknownArgument(arg.to_string())),
     }
 }
@@ -112,6 +148,48 @@ mod tests {
             parse_args(vec!["about".into(), "minimized".into()]).unwrap(),
             Command::About { minimized: true }
         );
+    }
+
+    fn highlight(args: &[&str]) -> Result<Command, StartError> {
+        parse_args(
+            std::iter::once("highlight")
+                .chain(args.iter().copied())
+                .map(String::from),
+        )
+    }
+
+    #[test]
+    fn highlight_takes_a_rectangle_and_an_optional_duration() {
+        assert_eq!(
+            highlight(&["100", "200", "300", "150"]).unwrap(),
+            Command::Highlight {
+                x: 100.0,
+                y: 200.0,
+                width: 300.0,
+                height: 150.0,
+                seconds: DEFAULT_HIGHLIGHT_SECONDS
+            }
+        );
+        assert_eq!(
+            highlight(&["-10", "0", "5.5", "6", "1.5"]).unwrap(),
+            Command::Highlight {
+                x: -10.0,
+                y: 0.0,
+                width: 5.5,
+                height: 6.0,
+                seconds: 1.5
+            }
+        );
+    }
+
+    #[test]
+    fn highlight_names_a_missing_or_bad_argument() {
+        let err = highlight(&["1", "2", "3"]).unwrap_err();
+        assert!(matches!(&err, StartError::HighlightUsage(m) if m.contains("HEIGHT")));
+        let err = highlight(&["1", "two", "3", "4"]).unwrap_err();
+        assert!(err.to_string().contains("Y is not a number: two"));
+        assert!(highlight(&["1", "2", "3", "4", "soon"]).is_err());
+        assert!(highlight(&[]).is_err());
     }
 
     #[test]
