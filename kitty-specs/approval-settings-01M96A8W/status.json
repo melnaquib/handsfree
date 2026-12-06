@@ -118,7 +118,8 @@
       "last_transition_at": "2026-12-06T18:57:14.297580+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "docs"
+        "docs",
+        "Review passed: docs match the code"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
