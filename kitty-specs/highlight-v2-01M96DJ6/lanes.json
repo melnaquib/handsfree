@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "mission_slug": "highlight-v2-01M96DJ6",
+  "mission_id": "01M96DJ6PR77P20ZWCK3MDF8EG",
+  "mission_branch": "kitty/mission-highlight-v2-01M96DJ6",
+  "target_branch": "feat/highlight-v2",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "Cargo.toml",
+        "crates/hf-brand/Cargo.toml",
+        "crates/hf-brand/src/lib.rs",
+        "crates/hf-config/Cargo.toml",
+        "crates/hf-config/src/lib.rs",
+        "crates/hf-config/tests/settings.rs",
+        "crates/hf-gui/src/settings_dialog.rs",
+        "crates/hf-gui/src/settings_dialog_tests.rs"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "tracker-integration",
+        "workspace"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02",
+        "WP03"
+      ],
+      "write_scope": [
+        "crates/handsfree/Cargo.toml",
+        "crates/handsfree/src/highlight.rs",
+        "crates/handsfree/src/highlight_tests.rs",
+        "crates/handsfree/tests/highlight_dbus.rs",
+        "crates/hf-gui/Cargo.toml",
+        "crates/hf-gui/src/highlight.rs",
+        "crates/hf-gui/src/highlight_tests.rs",
+        "crates/hf-gui/src/lib.rs",
+        "crates/hf-gui/src/overlay.rs",
+        "crates/hf-gui/src/overlay_tests.rs",
+        "crates/hf-gui/src/systray.rs"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "legacy-cleanup",
+        "tests",
+        "workspace"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP04"
+      ],
+      "write_scope": [
+        "crates/handsfree/extension/extension.js",
+        "crates/handsfree/extension/metadata.json",
+        "crates/handsfree/src/config.rs",
+        "crates/handsfree/src/doctor.rs",
+        "crates/handsfree/src/doctor_tests.rs",
+        "crates/handsfree/src/main.rs",
+        "docs/adr/0008-highlight-overlay.md",
+        "docs/adr/README.md",
+        "docs/tech-stack/gui.md",
+        "help/README.md"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "app-shell",
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [
+        "lane-b"
+      ],
+      "parallel_group": 2
+    }
+  ],
+  "computed_at": "2026-12-06T19:38:46.902191+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "fb1fbd56fd327ec0f92f646964e6a7c98b10c3d2",
+  "collapse_report": {
+    "events": [
+      {
+        "wp_a": "WP02",
+        "wp_b": "WP03",
+        "rule": "write_scope_overlap",
+        "evidence": "overlapping globs: 'crates/hf-gui/src/lib.rs' vs 'crates/hf-gui/src/lib.rs'; WP03 depends on WP02"
+      }
+    ],
+    "total_merges": 1,
+    "independent_wps_collapsed": 0,
+    "by_rule": {
+      "write_scope_overlap": 1
+    }
+  }
+}

@@ -3,7 +3,10 @@
 
 use eframe::egui;
 use elegance::{Accent, Button, Callout, CalloutTone, Card, Select, Switch, TabBar, TextInput};
-use hf_config::{PermissionExpiry, SequenceApproval, Settings, SettingsError};
+use hf_config::{
+    Highlight, PermissionExpiry, SequenceApproval, Settings, SettingsError, MAX_BORDER_THICKNESS,
+    MAX_HIGHLIGHT_DURATION_MS,
+};
 use std::path::PathBuf;
 
 /// What the dialog wants the app to do after a frame.
@@ -165,6 +168,7 @@ impl SettingsDialog {
                 card(ui, "GUI", |ui| {
                     row(ui, "Start the GUI", |ui| toggle(ui, &mut d.gui.enabled));
                 });
+                card(ui, "Highlight", |ui| highlight_card(ui, &mut d.highlight));
             }
             1 => {
                 card(ui, "Logs", |ui| {
@@ -238,6 +242,52 @@ impl SettingsDialog {
             }
         }
     }
+}
+
+/// The rows of the Highlight card. An empty colour is the brand default, shown as the hint.
+fn highlight_card(ui: &mut egui::Ui, h: &mut Highlight) {
+    let brand = hf_brand::highlight_defaults();
+    color_text(
+        ui,
+        "Highlight border colour",
+        &mut h.border_color,
+        brand.border,
+    );
+    color_text(ui, "Highlight fill colour", &mut h.fill_color, brand.fill);
+    color_text(
+        ui,
+        "Highlight label text colour",
+        &mut h.label_text_color,
+        brand.label_text,
+    );
+    color_text(
+        ui,
+        "Highlight label background colour",
+        &mut h.label_background_color,
+        brand.label_background,
+    );
+    row(ui, "Highlight border thickness (px)", |ui| {
+        ui.add(egui::DragValue::new(&mut h.border_thickness).range(1..=MAX_BORDER_THICKNESS))
+    });
+    row(ui, "Highlight default duration (ms)", |ui| {
+        ui.add(
+            egui::DragValue::new(&mut h.default_duration_ms).range(1..=MAX_HIGHLIGHT_DURATION_MS),
+        )
+    });
+}
+
+/// A colour field (`#RRGGBB` or `#RRGGBBAA`); empty means `default`, which is shown as the hint.
+fn color_text(ui: &mut egui::Ui, label: &str, value: &mut String, default: [u8; 4]) {
+    let hint = format!(
+        "#{:02X}{:02X}{:02X}{:02X} (brand default)",
+        default[0], default[1], default[2], default[3]
+    );
+    ui.add(
+        TextInput::new(value)
+            .label(label)
+            .hint(&hint)
+            .desired_width(f32::INFINITY),
+    );
 }
 
 /// A titled group of rows.

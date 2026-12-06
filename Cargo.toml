@@ -79,6 +79,10 @@ arboard = { version = "3", default-features = false, features = ["wayland-data-c
 confy = "2"
 directories = "6"
 
+# D-Bus client of the GNOME highlight extension (same features as already built for atspi and egui)
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+
+
 # Validation
 validator = { version = "0.21", features = ["derive"] }
 

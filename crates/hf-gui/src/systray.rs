@@ -1,14 +1,14 @@
-//! The system tray (Linux): sets up the menu and connects each entry to a plain function. It has no
-//! tests: it needs a desktop with a tray host.
+//! The system tray (Linux): sets up the menu on the GTK thread. It has no tests: it needs a desktop
+//! with a tray host.
 //!
-//! As in the `tray-icon` egui example, the tray needs GTK on Linux. There is no egui here: `run`
-//! initializes GTK and runs its main loop on the calling thread until Quit. Settings and About start
-//! as separate windows (see the crate docs).
+//! As in the `tray-icon` egui example, the tray needs GTK on Linux, and GTK runs on a thread of its
+//! own while egui has the main thread (see `mainloop.rs`). A menu entry does not act itself: it
+//! sends a message to the main thread. There is no egui here.
 
 use crate::app::icon_rgba;
+use crate::mainloop::{send, UiMsg};
 use hf_brand::BRAND;
-use std::process::{Child, Command, Stdio};
-use std::sync::{Arc, Mutex};
+use std::sync::mpsc::Sender;
 use thiserror::Error;
 use tray_icon::menu::{IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, TrayIconBuilder};
@@ -24,19 +24,16 @@ enum Item {
 
 /// Why the tray could not start.
 #[derive(Debug, Error)]
-#[error("system tray: {0}")]
+#[error("{0}")]
 pub struct TrayError(String);
 
-/// A window process that may be running: the last one started.
-type Slot = Arc<Mutex<Option<Child>>>;
-
-/// The menu: the run controls (there is no run engine yet, so they do nothing), then Settings,
-/// About, Help and Quit.
-fn menu(settings: &Slot, about: &Slot) -> Vec<Item> {
+/// The menu: the run controls (there is no run engine yet, so they do nothing), then the highlight
+/// test, Settings, About, Help and Quit.
+fn menu(tx: &Sender<UiMsg>) -> Vec<Item> {
     let nothing = || -> Handler { Box::new(|| {}) };
-    let opener = |slot: &Slot, args: &'static [&'static str]| -> Handler {
-        let slot = slot.clone();
-        Box::new(move || open(&slot, args))
+    let message = |msg: UiMsg| -> Handler {
+        let tx = tx.clone();
+        Box::new(move || send(&tx, msg.clone()))
     };
     vec![
         Item::Text("⏺  Record", nothing()),
@@ -44,8 +41,9 @@ fn menu(settings: &Slot, about: &Slot) -> Vec<Item> {
         Item::Text("⏹  Stop", nothing()),
         Item::Text("↻  Reset", nothing()),
         Item::Separator,
-        Item::Text("Settings…", opener(settings, &["settings"])),
-        Item::Text("About handsfree", opener(about, &["about"])),
+        Item::Text("Highlight test", message(UiMsg::HighlightTest)),
+        Item::Text("Settings…", message(UiMsg::Open(&["settings"]))),
+        Item::Text("About handsfree", message(UiMsg::Open(&["about"]))),
         Item::Text(
             "Help",
             Box::new(|| {
@@ -54,30 +52,8 @@ fn menu(settings: &Slot, about: &Slot) -> Vec<Item> {
                 }
             }),
         ),
-        Item::Text("Quit", Box::new(gtk::main_quit)),
+        Item::Text("Quit", message(UiMsg::Quit)),
     ]
-}
-
-/// Start `handsfree <args>` (a window), unless the last one started is still open.
-fn open(slot: &Mutex<Option<Child>>, args: &[&str]) {
-    let Ok(mut open) = slot.lock() else { return };
-    if open
-        .as_mut()
-        .is_some_and(|c| matches!(c.try_wait(), Ok(None)))
-    {
-        return;
-    }
-    let started = std::env::current_exe().and_then(|exe| {
-        Command::new(exe)
-            .args(args)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .spawn()
-    });
-    match started {
-        Ok(child) => *open = Some(child),
-        Err(e) => tracing::warn!("the {} window could not start: {e}", args[0]),
-    }
 }
 
 fn icon() -> Result<Icon, TrayError> {
@@ -85,16 +61,14 @@ fn icon() -> Result<Icon, TrayError> {
     Icon::from_rgba(rgba, width, height).map_err(|e| TrayError(e.to_string()))
 }
 
-/// Show the tray and block until Quit.
+/// Show the tray and run GTK's main loop on the calling thread (not the main thread). It returns
+/// only if the loop ends.
 ///
 /// # Errors
 /// GTK or the tray could not start (no display, no tray host).
-pub fn run() -> Result<(), TrayError> {
+pub fn run(tx: &Sender<UiMsg>) -> Result<(), TrayError> {
     gtk::init().map_err(|e| TrayError(e.to_string()))?;
-    let (settings, about) = (Slot::default(), Slot::default());
-    // The About window is there from the start, minimized, so it is in the dock.
-    open(&about, &["about", "minimized"]);
-    let items = menu(&settings, &about);
+    let items = menu(tx);
     let tray_menu = Menu::new();
     for (index, item) in items.iter().enumerate() {
         let item: Box<dyn IsMenuItem> = match item {

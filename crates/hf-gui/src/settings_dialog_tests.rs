@@ -48,6 +48,28 @@ fn approval_settings_are_saved_and_a_zero_timeout_is_refused() {
 }
 
 #[test]
+fn highlight_settings_are_saved_and_a_bad_colour_is_refused() {
+    let path = temp_path();
+    let mut dlg = SettingsDialog::new(&Settings::default(), path.clone());
+    dlg.draft.highlight.border_color = "#00FF00".into();
+    dlg.draft.highlight.border_thickness = 6;
+    dlg.draft.highlight.default_duration_ms = 1200;
+    dlg.try_save().unwrap();
+    let saved = Settings::load_from(&path).unwrap();
+    assert_eq!(saved.highlight.border_color, "#00FF00");
+    assert_eq!(saved.highlight.border_thickness, 6);
+    assert_eq!(saved.highlight.default_duration_ms, 1200);
+
+    let path = temp_path();
+    let mut dlg = SettingsDialog::new(&Settings::default(), path.clone());
+    dlg.draft.highlight.border_color = "orange".into();
+    assert!(dlg.try_save().is_err());
+    assert!(!path.exists(), "file must not be written");
+    let msg = dlg.error().unwrap();
+    assert!(msg.contains("highlight.border_color"), "{msg}");
+}
+
+#[test]
 fn invalid_values_are_refused_and_nothing_is_written() {
     let secret = "sk-live-abcdef-0123";
     let cases: [fn(&mut Settings, &str); 3] = [
@@ -77,6 +99,13 @@ fn every_group_and_setting_is_shown_on_its_tab() {
             "Serve MCP over HTTP",
             "HTTP port (loopback only)",
             "Start the GUI",
+            "Highlight",
+            "Highlight border colour",
+            "Highlight fill colour",
+            "Highlight label text colour",
+            "Highlight label background colour",
+            "Highlight border thickness (px)",
+            "Highlight default duration (ms)",
         ],
         &[
             "Logs",

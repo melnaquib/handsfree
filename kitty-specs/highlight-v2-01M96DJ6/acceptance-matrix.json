@@ -1,0 +1,139 @@
+{
+  "mission_slug": "highlight-v2-01M96DJ6",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Verify FR-001 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "hf-config tests/settings.rs: highlight defaults, configured colours, each bad value names its setting on load, validate and save, round trip, unknown key",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:23.518823+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Verify FR-002 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "hf-brand tests: defaults are the theme orange and dark text, follow the theme file; hf-config test: unset colours equal the brand defaults",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:26.128945+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Verify FR-003 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "hf-gui settings_dialog_tests: every Highlight row is shown on the General tab; saved values reload; bad colour refused with nothing written",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:28.823406+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Verify FR-004 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "handsfree highlight_tests: check_items, to_wire, clamp_text; hf-gui overlay_tests: validate_items, clamp_text; hide clears all",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:31.465808+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Verify FR-005 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "handsfree tests/highlight_dbus.rs against a private dbus-daemon: SetStyle then Show((iiii)ss array), Hide, missing service within timeout, no gdbus runner left",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:34.097231+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Verify FR-006 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "extension.js rewritten for Show(a((iiii)ss)), SetStyle, Hide with labels; syntax-checked with node; interface types asserted equal to the client by highlight_tests; NOT run on GNOME (none here)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:36.751768+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "Verify FR-007 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "hf-gui overlay.rs and overlay_tests.rs: one hidden click-through viewport, scene bounds, label placement, state, headless draw; thread, window and tray entry NOT run on a display (none here)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:39.339951+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "Verify FR-008 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "overlay_tests: call before the tray started and after failure return the reason; highlight_tests session_support Wayland, XWayland and no display; choose_backend",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:41.986769+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-009",
+      "description": "Verify FR-009 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "highlight_tests: Overlay default duration, per-call wins, warns once per episode, try_show returns the error, detect, choose_backend",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:44.649834+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-010",
+      "description": "Verify FR-010 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/highlight_dbus.rs: hides after the duration, newer call cancels older timer, hide cancels timer, default duration through the bus",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:47.272171+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-011",
+      "description": "Verify FR-011 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "handsfree config.rs tests: highlight parses numbers, seconds, --title and --descr in any order, usage errors; main.rs run_highlight run by hand on KDE and with a dead bus address (clear error)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:49.857332+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-012",
+      "description": "Verify FR-012 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "Cargo.toml: zbus 5.19.0 and winit 0.30.13 already in Cargo.lock, no new crate; gdbus runner and GdbusHighlighter removed (grep clean)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:52.512334+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-013",
+      "description": "Verify FR-013 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "docs/tech-stack/gui.md, help/README.md, docs/adr/0008-highlight-overlay.md and ADR index updated; untested parts stated",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:55.091514+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    }
+  ],
+  "negative_invariants": []
+}

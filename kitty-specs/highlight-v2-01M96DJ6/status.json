@@ -1,0 +1,141 @@
+{
+  "event_count": 28,
+  "last_event_id": "01M96F1YN0GT73FZGG941GNJDM",
+  "materialized_at": "2026-12-06T19:59:50.944519+00:00",
+  "mission_number": "",
+  "mission_slug": "highlight-v2-01M96DJ6",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 4,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "claude",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M96F1NSA0NSBTMCX89B3M8A5",
+      "last_transition_at": "2026-12-06T19:59:41.866875+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP01 implemented",
+        "Review passed: fmt, clippy -D warnings (hf-brand, hf-config, hf-gui, handsfree) and tests clean; settings, brand defaults and dialog card each have tests. Note: tests were written together with the code, not strictly before."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/tmp/claude-1000/-mnt-data1-data1-p-handsfree-ws-handsfree/2554b879-a72f-446e-bc9a-4c35e8a4c7b5/scratchpad/hv2-clone/kitty-specs/highlight-v2-01M96DJ6/tasks/WP01-settings-and-brand/review-cycle-1.md",
+        "reference": "review-cycle://highlight-v2-01M96DJ6/WP01-settings-and-brand/review-cycle-1.md",
+        "reviewer": "claude",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 3718460,
+      "shell_pid_created_at": "1796586259.01",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done"
+      }
+    },
+    "WP02": {
+      "actor": "claude",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M96F1RPS665R5FR0P5AWHRZT",
+      "last_transition_at": "2026-12-06T19:59:44.857782+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP02 implemented",
+        "Review passed: fmt, clippy -D warnings and 44 hf-gui tests clean; 15 overlay tests cover validation, bounds, label placement, viewport, state and drawing. Not run on a display: window thread, hidden-window repaint, tray entry are untested."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/tmp/claude-1000/-mnt-data1-data1-p-handsfree-ws-handsfree/2554b879-a72f-446e-bc9a-4c35e8a4c7b5/scratchpad/hv2-clone/kitty-specs/highlight-v2-01M96DJ6/tasks/WP02-egui-overlay-in-tray/review-cycle-1.md",
+        "reference": "review-cycle://highlight-v2-01M96DJ6/WP02-egui-overlay-in-tray/review-cycle-1.md",
+        "reviewer": "claude",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 3728463,
+      "shell_pid_created_at": "1796586460.72",
+      "subtasks": {
+        "T004": "done",
+        "T005": "done",
+        "T006": "done"
+      }
+    },
+    "WP03": {
+      "actor": "claude",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M96F1VP1JT34AKEJE8P7KGFR",
+      "last_transition_at": "2026-12-06T19:59:47.905542+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP03 implemented",
+        "Review passed: fmt, clippy -D warnings (gui and no-gui), 46 lib tests, 7 real-dbus-daemon integration tests, 5 more. zbus client proven against a private daemon incl. signature, timers, missing service. Scope note: CLI (T011) pulled into WP03 because removing highlight_window broke main.rs; main.rs and config.rs edited here, WP04 keeps extension and docs. Untested: live GNOME extension, live egui window."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/tmp/claude-1000/-mnt-data1-data1-p-handsfree-ws-handsfree/2554b879-a72f-446e-bc9a-4c35e8a4c7b5/scratchpad/hv2-clone/kitty-specs/highlight-v2-01M96DJ6/tasks/WP03-handsfree-entry-point/review-cycle-1.md",
+        "reference": "review-cycle://highlight-v2-01M96DJ6/WP03-handsfree-entry-point/review-cycle-1.md",
+        "reviewer": "claude",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 3747365,
+      "shell_pid_created_at": "1796586838.97",
+      "subtasks": {
+        "T007": "done",
+        "T008": "done",
+        "T009": "done"
+      }
+    },
+    "WP04": {
+      "actor": "claude",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M96F1YN0GT73FZGG941GNJDM",
+      "last_transition_at": "2026-12-06T19:59:50.944519+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP04 implemented",
+        "Review passed: extension syntax-checked with node and its colour check exercised against the client's format; interface types in extension.js asserted equal to the client by a test; docs, help, ADR 0008 updated; fmt, clippy (both feature sets) and all tests of the four crates clean. Extension NOT run on GNOME."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/tmp/claude-1000/-mnt-data1-data1-p-handsfree-ws-handsfree/2554b879-a72f-446e-bc9a-4c35e8a4c7b5/scratchpad/hv2-clone/kitty-specs/highlight-v2-01M96DJ6/tasks/WP04-extension-cli-docs/review-cycle-1.md",
+        "reference": "review-cycle://highlight-v2-01M96DJ6/WP04-extension-cli-docs/review-cycle-1.md",
+        "reviewer": "claude",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 3751703,
+      "shell_pid_created_at": "1796586997.43",
+      "subtasks": {
+        "T010": "done",
+        "T011": "done",
+        "T012": "done"
+      }
+    }
+  }
+}
