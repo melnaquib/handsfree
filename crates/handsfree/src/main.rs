@@ -11,6 +11,7 @@ use std::time::Duration;
 fn main() -> ExitCode {
     match parse_args(std::env::args().skip(1)) {
         Ok(Command::Serve) => {}
+        Ok(Command::Doctor) => return run_doctor(),
         Ok(window) => return show_window(window),
         Err(err) => {
             eprintln!("handsfree: {err}");
@@ -69,7 +70,7 @@ fn show_window(window: Command) -> ExitCode {
             let duration = Duration::try_from_secs_f32(seconds).unwrap_or_default();
             hf_gui::highlight_window(x, y, width, height, duration)
         }
-        Command::Serve => return ExitCode::SUCCESS,
+        Command::Serve | Command::Doctor => return ExitCode::SUCCESS,
     };
     match shown {
         Ok(()) => ExitCode::SUCCESS,
@@ -84,4 +85,18 @@ fn show_window(window: Command) -> ExitCode {
 fn show_window(_: Command) -> ExitCode {
     eprintln!("handsfree: this build has no GUI");
     ExitCode::from(EXIT_USAGE)
+}
+
+/// `handsfree doctor`: install the GNOME highlight extension and print what was done.
+fn run_doctor() -> ExitCode {
+    match handsfree::doctor::run_doctor() {
+        Ok(report) => {
+            print!("{report}");
+            ExitCode::SUCCESS
+        }
+        Err(err) => {
+            eprintln!("handsfree: {err}");
+            ExitCode::from(EXIT_FAILURE)
+        }
+    }
 }

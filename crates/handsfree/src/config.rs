@@ -83,6 +83,8 @@ pub enum Command {
         /// How long it stays.
         seconds: f32,
     },
+    /// Install the GNOME highlight extension and exit (`handsfree doctor`).
+    Doctor,
 }
 
 /// How long the highlight stays when no duration is given.
@@ -106,7 +108,7 @@ fn parse_highlight<I: Iterator<Item = String>>(mut args: I) -> Result<Command, S
 }
 
 /// Parse the command line (without the program name). There are no options; the only arguments
-/// are the window names `settings` and `about`, and `highlight` with its numbers.
+/// are the window names `settings` and `about`, `doctor`, and `highlight` with its numbers.
 ///
 /// # Errors
 /// [`StartError::UnknownArgument`] naming the first argument, or [`StartError::HighlightUsage`]
@@ -125,6 +127,7 @@ where
             minimized: args.next().as_deref() == Some("minimized"),
         }),
         Some("highlight") => parse_highlight(args),
+        Some("doctor") => Ok(Command::Doctor),
         Some(arg) => Err(StartError::UnknownArgument(arg.to_string())),
     }
 }
@@ -148,6 +151,7 @@ mod tests {
             parse_args(vec!["about".into(), "minimized".into()]).unwrap(),
             Command::About { minimized: true }
         );
+        assert_eq!(parse_args(vec!["doctor".into()]).unwrap(), Command::Doctor);
     }
 
     fn highlight(args: &[&str]) -> Result<Command, StartError> {
