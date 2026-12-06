@@ -127,35 +127,18 @@ impl Run for MemoryRun {
 }
 
 /// The plans and the runs a driver knows, each in a [`WaitMap`] by id. A lookup may wait for the
-/// plan or run to be added, for at most `max_wait` (the setting `run.plan_max_time_secs`).
-#[derive(Debug)]
+/// plan or run to be added; the caller says for how long (it takes the time from the setting
+/// `run.plan_max_time_secs`).
+#[derive(Debug, Default)]
 pub struct PlanRuns {
     plans: WaitMap<String, Arc<dyn Plan>>,
     runs: WaitMap<String, Arc<dyn Run>>,
-    max_wait: Duration,
-}
-
-impl Default for PlanRuns {
-    /// Waits as long as the default setting `run.plan_max_time_secs` says.
-    fn default() -> Self {
-        Self::new(hf_config::Run::default().plan_max_time())
-    }
 }
 
 impl PlanRuns {
     #[must_use]
-    pub fn new(max_wait: Duration) -> Self {
-        Self {
-            plans: WaitMap::new(),
-            runs: WaitMap::new(),
-            max_wait,
-        }
-    }
-
-    /// The longest a `wait_*` call waits.
-    #[must_use]
-    pub fn max_wait(&self) -> Duration {
-        self.max_wait
+    pub fn new() -> Self {
+        Self::default()
     }
 
     /// Adds a plan under its own id, replacing one with that id.
@@ -184,16 +167,24 @@ impl PlanRuns {
     ///
     /// # Errors
     /// [`WaitError::Timeout`] if it was not added in time.
-    pub async fn wait_plan(&self, plan_id: &str) -> Result<Arc<dyn Plan>, WaitError> {
-        self.plans.wait(&plan_id.to_string(), self.max_wait).await
+    pub async fn wait_plan(
+        &self,
+        plan_id: &str,
+        max_wait: Duration,
+    ) -> Result<Arc<dyn Plan>, WaitError> {
+        self.plans.wait(&plan_id.to_string(), max_wait).await
     }
 
     /// The run, waiting up to `max_wait` for it to be added.
     ///
     /// # Errors
     /// [`WaitError::Timeout`] if it was not added in time.
-    pub async fn wait_run(&self, run_id: &str) -> Result<Arc<dyn Run>, WaitError> {
-        self.runs.wait(&run_id.to_string(), self.max_wait).await
+    pub async fn wait_run(
+        &self,
+        run_id: &str,
+        max_wait: Duration,
+    ) -> Result<Arc<dyn Run>, WaitError> {
+        self.runs.wait(&run_id.to_string(), max_wait).await
     }
 
     /// Forgets a finished run.

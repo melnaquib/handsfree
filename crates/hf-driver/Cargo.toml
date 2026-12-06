@@ -11,7 +11,6 @@ description = "Shared driver machinery: steps registered by name, driver_caps, r
 [dependencies]
 async-trait = { workspace = true }
 linkme = { workspace = true }
-hf-config = { path = "../hf-config" }
 hf-core = { path = "../hf-core" }
 hf-driver-macros = { path = "../hf-driver-macros" }
 pmcp = { workspace = true, features = ["macros"] }
@@ -21,6 +20,8 @@ thiserror = { workspace = true }
 tokio = { workspace = true }
 
 [dev-dependencies]
+# Settings defaults, for a test of the wait time.
+hf-config = { path = "../hf-config" }
 tokio = { workspace = true, features = ["test-util"] }
 
 [lints]

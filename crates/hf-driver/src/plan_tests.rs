@@ -54,13 +54,8 @@ fn completing_a_step_again_replaces_it() {
 }
 
 #[test]
-fn plan_runs_default_waits_for_the_default_setting() {
-    assert_eq!(PlanRuns::default().max_wait(), Duration::from_secs(15 * 60));
-}
-
-#[test]
 fn plan_runs_keeps_plans_and_runs_by_id() {
-    let pr = PlanRuns::default();
+    let pr = PlanRuns::new();
     pr.add_plan(Arc::new(SequencePlan::new("p1")));
     pr.add_run("r1", Arc::new(MemoryRun::new("p1")));
     assert_eq!(pr.get_plan("p1").unwrap().id(), "p1");
@@ -71,17 +66,25 @@ fn plan_runs_keeps_plans_and_runs_by_id() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn wait_run_times_out_after_max_wait() {
-    let pr = PlanRuns::new(Duration::from_secs(3));
-    assert!(matches!(pr.wait_run("r1").await, Err(WaitError::Timeout)));
+async fn wait_run_times_out_after_the_max_wait_it_is_given() {
+    let pr = PlanRuns::new();
+    let max = hf_config::Run::default().plan_max_time();
+    assert!(matches!(
+        pr.wait_run("r1", max).await,
+        Err(WaitError::Timeout)
+    ));
 }
 
 #[tokio::test]
 async fn wait_plan_returns_a_plan_added_later() {
-    let pr = Arc::new(PlanRuns::default());
+    let pr = Arc::new(PlanRuns::new());
     let waiter = {
         let pr = Arc::clone(&pr);
-        tokio::spawn(async move { pr.wait_plan("p1").await.map(|p| p.id().to_string()) })
+        tokio::spawn(async move {
+            pr.wait_plan("p1", Duration::from_secs(5))
+                .await
+                .map(|p| p.id().to_string())
+        })
     };
     tokio::task::yield_now().await;
     pr.add_plan(Arc::new(SequencePlan::new("p1")));
