@@ -48,10 +48,10 @@
       "criterion_id": "FR-005",
       "description": "Verify FR-005 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "hf-driver human.rs DialogFn/DialogFuture; tests/human_installed.rs and human_denied.rs; hf-driver Cargo.toml has no hf-gui or rfd",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:25.002510+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
