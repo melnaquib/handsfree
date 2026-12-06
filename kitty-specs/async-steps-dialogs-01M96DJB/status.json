@@ -58,7 +58,8 @@
       "last_transition_at": "2026-12-06T19:50:44.299071+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "all 18 steps async, hooks async, approve_plan timeout, gate green"
+        "all 18 steps async, hooks async, approve_plan timeout, gate green",
+        "Review passed: every blocking body in blocking(); no Send problems (compiles under async_trait handlers; pmcp call test); plan timeout test uses a paused clock; sync_block_on removed with no user left; gate green"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
