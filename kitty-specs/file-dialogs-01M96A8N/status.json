@@ -28,7 +28,8 @@
       "last_transition_at": "2026-12-06T18:43:50.024516+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "Implemented; fmt, clippy, tests pass"
+        "Implemented; fmt, clippy, tests pass",
+        "Review passed: FR-001..008 met in diff, no new dep or feature, fmt/clippy/tests clean, untested dialogs documented"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
