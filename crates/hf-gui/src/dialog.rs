@@ -98,7 +98,8 @@ fn file_dialog(
 }
 
 /// Let the human choose one existing file, in `start_dir` when given (unchecked; the OS falls
-/// back when it is missing). `None`: cancelled, or nobody answered within `timeout`. The dialog itself cannot be shown in a test; it is only checked on a real desktop.
+/// back when it is missing). `None`: cancelled, or nobody answered within `timeout`. The dialog
+/// itself cannot be shown in a test; it is only checked on a real desktop.
 #[must_use]
 pub fn pick_file(
     title: &str,
@@ -124,9 +125,9 @@ pub fn pick_files(
 }
 
 /// Let the human choose where to save, starting from the suggested `file_name` (ignored when
-/// empty) in `start_dir` when given. Returns only the path; the file is neither created nor written, and the dialog's own
-/// overwrite warning is the only check. `None`: cancelled, or nobody answered within `timeout`.
-/// Not shown in tests, like [`pick_file`].
+/// empty) in `start_dir` when given. Returns only the path; the file is neither created nor
+/// written, and the dialog's own overwrite warning is the only check. `None`: cancelled, or
+/// nobody answered within `timeout`. Not shown in tests, like [`pick_file`].
 #[must_use]
 pub fn save_file(
     title: &str,
