@@ -44,7 +44,7 @@ On Wayland the caller is told the feature is unsupported; nothing is drawn.
 | ID | Title | Requirement | Priority | Status |
 |----|----|----|----|----|
 | FR-001 | Viewport settings | As a maintainer, I want one pure function turning a rectangle into the eframe viewport settings (position, inner size, no decorations, transparent, always on top, mouse passthrough, no taskbar entry, not resizable, not focused), so that the settings are unit-tested without a display. | High | Open |
-| FR-002 | Show and end | As a user, I want `hf_gui::highlight_window(rect, duration)` to show the rectangle border in a transparent window and close it after the duration. | High | Open |
+| FR-002 | Show and end | As a user, I want `hf_gui::highlight_window(x, y, width, height, duration)` to show the rectangle border in a transparent window and close it after the duration. | High | Open |
 | FR-003 | Wayland unsupported | As a user, I want a Wayland session (or no display) detected from the environment, with `highlight_window` returning an error and creating no window. | High | Open |
 | FR-004 | Support query | As a caller, I want `hf_gui::highlight_supported()` to return the same verdict without opening a window. | Medium | Open |
 | FR-005 | Input validation | As a caller, I want a non-finite or non-positive size or duration refused with an error before any window exists. | High | Open |
