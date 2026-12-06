@@ -1,7 +1,7 @@
 {
-  "event_count": 8,
-  "last_event_id": "01M96E02A3ZD7EW19QCJ4AWCR9",
-  "materialized_at": "2026-12-06T19:41:20.579589+00:00",
+  "event_count": 10,
+  "last_event_id": "01M96E0A1JRBPZ0F5MA0EP325F",
+  "materialized_at": "2026-12-06T19:41:28.496321+00:00",
   "mission_number": "",
   "mission_slug": "async-steps-dialogs-01M96DJB",
   "mission_type": "software-dev",
@@ -12,9 +12,9 @@
     "claimed": 0,
     "done": 0,
     "for_review": 0,
-    "in_progress": 0,
+    "in_progress": 1,
     "in_review": 0,
-    "planned": 2
+    "planned": 1
   },
   "work_packages": {
     "WP01": {
@@ -48,11 +48,14 @@
       }
     },
     "WP02": {
-      "actor": "finalize-tasks",
+      "actor": "claude",
+      "agent": "claude",
       "force_count": 0,
-      "lane": "planned",
-      "last_event_id": "01M96DSNEREKYSD9KH1GXJY9B1",
-      "last_transition_at": "2026-12-06T19:37:50.808914+00:00"
+      "lane": "in_progress",
+      "last_event_id": "01M96E0A1JRBPZ0F5MA0EP325F",
+      "last_transition_at": "2026-12-06T19:41:28.496321+00:00",
+      "shell_pid": 3709168,
+      "shell_pid_created_at": "1796586085.12"
     },
     "WP03": {
       "actor": "finalize-tasks",
