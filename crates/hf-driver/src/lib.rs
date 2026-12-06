@@ -8,6 +8,7 @@
 
 mod coord_middleware;
 mod error;
+pub mod human;
 mod plan;
 mod registry;
 mod sequence;

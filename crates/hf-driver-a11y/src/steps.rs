@@ -2,8 +2,9 @@
 //! Their input and output structs are in `steps_read.rs` and `steps_act.rs`.
 
 use std::process::{Command, Stdio};
+use std::time::Duration;
 
-use hf_driver::{driver, Driver, StepError};
+use hf_driver::{driver, human, Driver, StepError};
 use pmcp::RequestHandlerExtra;
 use xa11y::capture::CaptureOptions;
 use xa11y::Role;
@@ -12,6 +13,9 @@ use crate::driver::A11yDriver;
 use crate::info::{NodeInfo, WindowInfo};
 use crate::steps_act::*;
 use crate::steps_read::*;
+
+/// The title of a box when the step gives none.
+const DIALOG_TITLE: &str = "handsfree";
 
 /// Tree limits when the caller gives none.
 const DEFAULT_DEPTH: usize = 8;
@@ -89,26 +93,38 @@ impl A11yDriver {
         })
     }
 
-    /// Asks the human a Yes/No question and waits.
+    /// Asks the human a Yes/No question and waits. Only a press of Yes is `confirmed`; No, a closed
+    /// box, a timeout and no dialog available are all `false`.
     #[step_act(plan(human_ix = "wait"))]
     pub fn user_confirm(
         &self,
         input: UserConfirmStepInput,
         _extra: RequestHandlerExtra,
     ) -> Result<UserConfirmStepOutput, StepError> {
-        let _ = input;
-        Err(StepError::Unsupported("user_confirm"))
+        Ok(UserConfirmStepOutput {
+            confirmed: human::confirm(
+                input.title.as_deref().unwrap_or(DIALOG_TITLE),
+                &input.message,
+                input.timeout_ms.map(Duration::from_millis),
+            ),
+        })
     }
 
-    /// Tells the human something and waits for OK.
+    /// Tells the human something and waits for OK. `acknowledged` is `false` after a timeout or
+    /// when no dialog is available.
     #[step_act(plan(human_ix = "notify"))]
     pub fn user_notify(
         &self,
         input: UserNotifyStepInput,
         _extra: RequestHandlerExtra,
     ) -> Result<UserNotifyStepOutput, StepError> {
-        let _ = input;
-        Err(StepError::Unsupported("user_notify"))
+        Ok(UserNotifyStepOutput {
+            acknowledged: human::notify(
+                input.title.as_deref().unwrap_or(DIALOG_TITLE),
+                &input.message,
+                input.timeout_ms.map(Duration::from_millis),
+            ),
+        })
     }
 
     /// Ends the run this call belongs to: the plan goes no further. `success` says whether the run

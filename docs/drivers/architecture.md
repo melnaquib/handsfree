@@ -55,7 +55,7 @@ client tools/call a11y_tree {root, depth, run_cxt?}
 - `Expr` resolution: target steps return `Unsupported`.
 - `step_turn` is empty; the `StepMeta` registry (limits, security, `human_ix` read in the middleware) does not exist.
 - Tool-name collisions across drivers on one server are not checked.
-- `call_llm`, `call_jev`, `user_confirm`, `user_notify` are `Unsupported` stubs.
+- `call_llm` and `call_jev` are `Unsupported` stubs. `user_confirm` and `user_notify` work through `hf_driver::human` (denied when the host installed no dialogs).
 - Parsing a `# Arguments` doc section into field descriptions.
 - No approval layer on act steps such as `a11y_launch_program`, `a11y_open_target`, `a11y_clipboard_copy` and `a11y_clipboard_paste` (permissions: [clipboard row](../security/permissions.md)).
 - stdio authentication (the owner's call, later).

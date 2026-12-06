@@ -22,6 +22,7 @@ gui = ["dep:hf-gui"]
 [dependencies]
 hf-config = { path = "../hf-config" }
 hf-gui = { path = "../hf-gui", optional = true }
+hf-driver = { path = "../hf-driver" }
 hf-driver-a11y = { path = "../hf-driver-a11y" }
 hf-handeye-core = { path = "../hf-handeye-core" }
 pmcp = { workspace = true }

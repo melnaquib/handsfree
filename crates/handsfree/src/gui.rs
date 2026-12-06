@@ -46,9 +46,32 @@ pub struct EguiGui;
 #[cfg(feature = "gui")]
 impl GuiLauncher for EguiGui {
     fn start(&self) -> Result<GuiOutcome, GuiError> {
+        // From here on a plan can ask the human. Without the GUI nothing is installed and every
+        // approval is denied.
+        if !hf_driver::human::install(confirm_box, notify_box) {
+            tracing::debug!("the driver dialogs were already installed");
+        }
         hf_gui::run().map_err(|e| GuiError(e.to_string()))?;
         Ok(GuiOutcome::Closed)
     }
+}
+
+/// The driver's Yes/No question as a native box. Only Yes is true.
+#[cfg(feature = "gui")]
+fn confirm_box(title: &str, message: &str, timeout: Option<std::time::Duration>) -> bool {
+    hf_gui::confirm(title, message, hf_gui::MessageLevel::Warning, timeout)
+}
+
+/// The driver's message as a native box with OK. Only OK is true.
+#[cfg(feature = "gui")]
+fn notify_box(title: &str, message: &str, timeout: Option<std::time::Duration>) -> bool {
+    hf_gui::ask(
+        title,
+        message,
+        hf_gui::MessageLevel::Info,
+        hf_gui::MessageButtons::Ok,
+        timeout,
+    ) == Some(hf_gui::MessageDialogResult::Ok)
 }
 
 #[cfg(test)]
@@ -107,5 +130,12 @@ mod tests {
         let out = String::from_utf8(buf.0.lock().unwrap().clone()).unwrap();
         assert!(out.contains("WARN"), "{out}");
         assert!(out.contains("no display"), "{out}");
+    }
+
+    /// The two boxes fit the driver's hook. They are never called here: that would open a box.
+    #[cfg(feature = "gui")]
+    #[test]
+    fn the_boxes_are_driver_dialogs() {
+        let _: [hf_driver::human::DialogFn; 2] = [super::confirm_box, super::notify_box];
     }
 }
