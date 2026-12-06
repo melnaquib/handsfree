@@ -19,7 +19,7 @@ async fn a_sequence_plan_does_not_evaluate_exprs_yet() {
         body: "1".into(),
     };
     assert!(matches!(
-        plan.eval_expr(&expr, &Run::new("p1")).await,
+        plan.eval_expr(&expr, &Run::new("p1", 1)).await,
         Err(StepError::Unsupported(_))
     ));
 }
@@ -31,7 +31,7 @@ async fn a_sequence_plans_step_turn_returns_at_once() {
 
 #[test]
 fn a_run_remembers_what_was_completed() {
-    let run = Run::new("p1");
+    let run = Run::new("p1", 1);
     assert_eq!(run.plan_id(), "p1");
     assert!(run.completed().is_empty());
     let start = SystemTime::UNIX_EPOCH;
@@ -46,7 +46,7 @@ fn a_run_remembers_what_was_completed() {
 
 #[test]
 fn completing_a_step_again_replaces_it() {
-    let run = Run::new("p1");
+    let run = Run::new("p1", 1);
     let t = SystemTime::UNIX_EPOCH;
     run.complete("s1", t, t, json!(1));
     run.complete("s1", t, t, json!(2));
@@ -57,7 +57,7 @@ fn completing_a_step_again_replaces_it() {
 fn plan_runs_keeps_plans_and_runs_by_id() {
     let pr = PlanRuns::new();
     pr.add_plan(Arc::new(SequencePlan::new("p1")));
-    pr.add_run("r1", Arc::new(Run::new("p1")));
+    pr.add_run("r1", Arc::new(Run::new("p1", 1)));
     assert_eq!(pr.get_plan("p1").unwrap().id(), "p1");
     assert_eq!(pr.get_run("r1").unwrap().plan_id(), "p1");
     assert!(pr.get_plan("nope").is_none());
@@ -102,7 +102,7 @@ fn a_plan_has_id_name_and_descr() {
 #[test]
 fn a_sequence_gives_the_first_step_not_yet_completed() {
     let p = SequencePlan::new("p1").with_steps(["a", "b", "c"]);
-    let run = Run::new("p1");
+    let run = Run::new("p1", 1);
     assert_eq!(p.next_steps(&run), ["a"]);
     let t = SystemTime::UNIX_EPOCH;
     run.complete("a", t, t, json!(null));
@@ -115,7 +115,7 @@ fn a_sequence_gives_the_first_step_not_yet_completed() {
 #[test]
 fn no_steps_go_once_the_run_has_ended() {
     let p = SequencePlan::new("p1").with_steps(["a", "b"]);
-    let run = Run::new("p1");
+    let run = Run::new("p1", 1);
     run.end("s9", Some(true));
     assert!(p.next_steps(&run).is_empty());
 }
@@ -134,7 +134,7 @@ fn a_failure_stops_the_run_unless_the_plan_says_warn() {
     assert!(!p.warn_on_fail("a"));
     assert!(p.warn_on_fail("b"));
 
-    let run = Run::new("p1");
+    let run = Run::new("p1", 1);
     run.warn("b", "slow");
     assert_eq!(run.ended(), None);
     assert_eq!(run.warnings().len(), 1);
@@ -152,11 +152,11 @@ fn run_end_maps_its_success_flag_and_the_first_end_stays() {
         (Some(false), RunEnd::Failure),
         (None, RunEnd::Unspecified),
     ] {
-        let run = Run::new("p1");
+        let run = Run::new("p1", 1);
         run.end("s9", flag);
         assert_eq!(run.ended(), Some(end));
     }
-    let run = Run::new("p1");
+    let run = Run::new("p1", 1);
     assert!(run.end("s1", Some(true)));
     assert!(!run.end("s2", Some(false)));
     assert_eq!(run.ended(), Some(RunEnd::Success));
@@ -166,7 +166,7 @@ fn run_end_maps_its_success_flag_and_the_first_end_stays() {
 #[test]
 fn a_skipped_step_is_passed_over_and_the_run_goes_on() {
     let p = SequencePlan::new("p1").with_steps(["a", "b"]);
-    let run = Run::new("p1");
+    let run = Run::new("p1", 1);
     run.skip("a", "pre-condition false");
     assert_eq!(p.next_steps(&run), ["b"]);
     assert_eq!(run.skipped()["a"], "pre-condition false");
@@ -175,11 +175,22 @@ fn a_skipped_step_is_passed_over_and_the_run_goes_on() {
 
 #[test]
 fn a_run_may_name_a_prerun_and_carry_a_waiton_mark() {
-    let run = Run::new("p1");
+    let run = Run::new("p1", 1);
     assert_eq!((run.prerun(), run.waiton()), (None, None));
-    let run = Run::new("p1").with_prerun("r0").with_waiton("camera-ready");
+    let run = Run::new("p1", 1)
+        .with_prerun("r0")
+        .with_waiton("camera-ready");
     assert_eq!(
         (run.prerun(), run.waiton()),
         (Some("r0"), Some("camera-ready"))
     );
+}
+
+#[test]
+fn a_plan_has_a_revision_and_a_run_names_it() {
+    assert_eq!(SequencePlan::new("p1").rev(), 1);
+    let p = SequencePlan::new("p1").with_rev(4);
+    assert_eq!(p.rev(), 4);
+    let run = Run::new(p.id(), p.rev());
+    assert_eq!((run.plan_id(), run.plan_rev()), ("p1", 4));
 }

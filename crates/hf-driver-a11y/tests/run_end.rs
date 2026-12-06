@@ -20,7 +20,7 @@ fn cxt(run_id: &str, step_id: &str) -> Option<RunContext> {
 #[test]
 fn run_end_sets_the_end_step_and_the_outcome() {
     let d = A11yDriver::default();
-    let run = Arc::new(Run::new("p1"));
+    let run = Arc::new(Run::new("p1", 1));
     d.plan_runs().add_run("r1", Arc::clone(&run));
     let out = d
         .run_end(

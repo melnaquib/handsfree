@@ -34,6 +34,10 @@ pub trait Plan: Send + Sync {
     /// The plan's id: what a `run_cxt` names.
     fn id(&self) -> &str;
 
+    /// The plan's revision, a number that grows each time its definition changes. A [`Run`] names
+    /// the plan id and this revision, so a run always knows which definition it followed.
+    fn rev(&self) -> u64;
+
     /// A short human label.
     fn name(&self) -> &str;
 
@@ -81,6 +85,7 @@ pub trait Plan: Send + Sync {
 #[derive(Debug, Clone)]
 pub struct SequencePlan {
     id: String,
+    rev: u64,
     name: String,
     descr: String,
     steps: Vec<String>,
@@ -94,10 +99,18 @@ impl SequencePlan {
         Self {
             name: id.clone(),
             id,
+            rev: 1,
             descr: String::new(),
             steps: Vec::new(),
             warn_on_fail: BTreeSet::new(),
         }
+    }
+
+    /// Sets the revision (the default is 1).
+    #[must_use]
+    pub fn with_rev(mut self, rev: u64) -> Self {
+        self.rev = rev;
+        self
     }
 
     #[must_use]
@@ -135,6 +148,10 @@ impl SequencePlan {
 impl Plan for SequencePlan {
     fn id(&self) -> &str {
         &self.id
+    }
+
+    fn rev(&self) -> u64 {
+        self.rev
     }
 
     fn name(&self) -> &str {
@@ -227,6 +244,7 @@ struct RunState {
 #[derive(Debug)]
 pub struct Run {
     plan_id: String,
+    plan_rev: u64,
     /// A run that has to be over before this one starts, if any.
     prerun: Option<String>,
     /// An arbitrary string that marks readiness for this specific run; none if the run has no such
@@ -236,9 +254,11 @@ pub struct Run {
 }
 
 impl Run {
-    pub fn new(plan_id: impl Into<String>) -> Self {
+    /// A run of revision `plan_rev` of the plan `plan_id`.
+    pub fn new(plan_id: impl Into<String>, plan_rev: u64) -> Self {
         Self {
             plan_id: plan_id.into(),
+            plan_rev,
             prerun: None,
             waiton: None,
             state: Mutex::default(),
@@ -294,6 +314,12 @@ impl Run {
     #[must_use]
     pub fn plan_id(&self) -> &str {
         &self.plan_id
+    }
+
+    /// The revision of the plan this run follows.
+    #[must_use]
+    pub fn plan_rev(&self) -> u64 {
+        self.plan_rev
     }
 
     /// Records that a step finished: when it started, when it ended and what it returned.
