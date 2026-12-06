@@ -79,6 +79,12 @@ arboard = { version = "3", default-features = false, features = ["wayland-data-c
 confy = "2"
 directories = "6"
 
+# D-Bus client of the GNOME highlight extension (same features as already built for atspi and egui)
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+
+# Run the highlight overlay's event loop off the main thread (already in Cargo.lock via eframe)
+winit = { version = "0.30", default-features = false, features = ["x11"] }
+
 # Validation
 validator = { version = "0.21", features = ["derive"] }
 
