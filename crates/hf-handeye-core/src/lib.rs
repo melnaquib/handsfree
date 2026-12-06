@@ -2,6 +2,7 @@
 //!
 //! This crate contains the business logic for the handeye server.
 
+mod plan_tools;
 mod types;
 
 use hf_driver_a11y as _;
@@ -41,6 +42,7 @@ pub fn build_handeye_server() -> pmcp::Result<Server> {
             })
             .with_description("Add two numbers together with range validation"),
         );
+    builder = plan_tools::add_plan_tools(builder);
     let mut hooks = Vec::new();
     for entry in hf_driver::drivers() {
         let driver = (entry.make)();
@@ -62,6 +64,14 @@ mod tests {
     async fn test_server_builds() {
         let server = build_handeye_server();
         assert!(server.is_ok());
+    }
+
+    #[tokio::test]
+    async fn the_plan_tools_are_registered() {
+        let server = build_handeye_server().unwrap();
+        for name in ["plan", "run", "plan_and_run"] {
+            assert!(server.get_tool(name).is_some(), "{name}");
+        }
     }
 
     #[tokio::test]

@@ -90,6 +90,24 @@ pub trait Driver {
         None
     }
 
+    /// Ends the run `run_cxt` names, with `end_step_id` the call's step (the logic of the common
+    /// step `run_end`). True if this call ended it, false if it was already over. The driver is for
+    /// all plans, so this is here and a driver's `run_end` step only calls it.
+    ///
+    /// # Errors
+    /// `NoContext` without a run context, `BadArgs` if the driver has no such run.
+    fn end_run(
+        &self,
+        run_cxt: Option<hf_core::RunContext>,
+        success: Option<bool>,
+    ) -> Result<bool, StepError> {
+        let cxt = run_cxt.ok_or(StepError::NoContext)?;
+        let run = self
+            .get_run(&cxt.run_id)
+            .ok_or_else(|| StepError::BadArgs(format!("unknown run: {}", cxt.run_id)))?;
+        Ok(run.end(&cxt.step_id, success))
+    }
+
     /// The driver's id, `"xa11y"` for the accessibility driver. A request names it in
     /// `run_cxt.driver_id`. Empty for now.
     fn id(&self) -> &str {

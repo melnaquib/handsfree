@@ -3,7 +3,7 @@
 
 use std::process::{Command, Stdio};
 
-use hf_driver::{driver, StepError};
+use hf_driver::{driver, Driver, StepError};
 use xa11y::capture::CaptureOptions;
 use xa11y::Role;
 
@@ -98,14 +98,8 @@ impl A11yDriver {
         plan(changes_ui = false)
     )]
     pub fn run_end(&self, input: RunEndStepInput) -> Result<RunEndStepOutput, StepError> {
-        let cxt = input.run_cxt.ok_or(StepError::NoContext)?;
-        let run = self
-            .plan_runs()
-            .get_run(&cxt.run_id)
-            .ok_or_else(|| StepError::BadArgs(format!("unknown run: {}", cxt.run_id)))?;
-        Ok(RunEndStepOutput {
-            ended: run.end(&cxt.step_id, input.success),
-        })
+        let ended = Driver::end_run(self, input.run_cxt, input.success)?;
+        Ok(RunEndStepOutput { ended })
     }
 
     /// Brings a window to the front, or focuses a node.

@@ -45,13 +45,14 @@ pub trait Plan: Send + Sync {
     fn next_steps(&self, run: &Run) -> Vec<String>;
 
     /// Conditions that must hold before the step goes: `Expr`s of kind `bool`, scheme `cel`.
-    /// None by default.
+    /// If one fails the step is skipped ([`Run::skip`]) and the run goes on. None by default.
     fn pre_conds(&self, step_id: &str) -> Vec<Expr> {
         let _ = step_id;
         Vec::new()
     }
 
     /// Conditions that must hold on what the step gave back: `Expr`s of kind `bool`, scheme `cel`.
+    /// If one fails the run ends ([`Run::fail`]), unless [`Plan::warn_on_fail`] ([`Run::warn`]).
     /// None by default.
     fn post_conds(&self, step_id: &str) -> Vec<Expr> {
         let _ = step_id;
@@ -150,9 +151,10 @@ impl Plan for SequencePlan {
             return Vec::new();
         }
         let done = run.completed();
+        let skipped = run.skipped();
         self.steps
             .iter()
-            .find(|s| !done.contains_key(s.as_str()))
+            .find(|s| !done.contains_key(s.as_str()) && !skipped.contains_key(s.as_str()))
             .cloned()
             .into_iter()
             .collect()
@@ -214,6 +216,8 @@ struct RunState {
     /// The step that ended the run: `run_end`, or the step whose failure stopped it.
     end_step_id: Option<String>,
     failure: Option<StepFailure>,
+    /// Steps skipped because a pre-condition failed, with the condition's message.
+    skipped: BTreeMap<String, String>,
     warnings: Vec<StepFailure>,
 }
 
@@ -223,6 +227,10 @@ struct RunState {
 #[derive(Debug)]
 pub struct Run {
     plan_id: String,
+    /// A run that has to be over before this one starts, if any.
+    prerun: Option<String>,
+    /// Whether this run waits for `prerun` to be over (false: it only names it).
+    waiton: bool,
     state: Mutex<RunState>,
 }
 
@@ -230,8 +238,43 @@ impl Run {
     pub fn new(plan_id: impl Into<String>) -> Self {
         Self {
             plan_id: plan_id.into(),
+            prerun: None,
+            waiton: false,
             state: Mutex::default(),
         }
+    }
+
+    /// Names a run that comes before this one; `waiton` says whether this one waits for it.
+    #[must_use]
+    pub fn with_prerun(mut self, prerun: impl Into<String>, waiton: bool) -> Self {
+        self.prerun = Some(prerun.into());
+        self.waiton = waiton;
+        self
+    }
+
+    /// The id of the run that comes before this one.
+    #[must_use]
+    pub fn prerun(&self) -> Option<&str> {
+        self.prerun.as_deref()
+    }
+
+    /// Whether this run waits for its `prerun` to be over.
+    #[must_use]
+    pub fn waiton(&self) -> bool {
+        self.waiton
+    }
+
+    /// A pre-condition of the step failed: the step is skipped and the run goes on.
+    pub fn skip(&self, step_id: &str, message: impl Into<String>) {
+        self.state()
+            .skipped
+            .insert(step_id.to_string(), message.into());
+    }
+
+    /// The skipped steps, by step id, with why.
+    #[must_use]
+    pub fn skipped(&self) -> BTreeMap<String, String> {
+        self.state().skipped.clone()
     }
 
     fn state(&self) -> std::sync::MutexGuard<'_, RunState> {

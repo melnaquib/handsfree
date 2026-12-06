@@ -162,3 +162,21 @@ fn run_end_maps_its_success_flag_and_the_first_end_stays() {
     assert_eq!(run.ended(), Some(RunEnd::Success));
     assert_eq!(run.end_step_id().as_deref(), Some("s1"));
 }
+
+#[test]
+fn a_skipped_step_is_passed_over_and_the_run_goes_on() {
+    let p = SequencePlan::new("p1").with_steps(["a", "b"]);
+    let run = Run::new("p1");
+    run.skip("a", "pre-condition false");
+    assert_eq!(p.next_steps(&run), ["b"]);
+    assert_eq!(run.skipped()["a"], "pre-condition false");
+    assert_eq!(run.ended(), None);
+}
+
+#[test]
+fn a_run_may_name_a_prerun_and_whether_to_wait_on_it() {
+    let run = Run::new("p1");
+    assert_eq!((run.prerun(), run.waiton()), (None, false));
+    let run = Run::new("p1").with_prerun("r0", true);
+    assert_eq!((run.prerun(), run.waiton()), (Some("r0"), true));
+}
