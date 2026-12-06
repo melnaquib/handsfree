@@ -4,6 +4,7 @@
 use std::process::{Command, Stdio};
 
 use hf_driver::{driver, Driver, StepError};
+use pmcp::RequestHandlerExtra;
 use xa11y::capture::CaptureOptions;
 use xa11y::Role;
 
@@ -23,14 +24,22 @@ const CLICK_ACTIONS: [&str; 4] = ["press", "click", "toggle", "activate"];
 impl A11yDriver {
     /// Asks the configured `llm` endpoint (see the `llm` settings).
     #[step_read]
-    pub fn call_llm(&self, input: CallLlmStepInput) -> Result<CallLlmStepOutput, StepError> {
+    pub fn call_llm(
+        &self,
+        input: CallLlmStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<CallLlmStepOutput, StepError> {
         let _ = input;
         Err(StepError::Unsupported("call_llm"))
     }
 
     /// Asks the configured `jev` endpoint (see the `jev` settings).
     #[step_read]
-    pub fn call_jev(&self, input: CallJevStepInput) -> Result<CallJevStepOutput, StepError> {
+    pub fn call_jev(
+        &self,
+        input: CallJevStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<CallJevStepOutput, StepError> {
         let _ = input;
         Err(StepError::Unsupported("call_jev"))
     }
@@ -40,6 +49,7 @@ impl A11yDriver {
     pub fn window_info(
         &self,
         input: WindowInfoStepInput,
+        _extra: RequestHandlerExtra,
     ) -> Result<WindowInfoStepOutput, StepError> {
         let el = input.window.resolve(&self.provider()?)?;
         Ok(WindowInfoStepOutput {
@@ -49,7 +59,11 @@ impl A11yDriver {
 
     /// Info about a node.
     #[step_read]
-    pub fn node_info(&self, input: NodeInfoStepInput) -> Result<NodeInfoStepOutput, StepError> {
+    pub fn node_info(
+        &self,
+        input: NodeInfoStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<NodeInfoStepOutput, StepError> {
         Ok(NodeInfoStepOutput {
             node: NodeInfo::of(input.node.resolve(&self.provider()?)?.data()),
         })
@@ -57,7 +71,11 @@ impl A11yDriver {
 
     /// The tree of a window or node.
     #[step_read]
-    pub fn tree(&self, input: TreeStepInput) -> Result<TreeStepOutput, StepError> {
+    pub fn tree(
+        &self,
+        input: TreeStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<TreeStepOutput, StepError> {
         let options = CaptureOptions::new()
             .max_depth(input.depth.unwrap_or(DEFAULT_DEPTH))
             .max_nodes(input.nodes.unwrap_or(DEFAULT_NODES));
@@ -76,6 +94,7 @@ impl A11yDriver {
     pub fn user_confirm(
         &self,
         input: UserConfirmStepInput,
+        _extra: RequestHandlerExtra,
     ) -> Result<UserConfirmStepOutput, StepError> {
         let _ = input;
         Err(StepError::Unsupported("user_confirm"))
@@ -86,6 +105,7 @@ impl A11yDriver {
     pub fn user_notify(
         &self,
         input: UserNotifyStepInput,
+        _extra: RequestHandlerExtra,
     ) -> Result<UserNotifyStepOutput, StepError> {
         let _ = input;
         Err(StepError::Unsupported("user_notify"))
@@ -97,14 +117,22 @@ impl A11yDriver {
         safety(destructive = false, idempotent = true),
         plan(changes_ui = false)
     )]
-    pub fn run_end(&self, input: RunEndStepInput) -> Result<RunEndStepOutput, StepError> {
+    pub fn run_end(
+        &self,
+        input: RunEndStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<RunEndStepOutput, StepError> {
         let ended = Driver::end_run(self, input.run_cxt, input.success)?;
         Ok(RunEndStepOutput { ended })
     }
 
     /// Brings a window to the front, or focuses a node.
     #[step_act]
-    pub fn focus(&self, input: FocusStepInput) -> Result<FocusStepOutput, StepError> {
+    pub fn focus(
+        &self,
+        input: FocusStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<FocusStepOutput, StepError> {
         let el = input.target.resolve(&self.provider()?)?;
         if el.data().role == Role::Window {
             el.activate()
@@ -120,6 +148,7 @@ impl A11yDriver {
     pub fn close_window(
         &self,
         input: CloseWindowStepInput,
+        _extra: RequestHandlerExtra,
     ) -> Result<CloseWindowStepOutput, StepError> {
         input
             .window
@@ -131,7 +160,11 @@ impl A11yDriver {
 
     /// Performs an accessibility action on a node.
     #[step_act]
-    pub fn invoke(&self, input: InvokeStepInput) -> Result<InvokeStepOutput, StepError> {
+    pub fn invoke(
+        &self,
+        input: InvokeStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<InvokeStepOutput, StepError> {
         input
             .node
             .resolve(&self.provider()?)?
@@ -142,7 +175,11 @@ impl A11yDriver {
 
     /// Tries the accessibility actions that mean "click".
     #[step_act]
-    pub fn click(&self, input: ClickStepInput) -> Result<ClickStepOutput, StepError> {
+    pub fn click(
+        &self,
+        input: ClickStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<ClickStepOutput, StepError> {
         let el = input.node.resolve(&self.provider()?)?;
         let name = CLICK_ACTIONS
             .iter()
@@ -154,7 +191,11 @@ impl A11yDriver {
 
     /// Sets the value of a node.
     #[step_act]
-    pub fn set_value(&self, input: SetValueStepInput) -> Result<SetValueStepOutput, StepError> {
+    pub fn set_value(
+        &self,
+        input: SetValueStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<SetValueStepOutput, StepError> {
         input
             .node
             .resolve(&self.provider()?)?
@@ -165,7 +206,11 @@ impl A11yDriver {
 
     /// Types text into a node.
     #[step_act]
-    pub fn type_text(&self, input: TypeTextStepInput) -> Result<TypeTextStepOutput, StepError> {
+    pub fn type_text(
+        &self,
+        input: TypeTextStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<TypeTextStepOutput, StepError> {
         input
             .node
             .resolve(&self.provider()?)?
@@ -179,6 +224,7 @@ impl A11yDriver {
     pub fn launch_program(
         &self,
         input: LaunchProgramStepInput,
+        _extra: RequestHandlerExtra,
     ) -> Result<LaunchProgramStepOutput, StepError> {
         let mut child = Command::new(input.program)
             .args(input.args.unwrap_or_default())
@@ -202,6 +248,7 @@ impl A11yDriver {
     pub fn open_target(
         &self,
         input: OpenTargetStepInput,
+        _extra: RequestHandlerExtra,
     ) -> Result<OpenTargetStepOutput, StepError> {
         opener::open(&input.target).map_err(StepError::failed)?;
         Ok(OpenTargetStepOutput { dispatched: true })

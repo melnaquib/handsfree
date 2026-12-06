@@ -1,5 +1,6 @@
 //! A `Target` is an xa11y selector string, resolved over xa11y's in-memory mock tree.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
+use pmcp::RequestHandlerExtra;
 use std::sync::Arc;
 
 use hf_driver::{parse_args, StepError};
@@ -82,17 +83,23 @@ fn an_expr_object_is_an_invalid_argument() {
 fn a_step_resolves_its_target_through_the_drivers_provider() {
     let d = A11yDriver::with_provider(provider());
     let out = d
-        .node_info(NodeInfoStepInput {
-            run_cxt: None,
-            node: target(r#"[stable_id="btn-back"]"#),
-        })
+        .node_info(
+            NodeInfoStepInput {
+                run_cxt: None,
+                node: target(r#"[stable_id="btn-back"]"#),
+            },
+            RequestHandlerExtra::default(),
+        )
         .unwrap();
     assert_eq!(out.node.role, "button");
     let e = d
-        .node_info(NodeInfoStepInput {
-            run_cxt: None,
-            node: target("button"),
-        })
+        .node_info(
+            NodeInfoStepInput {
+                run_cxt: None,
+                node: target("button"),
+            },
+            RequestHandlerExtra::default(),
+        )
         .unwrap_err();
     assert!(matches!(e, StepError::BadTarget(_)), "{e}");
 }

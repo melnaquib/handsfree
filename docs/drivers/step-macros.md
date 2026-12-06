@@ -24,9 +24,15 @@ pub struct ClickStepOutput {
 impl A11yDriver {
     /// Presses a button.
     #[step_act]
-    pub fn click(&self, input: ClickStepInput) -> Result<ClickStepOutput, StepError> { … }
+    pub fn click(
+        &self,
+        input: ClickStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<ClickStepOutput, StepError> { … }
 }
 ```
+
+Every step also takes `_extra: pmcp::RequestHandlerExtra` as its last parameter (cancellation, progress and auth context from the server; pmcp's `#[mcp_tool]` recognises it by its type and a direct call passes `RequestHandlerExtra::default()`).
 
 One input struct and one output struct per step, because pmcp's `#[mcp_tool]` takes at most one argument parameter. The four tags `step_read_input`, `step_read_output`, `step_act_input` and `step_act_output` mark those structs. `step_read_input` and `step_act_input` call `step_input`, which appends `run_cxt: Option<::hf_core::RunContext>` as the last field (a compile error if the struct already has one, or is not a struct with named fields), so the author does not write it. The two output tags add nothing. Contract: `kitty-specs/step-args-or-expr-01M91XBS/contracts/step-input-macro.md`.
 

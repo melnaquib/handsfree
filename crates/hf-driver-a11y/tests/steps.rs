@@ -1,5 +1,6 @@
 //! The steps against xa11y's in-memory mock provider: no display needed.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
+use pmcp::RequestHandlerExtra;
 use std::sync::Arc;
 
 use hf_driver_a11y::{
@@ -25,17 +26,23 @@ fn a_window_and_a_node_are_described() {
     let p = provider();
     let d = A11yDriver::with_provider(Arc::clone(&p));
     let window = d
-        .window_info(WindowInfoStepInput {
-            run_cxt: None,
-            window: sel(WINDOW),
-        })
+        .window_info(
+            WindowInfoStepInput {
+                run_cxt: None,
+                window: sel(WINDOW),
+            },
+            RequestHandlerExtra::default(),
+        )
         .unwrap();
     assert!(!window.window.title.is_empty(), "{window:?}");
     let button = d
-        .node_info(NodeInfoStepInput {
-            run_cxt: None,
-            node: sel(BUTTON),
-        })
+        .node_info(
+            NodeInfoStepInput {
+                run_cxt: None,
+                node: sel(BUTTON),
+            },
+            RequestHandlerExtra::default(),
+        )
         .unwrap();
     assert_eq!(button.node.role, "button");
 }
@@ -45,12 +52,15 @@ fn the_tree_is_nested_and_bounded() {
     let p = provider();
     let d = A11yDriver::with_provider(Arc::clone(&p));
     let tree = |depth| {
-        d.tree(TreeStepInput {
-            run_cxt: None,
-            root: sel(WINDOW),
-            depth,
-            nodes: None,
-        })
+        d.tree(
+            TreeStepInput {
+                run_cxt: None,
+                root: sel(WINDOW),
+                depth,
+                nodes: None,
+            },
+            RequestHandlerExtra::default(),
+        )
         .unwrap()
         .tree
         .unwrap()
@@ -78,22 +88,31 @@ fn acts_reach_the_element() {
     let p = provider();
     let d = A11yDriver::with_provider(Arc::clone(&p));
     let focus = d
-        .focus(FocusStepInput {
-            run_cxt: None,
-            target: sel(WINDOW),
-        })
+        .focus(
+            FocusStepInput {
+                run_cxt: None,
+                target: sel(WINDOW),
+            },
+            RequestHandlerExtra::default(),
+        )
         .unwrap();
     assert!(focus.dispatched);
     let click = d
-        .click(ClickStepInput {
-            run_cxt: None,
-            node: sel(BUTTON),
-        })
+        .click(
+            ClickStepInput {
+                run_cxt: None,
+                node: sel(BUTTON),
+            },
+            RequestHandlerExtra::default(),
+        )
         .unwrap();
     assert!(click.dispatched);
     // Closing is the platform's to decide; the call itself is delivered or fails honestly.
-    let _ = d.close_window(CloseWindowStepInput {
-        run_cxt: None,
-        window: sel(WINDOW),
-    });
+    let _ = d.close_window(
+        CloseWindowStepInput {
+            run_cxt: None,
+            window: sel(WINDOW),
+        },
+        RequestHandlerExtra::default(),
+    );
 }

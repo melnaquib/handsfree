@@ -1,5 +1,6 @@
 //! The `run_end` step: it ends the run its `run_cxt` names.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
+use pmcp::RequestHandlerExtra;
 use std::sync::Arc;
 
 use hf_core::RunContext;
@@ -22,19 +23,25 @@ fn run_end_sets_the_end_step_and_the_outcome() {
     let run = Arc::new(Run::new("p1"));
     d.plan_runs().add_run("r1", Arc::clone(&run));
     let out = d
-        .run_end(RunEndStepInput {
-            success: Some(true),
-            run_cxt: cxt("r1", "s7"),
-        })
+        .run_end(
+            RunEndStepInput {
+                success: Some(true),
+                run_cxt: cxt("r1", "s7"),
+            },
+            RequestHandlerExtra::default(),
+        )
         .unwrap();
     assert!(out.ended);
     assert_eq!(run.end_step_id().as_deref(), Some("s7"));
     assert_eq!(run.ended(), Some(RunEnd::Success));
     let again = d
-        .run_end(RunEndStepInput {
-            success: Some(false),
-            run_cxt: cxt("r1", "s8"),
-        })
+        .run_end(
+            RunEndStepInput {
+                success: Some(false),
+                run_cxt: cxt("r1", "s8"),
+            },
+            RequestHandlerExtra::default(),
+        )
         .unwrap();
     assert!(!again.ended);
     assert_eq!(run.end_step_id().as_deref(), Some("s7"));
@@ -43,14 +50,20 @@ fn run_end_sets_the_end_step_and_the_outcome() {
 #[test]
 fn run_end_needs_a_run_context_and_a_known_run() {
     let d = A11yDriver::default();
-    let no_cxt = d.run_end(RunEndStepInput {
-        success: None,
-        run_cxt: None,
-    });
+    let no_cxt = d.run_end(
+        RunEndStepInput {
+            success: None,
+            run_cxt: None,
+        },
+        RequestHandlerExtra::default(),
+    );
     assert!(matches!(no_cxt, Err(StepError::NoContext)));
-    let unknown = d.run_end(RunEndStepInput {
-        success: None,
-        run_cxt: cxt("nope", "s1"),
-    });
+    let unknown = d.run_end(
+        RunEndStepInput {
+            success: None,
+            run_cxt: cxt("nope", "s1"),
+        },
+        RequestHandlerExtra::default(),
+    );
     assert!(matches!(unknown, Err(StepError::BadArgs(_))));
 }
