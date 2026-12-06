@@ -253,4 +253,36 @@ impl A11yDriver {
         opener::open(&input.target).map_err(StepError::failed)?;
         Ok(OpenTargetStepOutput { dispatched: true })
     }
+
+    /// Puts text on the clipboard. The text is kept until something else is copied.
+    #[step_act(
+        safety(idempotent = true),
+        plan(changes_ui = false, uses_input = false, needs_focus = false)
+    )]
+    pub fn clipboard_copy(
+        &self,
+        input: ClipboardCopyStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<ClipboardCopyStepOutput, StepError> {
+        self.clipboard().copy(&input.text)?;
+        Ok(ClipboardCopyStepOutput { dispatched: true })
+    }
+
+    /// Puts text on the clipboard, sends the paste chord to the focused element, and puts the
+    /// previous clipboard text back. Only text is restored. Fails when the session has no usable
+    /// clipboard (GNOME on Wayland has no data-control protocol).
+    #[step_act]
+    pub fn clipboard_paste(
+        &self,
+        input: ClipboardPasteStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<ClipboardPasteStepOutput, StepError> {
+        let out = self
+            .clipboard()
+            .paste(&input.text, input.chord.as_deref())?;
+        Ok(ClipboardPasteStepOutput {
+            dispatched: out.dispatched,
+            restored: out.restored,
+        })
+    }
 }

@@ -4,6 +4,7 @@ use std::fmt;
 use std::sync::{Arc, OnceLock, Weak};
 use std::time::Duration;
 
+use crate::clipboard::ClipboardPort;
 use hf_driver::{
     Driver, DriverHooks, DriverRunContext, Plan, PlanRuns, ReportProgress, Run, StepError, StepSet,
     StepTurn,
@@ -28,6 +29,23 @@ struct Inner {
     plan_runs: PlanRuns,
     /// The accessibility provider; none means the platform's own, found on first use.
     provider: Option<Arc<dyn Provider>>,
+    clipboard: ClipboardPort,
+}
+
+impl A11yDriver {
+    /// A driver whose clipboard steps use `clipboard` (tests give one with fakes).
+    pub fn with_clipboard(clipboard: ClipboardPort) -> Self {
+        A11yDriver {
+            inner: Arc::new(Inner {
+                clipboard,
+                ..Inner::default()
+            }),
+        }
+    }
+
+    pub(crate) fn clipboard(&self) -> &ClipboardPort {
+        &self.inner.clipboard
+    }
 }
 
 impl fmt::Debug for Inner {

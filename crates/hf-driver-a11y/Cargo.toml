@@ -11,6 +11,7 @@ description = "Accessibility driver: plain steps over xa11y (read a window or no
 [dependencies]
 hf-core = { path = "../hf-core" }
 hf-driver = { path = "../hf-driver" }
+arboard = { workspace = true }
 opener = { workspace = true }
 pmcp = { workspace = true, features = ["macros"] }
 schemars = { workspace = true }

@@ -49,6 +49,7 @@ Library first: a row's example link is where the code starts and whose shape it 
 | Screen capture | gstreamer-rs, plugins added as needed      | video, KVM capture                     |
 | Linux a11y     | xa11y (exact pin)                          | other a11y crates only if needed       |
 | Input          | [enigo](https://crates.io/crates/enigo) (keyboard, mouse; Linux, Mac, Windows) | input injection |
+| Clipboard      | [arboard](https://crates.io/crates/arboard) 3 (text, `wayland-data-control`) | clipboard steps in the a11y driver; GNOME on Wayland has no data-control |
 | Open files/URLs | [opener](https://crates.io/crates/opener) (system default program) | launch via desktop services |
 | Standard dirs  | [directories](https://crates.io/crates/directories) (config, cache, data paths) | per-platform locations |
 | Config         | [confy](https://crates.io/crates/confy) only (figment parked) |        |
