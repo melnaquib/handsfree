@@ -10,5 +10,7 @@
   "purpose_tldr": "A click-through, always-on-top rectangle drawn at screen coordinates by an egui viewport, on X11, Windows and macOS; unsupported on Wayland.",
   "slug": "highlight-overlay-01M96A92",
   "target_branch": "feat/highlight-overlay",
-  "topology": "single_branch"
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-06T18:39:30.851881+00:00"
 }
