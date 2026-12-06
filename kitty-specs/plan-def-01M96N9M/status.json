@@ -1,0 +1,79 @@
+{
+  "event_count": 14,
+  "last_event_id": "01M96NVRTZCFYDHE23EXNRG818",
+  "materialized_at": "2026-12-06T21:58:48.416041+00:00",
+  "mission_number": "",
+  "mission_slug": "plan-def-01M96N9M",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 2,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "claude",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M96NSVERCQPKKSKSM0NZTTFJ",
+      "last_transition_at": "2026-12-06T21:57:45.560581+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Review passed: FR-001..FR-008 covered by 10 tests; fmt, clippy -D warnings and tests clean; diff outside plan_def* is the Expr derive, Cargo edge and lib.rs lines."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/pd-work/kitty-specs/plan-def-01M96N9M/tasks/WP01-plan-definition-types-and-step-ids/review-cycle-1.md",
+        "reference": "review-cycle://plan-def-01M96N9M/WP01-plan-definition-types-and-step-ids/review-cycle-1.md",
+        "reviewer": "claude",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 3839297,
+      "shell_pid_created_at": "1796594240.99",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done"
+      }
+    },
+    "WP02": {
+      "actor": "claude",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M96NVRTZCFYDHE23EXNRG818",
+      "last_transition_at": "2026-12-06T21:58:48.416041+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Review passed: doc matches code names and defaults; link added; no reference-project mention; gate clean."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/mnt/data1/data1/p/handsfree/ws/pd-work/kitty-specs/plan-def-01M96N9M/tasks/WP02-documentation-and-bead/review-cycle-1.md",
+        "reference": "review-cycle://plan-def-01M96N9M/WP02-documentation-and-bead/review-cycle-1.md",
+        "reviewer": "claude",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 3841460,
+      "shell_pid_created_at": "1796594314.93",
+      "subtasks": {
+        "T005": "done",
+        "T006": "done"
+      }
+    }
+  }
+}

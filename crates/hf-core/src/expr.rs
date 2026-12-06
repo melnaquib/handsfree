@@ -1,7 +1,7 @@
 //! [`Expr`]: a reference to something a plan names: an id, a selector or an expression.
 
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// What `body` is and who resolves it is told by `scheme` and `kind`.
 ///
@@ -10,7 +10,7 @@ use serde::Deserialize;
 ///
 /// `kind` is a free `String` saying what comes out. Documented values: `element`, `window`,
 /// `string`, `bool`, `json`.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Expr {
     pub scheme: String,
