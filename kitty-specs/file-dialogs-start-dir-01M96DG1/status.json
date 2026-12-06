@@ -1,0 +1,52 @@
+{
+  "event_count": 6,
+  "last_event_id": "01M96DSWZ2B2QVV87FKAG22X81",
+  "materialized_at": "2026-12-06T19:37:58.498745+00:00",
+  "mission_number": "",
+  "mission_slug": "file-dialogs-start-dir-01M96DG1",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 1,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 0,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "user",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "approved",
+      "last_event_id": "01M96DSWZ2B2QVV87FKAG22X81",
+      "last_transition_at": "2026-12-06T19:37:58.498745+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Implemented; gate green",
+        "Review passed: diff limited to file dialog fns, tests per FR, gate green"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/tmp/claude-1000/-mnt-data1-data1-p-handsfree-ws-handsfree/2554b879-a72f-446e-bc9a-4c35e8a4c7b5/scratchpad/sd-clone/kitty-specs/file-dialogs-start-dir-01M96DG1/tasks/WP01-start-directory/review-cycle-1.md",
+        "reference": "review-cycle://file-dialogs-start-dir-01M96DG1/WP01-start-directory/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 3697862,
+      "shell_pid_created_at": "1796585843.87",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done"
+      }
+    }
+  }
+}
