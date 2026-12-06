@@ -1,0 +1,14 @@
+{
+  "created_at": "2026-12-06T19:33:46.360990+00:00",
+  "flattened": false,
+  "friendly_name": "Highlight v2",
+  "mission_id": "01M96DJ6PR77P20ZWCK3MDF8EG",
+  "mission_number": null,
+  "mission_slug": "highlight-v2-01M96DJ6",
+  "mission_type": "software-dev",
+  "purpose_context": "hf-kkz.13: replace the gdbus shell-out and the one-process-per-call egui window; add labels, many items per call, and user-overridable styling.",
+  "purpose_tldr": "One highlight API for an array of rectangles with optional title and description, drawn by a GNOME extension over D-Bus (zbus) or by an egui overlay inside the tray app, with colours and timing in settings.",
+  "slug": "highlight-v2-01M96DJ6",
+  "target_branch": "feat/highlight-v2",
+  "topology": "single_branch"
+}
