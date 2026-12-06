@@ -21,12 +21,12 @@ history:
   action: Prompt generated via /spec-kitty.tasks
 agent_profile: implementer-ivan
 authoritative_surface: crates/hf-gui/
-create_intent: []
+create_intent:
+- crates/hf-gui/src/dialog_async_tests.rs
 execution_mode: code_change
 model: ''
 owned_files:
 - crates/hf-gui/Cargo.toml
-- Cargo.lock
 - crates/hf-gui/src/dialog.rs
 - crates/hf-gui/src/dialog_async_tests.rs
 - crates/hf-gui/src/lib.rs
