@@ -301,6 +301,7 @@ fn the_extension_text_carries_the_contract() {
         BUS_NAME,
         OBJECT_PATH,
         "name=\"Show\"",
+        "name=\"SetStyle\"",
         "name=\"Hide\"",
         "addTopChrome",
         "affectsInputRegion: false",
@@ -310,6 +311,40 @@ fn the_extension_text_carries_the_contract() {
         assert!(EXTENSION_JS.contains(needle), "extension.js lacks {needle}");
     }
     assert!(EXTENSION_JS.contains(&format!("interface name=\"{INTERFACE}\"")));
+}
+
+/// The argument types of the method named `method` in the extension's interface XML, in order.
+fn extension_arg_types(method: &str) -> Vec<String> {
+    let start = EXTENSION_JS
+        .find(&format!("<method name=\"{method}\""))
+        .unwrap();
+    let rest = &EXTENSION_JS[start..];
+    let end = rest.find("</method>").or_else(|| rest.find("/>")).unwrap();
+    rest[..end]
+        .split("<arg type=\"")
+        .skip(1)
+        .map(|part| part.split('"').next().unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn the_extension_interface_matches_what_the_client_sends() {
+    // Show takes the array of ((x, y, w, h), title, descr) that `to_wire` builds.
+    assert_eq!(extension_arg_types("Show"), ["a((iiii)ss)"]);
+    // SetStyle takes border, fill, thickness, text colour, background (ssiss).
+    assert_eq!(extension_arg_types("SetStyle"), ["s", "s", "i", "s", "s"]);
+    assert!(extension_arg_types("Hide").is_empty());
+}
+
+#[test]
+fn the_extension_only_accepts_styles_in_the_shape_the_client_writes() {
+    // The colour check in the extension is a regular expression; the client writes this shape.
+    assert!(EXTENSION_JS.contains("const COLOUR = /^rgba\\("));
+    assert_eq!(css_rgba([255, 106, 19, 255]), "rgba(255, 106, 19, 1.000)");
+    // The extension's text limits are the client's.
+    assert!(EXTENSION_JS.contains(&format!("const MAX_ITEMS = {MAX_ITEMS};")));
+    assert!(EXTENSION_JS.contains(&format!("const MAX_TITLE = {MAX_TITLE_CHARS};")));
+    assert!(EXTENSION_JS.contains(&format!("const MAX_DESCR = {MAX_DESCR_CHARS};")));
 }
 
 #[test]
