@@ -10,5 +10,7 @@
   "purpose_tldr": "pick_file, pick_files and save_file take an optional start directory.",
   "slug": "file-dialogs-start-dir-01M96DG1",
   "target_branch": "feat/file-dialogs-start-dir",
-  "topology": "single_branch"
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-06T19:34:12.141989+00:00"
 }
