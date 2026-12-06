@@ -58,10 +58,10 @@
       "criterion_id": "FR-006",
       "description": "Verify FR-006 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "handsfree config.rs tests highlight_takes_a_rectangle_and_an_optional_duration, highlight_names_a_missing_or_bad_argument; main.rs wiring compiled with and without the gui feature",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T18:55:56.917524+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
