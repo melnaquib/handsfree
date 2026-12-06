@@ -1,4 +1,16 @@
 {
+  "acceptance_history": [
+    {
+      "acceptance_mode": "local",
+      "accepted_at": "2026-12-06T20:01:10.124194+00:00",
+      "accepted_by": "melnaquib",
+      "accepted_from_commit": "1af9d40890a525ae6b58bdfc14846518d939ccd1"
+    }
+  ],
+  "acceptance_mode": "local",
+  "accepted_at": "2026-12-06T20:01:10.124194+00:00",
+  "accepted_by": "melnaquib",
+  "accepted_from_commit": "1af9d40890a525ae6b58bdfc14846518d939ccd1",
   "created_at": "2026-12-06T19:33:46.360990+00:00",
   "flattened": false,
   "friendly_name": "Highlight v2",
