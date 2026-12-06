@@ -125,7 +125,7 @@ impl eframe::App for HighlightApp {
             border_rect(ui.max_rect()),
             0.0,
             egui::Stroke::new(STROKE_WIDTH, STROKE_COLOR),
-            egui::StrokeKind::Inside,
+            egui::StrokeKind::Middle,
         );
     }
 }
