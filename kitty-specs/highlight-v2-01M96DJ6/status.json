@@ -28,7 +28,8 @@
       "last_transition_at": "2026-12-06T19:44:31.825227+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "WP01 implemented"
+        "WP01 implemented",
+        "Review passed: fmt, clippy -D warnings (hf-brand, hf-config, hf-gui, handsfree) and tests clean; settings, brand defaults and dialog card each have tests. Note: tests were written together with the code, not strictly before."
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
