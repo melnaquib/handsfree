@@ -6,7 +6,7 @@
 //! - Closing a window (its button, Save, Cancel, or the title bar) only ends that viewport. The root
 //!   window, the overlay and the app go on; only Quit ends `run`.
 //! - Dialogs always run in this process, as viewports (never in another process). The windows in
-//!   `app.rs` are only for the explicit commands `handsfree settings` and `handsfree about`.
+//!   `app.rs` are only for the test commands `handsfree test settings` and `handsfree test about`.
 
 use crate::about;
 use crate::app::theme;
