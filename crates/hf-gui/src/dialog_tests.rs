@@ -42,12 +42,32 @@ fn a_path_answer_and_a_timeout_on_a_file_dialog_wait() {
 #[test]
 fn the_file_dialog_functions_have_the_documented_shape() {
     type Filters<'a> = &'a [(&'a str, &'a [&'a str])];
-    let _: fn(&str, Filters, Option<Duration>) -> Option<PathBuf> = pick_file;
-    let _: fn(&str, Filters, Option<Duration>) -> Option<Vec<PathBuf>> = pick_files;
-    let _: fn(&str, &str, Filters, Option<Duration>) -> Option<PathBuf> = save_file;
+    type Dir<'a> = Option<&'a Path>;
+    type Timeout = Option<Duration>;
+    let _: fn(&str, Filters, Dir, Timeout) -> Option<PathBuf> = pick_file;
+    let _: fn(&str, Filters, Dir, Timeout) -> Option<Vec<PathBuf>> = pick_files;
+    let _: fn(&str, &str, Filters, Dir, Timeout) -> Option<PathBuf> = save_file;
 }
 
 #[test]
 fn a_dialog_with_only_empty_filters_is_still_built() {
-    let _ = file_dialog("Open", &[("None", &[]), ("Blank", &["", "*."])]);
+    let _ = file_dialog("Open", &[("None", &[]), ("Blank", &["", "*."])], None);
+}
+
+#[test]
+fn a_start_directory_is_applied_and_none_leaves_it_unset() {
+    let with = format!(
+        "{:?}",
+        file_dialog("Open", &[], Some(Path::new("/tmp/recordings")))
+    );
+    assert!(with.contains("/tmp/recordings"), "{with}");
+    let without = format!("{:?}", file_dialog("Open", &[], None));
+    assert!(!without.contains("/tmp/recordings"), "{without}");
+    assert_ne!(with, without);
+}
+
+#[test]
+fn a_missing_start_directory_is_passed_through_unchecked() {
+    let dir = Path::new("/no/such/dir/for/handsfree");
+    assert!(format!("{:?}", file_dialog("Open", &[], Some(dir))).contains("/no/such/dir"));
 }

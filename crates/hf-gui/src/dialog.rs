@@ -8,9 +8,11 @@
 //! (`rfd::FileDialog`) with the same timeout. Their answer is `None` when the human cancelled
 //! or nobody answered in time; the two are not told apart. They only return paths: nothing is
 //! opened, created or written. Filters are plain `&[(&str, &[&str])]` pairs of a name and
-//! extensions, for example `&[("Recording", &["json"])]`; no filters shows every file.
+//! extensions, for example `&[("Recording", &["json"])]`; no filters shows every file. Each also
+//! takes an optional start directory, `Option<&Path>`: the folder the dialog opens in. `None` leaves
+//! it to the OS; a folder that does not exist is passed on unchecked and the OS picks its own.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
@@ -71,9 +73,14 @@ fn filter_extensions(extensions: &[&str]) -> Vec<String> {
         .collect()
 }
 
-/// A native file dialog with a title and filters; a filter with no usable extension is skipped.
-fn file_dialog(title: &str, filters: &[(&str, &[&str])]) -> rfd::FileDialog {
-    filters.iter().fold(
+/// A native file dialog with a title, filters and an optional start directory; a filter with no
+/// usable extension is skipped. The directory is not checked.
+fn file_dialog(
+    title: &str,
+    filters: &[(&str, &[&str])],
+    start_dir: Option<&Path>,
+) -> rfd::FileDialog {
+    let dialog = filters.iter().fold(
         rfd::FileDialog::new().set_title(title),
         |dialog, (name, exts)| {
             let exts = filter_extensions(exts);
@@ -83,35 +90,41 @@ fn file_dialog(title: &str, filters: &[(&str, &[&str])]) -> rfd::FileDialog {
                 dialog.add_filter(*name, &exts)
             }
         },
-    )
+    );
+    match start_dir {
+        Some(dir) => dialog.set_directory(dir),
+        None => dialog,
+    }
 }
 
-/// Let the human choose one existing file. `None`: cancelled, or nobody answered within
-/// `timeout`. The dialog itself cannot be shown in a test; it is only checked on a real desktop.
+/// Let the human choose one existing file, in `start_dir` when given (unchecked; the OS falls
+/// back when it is missing). `None`: cancelled, or nobody answered within `timeout`. The dialog itself cannot be shown in a test; it is only checked on a real desktop.
 #[must_use]
 pub fn pick_file(
     title: &str,
     filters: &[(&str, &[&str])],
+    start_dir: Option<&Path>,
     timeout: Option<Duration>,
 ) -> Option<PathBuf> {
-    let dialog = file_dialog(title, filters);
+    let dialog = file_dialog(title, filters, start_dir);
     wait(move || dialog.pick_file(), timeout).flatten()
 }
 
-/// Let the human choose one or more existing files. `None`: cancelled, or nobody answered
-/// within `timeout`. Not shown in tests, like [`pick_file`].
+/// Let the human choose one or more existing files, in `start_dir` when given. `None`: cancelled,
+/// or nobody answered within `timeout`. Not shown in tests, like [`pick_file`].
 #[must_use]
 pub fn pick_files(
     title: &str,
     filters: &[(&str, &[&str])],
+    start_dir: Option<&Path>,
     timeout: Option<Duration>,
 ) -> Option<Vec<PathBuf>> {
-    let dialog = file_dialog(title, filters);
+    let dialog = file_dialog(title, filters, start_dir);
     wait(move || dialog.pick_files(), timeout).flatten()
 }
 
 /// Let the human choose where to save, starting from the suggested `file_name` (ignored when
-/// empty). Returns only the path; the file is neither created nor written, and the dialog's own
+/// empty) in `start_dir` when given. Returns only the path; the file is neither created nor written, and the dialog's own
 /// overwrite warning is the only check. `None`: cancelled, or nobody answered within `timeout`.
 /// Not shown in tests, like [`pick_file`].
 #[must_use]
@@ -119,9 +132,10 @@ pub fn save_file(
     title: &str,
     file_name: &str,
     filters: &[(&str, &[&str])],
+    start_dir: Option<&Path>,
     timeout: Option<Duration>,
 ) -> Option<PathBuf> {
-    let mut dialog = file_dialog(title, filters);
+    let mut dialog = file_dialog(title, filters, start_dir);
     if !file_name.is_empty() {
         dialog = dialog.set_file_name(file_name);
     }
