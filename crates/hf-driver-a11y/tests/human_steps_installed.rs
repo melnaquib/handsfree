@@ -4,6 +4,7 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
+use hf_driver::human::DialogFuture;
 use hf_driver::{human, ApprovalMode, Call, Driver};
 use hf_driver_a11y::{A11yDriver, UserConfirmStepInput, UserNotifyStepInput};
 use pmcp::RequestHandlerExtra;
@@ -13,32 +14,33 @@ static ASKED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// What the fake confirm answers.
 static YES: Mutex<bool> = Mutex::new(true);
 
-fn fake_confirm(title: &str, message: &str, timeout: Option<Duration>) -> bool {
+fn fake_confirm(title: String, message: String, timeout: Option<Duration>) -> DialogFuture {
     ASKED
         .lock()
         .unwrap()
         .push(format!("confirm|{title}|{message}|{timeout:?}"));
-    *YES.lock().unwrap()
+    let yes = *YES.lock().unwrap();
+    Box::pin(async move { yes })
 }
 
-fn fake_notify(title: &str, message: &str, timeout: Option<Duration>) -> bool {
+fn fake_notify(title: String, message: String, timeout: Option<Duration>) -> DialogFuture {
     ASKED
         .lock()
         .unwrap()
         .push(format!("notify|{title}|{message}|{timeout:?}"));
-    true
+    Box::pin(async { true })
 }
 
 fn take() -> Vec<String> {
     std::mem::take(&mut *ASKED.lock().unwrap())
 }
 
-#[test]
-fn the_steps_follow_the_installed_dialogs() {
+#[tokio::test]
+async fn the_steps_follow_the_installed_dialogs() {
     assert!(human::install(fake_confirm, fake_notify));
     let d = A11yDriver::default();
 
-    let ask = |d: &A11yDriver, title: Option<&str>, timeout_ms| {
+    let ask = async |d: &A11yDriver, title: Option<&str>, timeout_ms| {
         d.user_confirm(
             UserConfirmStepInput {
                 run_cxt: None,
@@ -48,13 +50,14 @@ fn the_steps_follow_the_installed_dialogs() {
             },
             RequestHandlerExtra::default(),
         )
+        .await
         .unwrap()
         .confirmed
     };
-    assert!(ask(&d, None, None));
-    assert!(ask(&d, Some("Mine"), Some(1500)));
+    assert!(ask(&d, None, None).await);
+    assert!(ask(&d, Some("Mine"), Some(1500)).await);
     *YES.lock().unwrap() = false;
-    assert!(!ask(&d, None, None));
+    assert!(!ask(&d, None, None).await);
     assert_eq!(
         take(),
         vec![
@@ -74,6 +77,7 @@ fn the_steps_follow_the_installed_dialogs() {
             },
             RequestHandlerExtra::default(),
         )
+        .await
         .unwrap();
     assert!(out.acknowledged);
     assert_eq!(take(), vec!["notify|handsfree|done|Some(1s)"]);
@@ -86,6 +90,7 @@ fn the_steps_follow_the_installed_dialogs() {
         args: serde_json::Value::Null,
     }];
     d.begin_plan(&d.start_run(), &calls, ApprovalMode::PerStep)
+        .await
         .unwrap();
     assert!(take().is_empty());
 }

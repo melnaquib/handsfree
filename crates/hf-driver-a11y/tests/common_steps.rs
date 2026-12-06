@@ -6,8 +6,8 @@ use hf_driver_a11y::{
 };
 use pmcp::RequestHandlerExtra;
 
-#[test]
-fn the_model_steps_are_unsupported_and_the_human_steps_are_denied_without_dialogs() {
+#[tokio::test]
+async fn the_model_steps_are_unsupported_and_the_human_steps_are_denied_without_dialogs() {
     let d = A11yDriver::default();
     let unsupported = |e: StepError| matches!(e, StepError::Unsupported(_));
     assert!(unsupported(
@@ -19,6 +19,7 @@ fn the_model_steps_are_unsupported_and_the_human_steps_are_denied_without_dialog
             },
             RequestHandlerExtra::default()
         )
+        .await
         .unwrap_err()
     ));
     assert!(unsupported(
@@ -30,6 +31,7 @@ fn the_model_steps_are_unsupported_and_the_human_steps_are_denied_without_dialog
             },
             RequestHandlerExtra::default()
         )
+        .await
         .unwrap_err()
     ));
     // Nothing is installed in this process, so the human cannot be asked: not a yes.
@@ -43,6 +45,7 @@ fn the_model_steps_are_unsupported_and_the_human_steps_are_denied_without_dialog
             },
             RequestHandlerExtra::default(),
         )
+        .await
         .unwrap();
     assert!(!confirmed.confirmed);
     let notified = d
@@ -55,6 +58,7 @@ fn the_model_steps_are_unsupported_and_the_human_steps_are_denied_without_dialog
             },
             RequestHandlerExtra::default(),
         )
+        .await
         .unwrap();
     assert!(!notified.acknowledged);
 }

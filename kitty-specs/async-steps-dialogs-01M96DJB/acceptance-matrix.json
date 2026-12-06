@@ -1,0 +1,139 @@
+{
+  "mission_slug": "async-steps-dialogs-01M96DJB",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Verify FR-001 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/steps.rs, clipboard_steps.rs, run_end.rs, common_steps.rs, human_steps_installed.rs await every one of the 18 steps; tools.rs lists the same 18 tools",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:14.522378+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Verify FR-002 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "steps.rs: every xa11y, process and clipboard body is inside blocking(); driver_tests.rs blocking_* tests (value, panic to StepError, one-thread runtime keeps ticking)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:17.155684+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Verify FR-003 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "research.md spike; tests/async_steps.rs an_async_step_answers_a_tools_call_through_a_pmcp_server",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:19.761909+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Verify FR-004 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "hf-gui dialog_async_tests.rs (wait_async answer, timeout, late answer, panic, no runtime hold, function shapes); the real box is NOT seen on a display",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:22.394449+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Verify FR-005 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "hf-driver human.rs DialogFn/DialogFuture; tests/human_installed.rs and human_denied.rs; hf-driver Cargo.toml has no hf-gui or rfd",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:25.002510+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Verify FR-006 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "handsfree gui.rs confirm_box/notify_box over confirm_async/ask_async; the_boxes_are_driver_dialogs coercion test; compiled with and without the gui feature",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:27.616104+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "Verify FR-007 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/human_steps_installed.rs the_steps_follow_the_installed_dialogs",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:30.196745+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "Verify FR-008 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "hf-driver tests/human_timeout.rs (paused clock, a hook that ignores its timeout is Denied after exactly the timeout); sequence_tests.rs awaits begin_plan and run_sequence",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:32.839401+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-009",
+      "description": "Verify FR-009 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "A11yDriver::begin_plan passes self.approval_timeout(); driver_tests.rs keeps the timeout; NOT proven end to end because the driver's StepSet has no act step registered (out of scope)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:35.556611+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-010",
+      "description": "Verify FR-010 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "sync_block_on and utils_tests.rs removed; grep shows no other user",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:38.192977+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-011",
+      "description": "Verify FR-011 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "every test file awaits; cargo test of the six crates passes",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:40.823620+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-012",
+      "description": "Verify FR-012 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "no Cargo.toml change except tokio (sync, time) for hf-gui and rt for hf-driver-a11y",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:43.462121+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-013",
+      "description": "Verify FR-013 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "docs/drivers step-macros.md, architecture.md, README.md, a11y/README.md and docs/tech-stack/gui.md updated",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T19:52:46.088702+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    }
+  ],
+  "negative_invariants": []
+}

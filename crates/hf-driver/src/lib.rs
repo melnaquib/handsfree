@@ -178,7 +178,7 @@ pub trait Driver {
 
     /// Called once before a sequence runs, after its steps were checked. A driver that asks the
     /// human, or loosens its per-step asking for the plan, does it here; an error stops the
-    /// sequence before any step runs.
+    /// sequence before any step runs. Async because asking the human waits.
     ///
     /// # Errors
     /// The plan was not approved.
@@ -187,8 +187,8 @@ pub trait Driver {
         _ctx: &DriverRunContext<Self::Run>,
         _calls: &[Call],
         _mode: ApprovalMode,
-    ) -> Result<(), StepError> {
-        Ok(())
+    ) -> impl Future<Output = Result<(), StepError>> + Send {
+        async { Ok(()) }
     }
 
     /// Called before each step of a sequence. `takes_refs` is true when the step takes values from

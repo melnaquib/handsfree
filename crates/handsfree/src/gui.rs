@@ -56,22 +56,36 @@ impl GuiLauncher for EguiGui {
     }
 }
 
-/// The driver's Yes/No question as a native box. Only Yes is true.
+/// The driver's Yes/No question as a native box, awaited. Only Yes is true.
 #[cfg(feature = "gui")]
-fn confirm_box(title: &str, message: &str, timeout: Option<std::time::Duration>) -> bool {
-    hf_gui::confirm(title, message, hf_gui::MessageLevel::Warning, timeout)
+fn confirm_box(
+    title: String,
+    message: String,
+    timeout: Option<std::time::Duration>,
+) -> hf_driver::human::DialogFuture {
+    Box::pin(async move {
+        hf_gui::confirm_async(&title, &message, hf_gui::MessageLevel::Warning, timeout).await
+    })
 }
 
-/// The driver's message as a native box with OK. Only OK is true.
+/// The driver's message as a native box with OK, awaited. Only OK is true.
 #[cfg(feature = "gui")]
-fn notify_box(title: &str, message: &str, timeout: Option<std::time::Duration>) -> bool {
-    hf_gui::ask(
-        title,
-        message,
-        hf_gui::MessageLevel::Info,
-        hf_gui::MessageButtons::Ok,
-        timeout,
-    ) == Some(hf_gui::MessageDialogResult::Ok)
+fn notify_box(
+    title: String,
+    message: String,
+    timeout: Option<std::time::Duration>,
+) -> hf_driver::human::DialogFuture {
+    Box::pin(async move {
+        hf_gui::ask_async(
+            &title,
+            &message,
+            hf_gui::MessageLevel::Info,
+            hf_gui::MessageButtons::Ok,
+            timeout,
+        )
+        .await
+            == Some(hf_gui::MessageDialogResult::Ok)
+    })
 }
 
 #[cfg(test)]

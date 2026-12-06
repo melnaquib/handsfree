@@ -1,0 +1,113 @@
+{
+  "event_count": 18,
+  "last_event_id": "01M96EKCKYK369JJPM46EKBEEX",
+  "materialized_at": "2026-12-06T19:51:53.726356+00:00",
+  "mission_number": "",
+  "mission_slug": "async-steps-dialogs-01M96DJB",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 3,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 0,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "claude",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "approved",
+      "last_event_id": "01M96E02A3ZD7EW19QCJ4AWCR9",
+      "last_transition_at": "2026-12-06T19:41:20.579589+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "ask_async, confirm_async, tests pass",
+        "Review passed: dialog.rs diff is additions only after confirm; wait_async covers timeout, panic, late answer, no runtime hold; clippy and 33 hf-gui tests pass; no real box opened"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/tmp/claude-1000/-mnt-data1-data1-p-handsfree-ws-handsfree/2554b879-a72f-446e-bc9a-4c35e8a4c7b5/scratchpad/as-clone/kitty-specs/async-steps-dialogs-01M96DJB/tasks/WP01-async-dialogs-in-hf-gui/review-cycle-1.md",
+        "reference": "review-cycle://async-steps-dialogs-01M96DJB/WP01-async-dialogs-in-hf-gui/review-cycle-1.md",
+        "reviewer": "claude",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 3708904,
+      "shell_pid_created_at": "1796586065.99",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done"
+      }
+    },
+    "WP02": {
+      "actor": "claude",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "approved",
+      "last_event_id": "01M96EH8TABTWHPDC78ST5360M",
+      "last_transition_at": "2026-12-06T19:50:44.299071+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "all 18 steps async, hooks async, approve_plan timeout, gate green",
+        "Review passed: every blocking body in blocking(); no Send problems (compiles under async_trait handlers; pmcp call test); plan timeout test uses a paused clock; sync_block_on removed with no user left; gate green"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/tmp/claude-1000/-mnt-data1-data1-p-handsfree-ws-handsfree/2554b879-a72f-446e-bc9a-4c35e8a4c7b5/scratchpad/as-clone/kitty-specs/async-steps-dialogs-01M96DJB/tasks/WP02-async-steps-hooks-and-plan-timeout/review-cycle-1.md",
+        "reference": "review-cycle://async-steps-dialogs-01M96DJB/WP02-async-steps-hooks-and-plan-timeout/review-cycle-1.md",
+        "reviewer": "claude",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 3738151,
+      "shell_pid_created_at": "1796586605.59",
+      "subtasks": {
+        "T004": "done",
+        "T005": "done",
+        "T006": "done",
+        "T007": "done",
+        "T008": "done",
+        "T009": "done"
+      }
+    },
+    "WP03": {
+      "actor": "claude",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "approved",
+      "last_event_id": "01M96EKCKYK369JJPM46EKBEEX",
+      "last_transition_at": "2026-12-06T19:51:53.726356+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "docs updated; gate green",
+        "Review passed: each doc claim checked against code names and signatures"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/tmp/claude-1000/-mnt-data1-data1-p-handsfree-ws-handsfree/2554b879-a72f-446e-bc9a-4c35e8a4c7b5/scratchpad/as-clone/kitty-specs/async-steps-dialogs-01M96DJB/tasks/WP03-documentation/review-cycle-1.md",
+        "reference": "review-cycle://async-steps-dialogs-01M96DJB/WP03-documentation/review-cycle-1.md",
+        "reviewer": "claude",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 3742809,
+      "shell_pid_created_at": "1796586696.55",
+      "subtasks": {
+        "T010": "done",
+        "T011": "done"
+      }
+    }
+  }
+}

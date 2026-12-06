@@ -53,24 +53,27 @@ fn paste_input(v: serde_json::Value) -> ClipboardPasteStepInput {
     serde_json::from_value(v).unwrap()
 }
 
-#[test]
-fn copy_sets_the_clipboard() {
+#[tokio::test]
+async fn copy_sets_the_clipboard() {
     let (d, text, _) = driver();
     let out = d
         .clipboard_copy(copy_input("hello"), RequestHandlerExtra::default())
+        .await
         .unwrap();
     assert!(out.dispatched);
     assert_eq!(text.lock().unwrap().as_deref(), Some("hello"));
 }
 
-#[test]
-fn paste_sends_the_given_chord_and_restores() {
+#[tokio::test]
+async fn paste_sends_the_given_chord_and_restores() {
     let (d, text, sent) = driver();
     d.clipboard_copy(copy_input("before"), RequestHandlerExtra::default())
+        .await
         .unwrap();
     let input = paste_input(serde_json::json!({"text": "hi", "chord": "ctrl+shift+v"}));
     let out = d
         .clipboard_paste(input, RequestHandlerExtra::default())
+        .await
         .unwrap();
     assert_eq!(
         out,
@@ -83,38 +86,42 @@ fn paste_sends_the_given_chord_and_restores() {
     assert_eq!(sent.lock().unwrap()[0], "ctrl+shift+v".parse().unwrap());
 }
 
-#[test]
-fn paste_defaults_to_ctrl_v() {
+#[tokio::test]
+async fn paste_defaults_to_ctrl_v() {
     let (d, _, sent) = driver();
     d.clipboard_paste(
         paste_input(serde_json::json!({"text": "hi"})),
         RequestHandlerExtra::default(),
     )
+    .await
     .unwrap();
     assert_eq!(sent.lock().unwrap()[0], DEFAULT_CHORD.parse().unwrap());
 }
 
-#[test]
-fn an_oversized_text_is_bad_args() {
+#[tokio::test]
+async fn an_oversized_text_is_bad_args() {
     let (d, text, _) = driver();
     let big = "x".repeat(MAX_TEXT_BYTES + 1);
     assert!(matches!(
-        d.clipboard_copy(copy_input(&big), RequestHandlerExtra::default()),
+        d.clipboard_copy(copy_input(&big), RequestHandlerExtra::default())
+            .await,
         Err(StepError::BadArgs(_))
     ));
     assert!(text.lock().unwrap().is_none());
 }
 
-#[test]
-fn without_key_input_paste_fails_and_the_clipboard_is_restored() {
+#[tokio::test]
+async fn without_key_input_paste_fails_and_the_clipboard_is_restored() {
     let (d, text) = driver_with(Box::new(NoKeys));
     d.clipboard_copy(copy_input("before"), RequestHandlerExtra::default())
+        .await
         .unwrap();
     let err = d
         .clipboard_paste(
             paste_input(serde_json::json!({"text": "hi"})),
             RequestHandlerExtra::default(),
         )
+        .await
         .unwrap_err();
     assert!(err.to_string().contains("no paste was made"));
     assert_eq!(text.lock().unwrap().as_deref(), Some("before"));

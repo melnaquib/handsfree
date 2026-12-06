@@ -24,7 +24,7 @@ pub struct ClickStepOutput {
 impl A11yDriver {
     /// Presses a button.
     #[step_act]
-    pub fn click(
+    pub async fn click(
         &self,
         input: ClickStepInput,
         _extra: RequestHandlerExtra,
@@ -32,7 +32,7 @@ impl A11yDriver {
 }
 ```
 
-Every step also takes `_extra: pmcp::RequestHandlerExtra` as its last parameter (cancellation, progress and auth context from the server; pmcp's `#[mcp_tool]` recognises it by its type and a direct call passes `RequestHandlerExtra::default()`).
+Every step is an `async fn` (see "Async steps" below). Every step also takes `_extra: pmcp::RequestHandlerExtra` as its last parameter (cancellation, progress and auth context from the server; pmcp's `#[mcp_tool]` recognises it by its type and a direct call passes `RequestHandlerExtra::default()`).
 
 One input struct and one output struct per step, because pmcp's `#[mcp_tool]` takes at most one argument parameter. The four tags `step_read_input`, `step_read_output`, `step_act_input` and `step_act_output` mark those structs. `step_read_input` and `step_act_input` call `step_input`, which appends `run_cxt: Option<::hf_core::RunContext>` as the last field (a compile error if the struct already has one, or is not a struct with named fields), so the author does not write it. The two output tags add nothing. Contract: `kitty-specs/step-args-or-expr-01M91XBS/contracts/step-input-macro.md`.
 
@@ -90,6 +90,13 @@ Design (WP03 and WP04 of the mission `step-args-or-expr`, landing in other lanes
 - Step inputs are plain JSON types: no `Expr`, `OrExpr` or marker inside them. An argument is replaced only through `run_cxt.args_overrides`, not by giving an `Expr` in its place in the step call.
 
 Not built: nothing reads `args_overrides`. A step ignores it, and a call that carries overrides runs with the arguments it was given. The middleware that checks the keys and evaluates the `Expr`s is bead hf-coy.5; until it exists the docs of every step say that overrides are ignored.
+
+## Async steps (built)
+
+- Every step of `A11yDriver` is an `async fn`. pmcp's `#[mcp_server]` supports async methods: it records `asyncness` per method and generates `.await` on the call (`pmcp-macros` 0.6.2, `mcp_server.rs`); `#[driver]` and the `step_*` tags never look at the signature, so `async` passes through. Spiked first (compile of one async step, then the whole set, plus a `tools/call` test through a pmcp server): `kitty-specs/async-steps-dialogs-01M96DJB/research.md`.
+- The generated handler is `#[async_trait]`, so a step future must be `Send`. A step that calls xa11y, starts a process or uses the clipboard runs its body in one `spawn_blocking` closure (`blocking` in `crates/hf-driver-a11y/src/driver.rs`): the step clones the driver (a cheap `Arc` clone), moves its input in, and resolves the target inside the closure, so no xa11y element is held across an `.await`. A panic in the closure becomes `StepError::Failed`. `run_end`, `call_llm` and `call_jev` do no blocking work.
+- A step that asks the human (`user_confirm`, `user_notify`) awaits the hook of `hf_driver::human`; only that step waits, and another step of the same server runs meanwhile (tested on a one-thread runtime).
+- A direct call and a test awaits the step: `d.click(input, RequestHandlerExtra::default()).await`, under `#[tokio::test]`.
 
 ## Not decided
 

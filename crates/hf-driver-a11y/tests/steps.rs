@@ -21,8 +21,8 @@ fn sel(selector: &str) -> Target {
 const WINDOW: &str = r#"window[name="Main Window"]"#;
 const BUTTON: &str = r#"[stable_id="btn-back"]"#;
 
-#[test]
-fn a_window_and_a_node_are_described() {
+#[tokio::test]
+async fn a_window_and_a_node_are_described() {
     let p = provider();
     let d = A11yDriver::with_provider(Arc::clone(&p));
     let window = d
@@ -33,6 +33,7 @@ fn a_window_and_a_node_are_described() {
             },
             RequestHandlerExtra::default(),
         )
+        .await
         .unwrap();
     assert!(!window.window.title.is_empty(), "{window:?}");
     let button = d
@@ -43,15 +44,16 @@ fn a_window_and_a_node_are_described() {
             },
             RequestHandlerExtra::default(),
         )
+        .await
         .unwrap();
     assert_eq!(button.node.role, "button");
 }
 
-#[test]
-fn the_tree_is_nested_and_bounded() {
+#[tokio::test]
+async fn the_tree_is_nested_and_bounded() {
     let p = provider();
     let d = A11yDriver::with_provider(Arc::clone(&p));
-    let tree = |depth| {
+    let tree = async |depth| {
         d.tree(
             TreeStepInput {
                 run_cxt: None,
@@ -61,14 +63,15 @@ fn the_tree_is_nested_and_bounded() {
             },
             RequestHandlerExtra::default(),
         )
+        .await
         .unwrap()
         .tree
         .unwrap()
     };
-    let full = tree(None);
+    let full = tree(None).await;
     assert_eq!(full.role, "window");
     assert!(!full.children.is_empty());
-    assert!(tree(Some(0)).children.is_empty());
+    assert!(tree(Some(0)).await.children.is_empty());
 }
 
 // The mock tree has no password field, so this checks what `node_info` applies to the data.
@@ -83,8 +86,8 @@ fn a_password_value_is_never_returned() {
     assert!(!format!("{info:?}").contains("1234"));
 }
 
-#[test]
-fn acts_reach_the_element() {
+#[tokio::test]
+async fn acts_reach_the_element() {
     let p = provider();
     let d = A11yDriver::with_provider(Arc::clone(&p));
     let focus = d
@@ -95,6 +98,7 @@ fn acts_reach_the_element() {
             },
             RequestHandlerExtra::default(),
         )
+        .await
         .unwrap();
     assert!(focus.dispatched);
     let click = d
@@ -105,14 +109,17 @@ fn acts_reach_the_element() {
             },
             RequestHandlerExtra::default(),
         )
+        .await
         .unwrap();
     assert!(click.dispatched);
     // Closing is the platform's to decide; the call itself is delivered or fails honestly.
-    let _ = d.close_window(
-        CloseWindowStepInput {
-            run_cxt: None,
-            window: sel(WINDOW),
-        },
-        RequestHandlerExtra::default(),
-    );
+    let _ = d
+        .close_window(
+            CloseWindowStepInput {
+                run_cxt: None,
+                window: sel(WINDOW),
+            },
+            RequestHandlerExtra::default(),
+        )
+        .await;
 }

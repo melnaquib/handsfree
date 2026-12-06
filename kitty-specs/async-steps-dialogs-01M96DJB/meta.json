@@ -1,0 +1,31 @@
+{
+  "accept_commit": "b00e779ac9070534b36fd679fd4273c79fd1cff6",
+  "acceptance_history": [
+    {
+      "accept_commit": "b00e779ac9070534b36fd679fd4273c79fd1cff6",
+      "acceptance_mode": "local",
+      "accepted_at": "2026-12-06T19:52:53.856874+00:00",
+      "accepted_by": "melnaquib",
+      "accepted_from_commit": "40dba323f306763704165cbe8f8c6166f8077175"
+    }
+  ],
+  "acceptance_mode": "local",
+  "accepted_at": "2026-12-06T19:52:53.856874+00:00",
+  "accepted_by": "melnaquib",
+  "accepted_from_commit": "40dba323f306763704165cbe8f8c6166f8077175",
+  "created_at": "2026-12-06T19:33:50.882104+00:00",
+  "flattened": false,
+  "friendly_name": "Async steps and dialogs",
+  "mission_id": "01M96DJB40GWWCWSH74Z4DN0XE",
+  "mission_number": null,
+  "mission_slug": "async-steps-dialogs-01M96DJB",
+  "mission_type": "software-dev",
+  "purpose_context": "Today a step blocks its thread while a dialog is open or xa11y works, so one waiting step stalls the server. Steps become async, blocking bodies move to spawn_blocking, dialogs answer over a oneshot, and the plan approval question stops waiting after the approval timeout and counts as No.",
+  "purpose_tldr": "All driver steps become async fn; hf_gui gets async ask and confirm; the plan question gets a timeout.",
+  "slug": "async-steps-dialogs-01M96DJB",
+  "status_phase": "1",
+  "target_branch": "feat/async-steps-dialogs",
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-06T19:38:26.508584+00:00"
+}

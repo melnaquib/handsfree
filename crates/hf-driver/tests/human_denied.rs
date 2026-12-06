@@ -3,6 +3,9 @@
 use hf_driver::human::{approve_plan, confirm, notify};
 use hf_driver::{ApprovalMode, Call, StepError, StepResult, StepSet};
 
+/// The approval timeout the tests give.
+const T: std::time::Duration = std::time::Duration::from_secs(1);
+
 fn nothing(_: Option<&str>, _: serde_json::Value) -> StepResult {
     Ok(serde_json::Value::Null)
 }
@@ -15,10 +18,10 @@ fn call(step: &str) -> Call {
     }
 }
 
-#[test]
-fn with_nothing_installed_everything_is_denied() {
-    assert!(!confirm("t", "m", None));
-    assert!(!notify("t", "m", None));
+#[tokio::test]
+async fn with_nothing_installed_everything_is_denied() {
+    assert!(!confirm("t", "m", None).await);
+    assert!(!notify("t", "m", None).await);
 
     let mut steps = StepSet::<()>::new("t");
     steps.add_read("look", nothing).unwrap();
@@ -29,11 +32,19 @@ fn with_nothing_installed_everything_is_denied() {
         ApprovalMode::PerStepAct,
         ApprovalMode::PerStep,
     ] {
-        let err = approve_plan(&steps, &[call("click")], mode).unwrap_err();
+        let err = approve_plan(&steps, &[call("click")], mode, T)
+            .await
+            .unwrap_err();
         assert!(matches!(err, StepError::Denied(_)), "{mode:?}: {err}");
     }
     // Nothing to approve: mode none, or only reads.
-    approve_plan(&steps, &[call("click")], ApprovalMode::None).unwrap();
-    approve_plan(&steps, &[call("look")], ApprovalMode::AtStart).unwrap();
-    approve_plan(&steps, &[], ApprovalMode::PerStep).unwrap();
+    approve_plan(&steps, &[call("click")], ApprovalMode::None, T)
+        .await
+        .unwrap();
+    approve_plan(&steps, &[call("look")], ApprovalMode::AtStart, T)
+        .await
+        .unwrap();
+    approve_plan(&steps, &[], ApprovalMode::PerStep, T)
+        .await
+        .unwrap();
 }

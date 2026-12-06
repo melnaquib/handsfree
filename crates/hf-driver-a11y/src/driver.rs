@@ -11,6 +11,24 @@ use hf_driver::{
 };
 use xa11y::Provider;
 
+/// Runs a step's blocking body on tokio's blocking pool and awaits it, so xa11y, process and
+/// clipboard calls never hold a runtime worker. The closure owns everything it needs (the step
+/// clones the driver and moves its input in) and resolves its target inside, so no xa11y element
+/// is held across an `.await`.
+///
+/// # Errors
+/// What the closure returns; a panic in it (or a pool that was shut down) is a
+/// [`StepError::Failed`], never a panic in the server.
+pub(crate) async fn blocking<T, F>(f: F) -> Result<T, StepError>
+where
+    T: Send + 'static,
+    F: FnOnce() -> Result<T, StepError> + Send + 'static,
+{
+    tokio::task::spawn_blocking(f)
+        .await
+        .map_err(StepError::failed)?
+}
+
 const DESCRIPTION: &str = "Accessibility driver (xa11y)";
 
 /// How long `step_turn` takes, for now.
@@ -186,15 +204,16 @@ impl Driver for A11yDriver {
         DriverRunContext::empty()
     }
 
-    /// Asks the human once before a plan that acts (see [`human::approve_plan`]). The steps are
+    /// Asks the human once before a plan that acts (see [`human::approve_plan`]), waiting at most
+    /// [`A11yDriver::approval_timeout`]; no answer counts as No. The steps are
     /// told apart by [`Driver::steps`], so this asks nothing until the steps are registered there.
-    fn begin_plan(
+    async fn begin_plan(
         &self,
         _ctx: &DriverRunContext<()>,
         calls: &[Call],
         mode: ApprovalMode,
     ) -> Result<(), StepError> {
-        human::approve_plan(self.steps(), calls, mode)
+        human::approve_plan(self.steps(), calls, mode, self.approval_timeout()).await
     }
 
     fn sequence_approval(&self) -> ApprovalMode {
@@ -214,3 +233,7 @@ static A11Y: hf_driver::DriverEntry = hf_driver::DriverEntry {
     name: "a11y",
     make: make_a11y,
 };
+
+#[cfg(test)]
+#[path = "driver_tests.rs"]
+mod tests;
