@@ -23,6 +23,7 @@
   "purpose_context": "Today a step blocks its thread while a dialog is open or xa11y works, so one waiting step stalls the server. Steps become async, blocking bodies move to spawn_blocking, dialogs answer over a oneshot, and the plan approval question stops waiting after the approval timeout and counts as No.",
   "purpose_tldr": "All driver steps become async fn; hf_gui gets async ask and confirm; the plan question gets a timeout.",
   "slug": "async-steps-dialogs-01M96DJB",
+  "status_phase": "1",
   "target_branch": "feat/async-steps-dialogs",
   "topology": "single_branch",
   "vcs": "git",
