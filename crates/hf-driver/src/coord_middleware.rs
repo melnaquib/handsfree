@@ -1,8 +1,8 @@
 //! The middleware that sits in front of the tools of every driver. A request names its driver in
 //! `run_cxt.driver_id`; before that driver's tool runs, the middleware reports progress, waits for
 //! the driver's `step_turn` with the `run_cxt`, reports progress, replaces the args with what the
-//! middleware's own `eval_overrides` returns (empty for now), and reports progress again. A request that names no known
-//! driver is left alone.
+//! middleware's own `eval_overrides` returns (empty for now), and reports progress again. A
+//! request that names no known driver is left alone.
 
 use std::future::Future;
 use std::pin::Pin;

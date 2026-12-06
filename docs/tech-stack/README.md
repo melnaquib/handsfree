@@ -38,7 +38,7 @@ Library first: a row's example link is where the code starts and whose shape it 
 | MCP server     | [pmcp](https://github.com/paiml/rust-mcp-sdk) | [pmcp ref](pmcp-ref/README.md) |
 | MCP Protocol   | stdio and / or http                        |                                        |
 | Tool schemas   | schemars                                   | typed tool schemas                     |
-| Expressions    | CEL,`cel` 0.15.0 (exact pin)               | [0002](adr/0002-cel.md)                |
+| Expressions    | CEL, [`cel`](https://crates.io/crates/cel) 0.15.0 (exact pin, `json` feature; [GitHub](https://github.com/cel-rust/cel-rust), [spec](https://github.com/google/cel-spec)) | [0002](adr/0002-cel.md) |
 | Expressions    | starlak; deferred                          | [0002](adr/0002-cel.md)                |
 | Driver RPC     | JSON-RPC 2.0, NDJSON                       | [0003](adr/0003-driver-rpc.md)         |
 | GUI            | egui, eframe ([examples](https://github.com/emilk/egui/tree/main/examples)) | [GUI principles](gui.md) |

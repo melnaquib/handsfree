@@ -49,6 +49,9 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 async-trait = "0.1"
 linkme = "0.3"
 
+# Expressions (CEL): exact pin, `json` feature for `Value::json()` (tech stack, ADR 0002)
+cel = { version = "=0.15.0", features = ["json"] }
+
 # Error handling
 anyhow = "1"
 thiserror = "2"
