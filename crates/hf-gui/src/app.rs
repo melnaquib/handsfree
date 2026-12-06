@@ -1,6 +1,6 @@
 //! The standalone Settings and About windows (`handsfree settings`, `handsfree about`, used without
-//! the tray). Each is a plain eframe window of its own process that ends when the user is done with
-//! it. With the tray running, the same content is shown as viewports of its one egui loop (see
+//! the tray; explicit user commands, never started by the tray). Each is a plain eframe window of
+//! its own process that ends when the user is done with it. With the tray running, the same content is shown as viewports of its one egui loop (see
 //! `windows.rs`).
 
 use crate::about;

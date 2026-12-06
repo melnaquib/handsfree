@@ -5,8 +5,8 @@
 //! - One Status, one Settings and one About window at a time: asking again focuses the open one.
 //! - Closing a window (its button, Save, Cancel, or the title bar) only ends that viewport. The root
 //!   window, the overlay and the app go on; only Quit ends `run`.
-//! - Without the tray (`handsfree settings`, `handsfree about`), and on Wayland, the windows in
-//!   `app.rs` are used, each in a process of its own (see `mainloop.rs`).
+//! - Dialogs always run in this process, as viewports (never in another process). The windows in
+//!   `app.rs` are only for the explicit commands `handsfree settings` and `handsfree about`.
 
 use crate::about;
 use crate::app::theme;

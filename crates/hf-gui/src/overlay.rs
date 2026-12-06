@@ -172,9 +172,9 @@ pub(crate) fn viewport_builder() -> egui::ViewportBuilder {
 }
 
 /// The root window where the overlay is unsupported (Wayland): an ordinary, decorated, visible
-/// "handsfree status" window with the run log. It is not minimized: Wayland lets a client minimize
-/// itself but never restore itself, so a minimized root could not come back. Closing it ends the
-/// egui loop and Settings and About fall back to separate processes.
+/// "handsfree status" window with the run log. It is visible at start. Closing it must not end the
+/// egui loop (every dialog is a viewport of it), so a close request minimizes it instead; Wayland
+/// lets a client minimize itself but never restore itself, so it can then only request attention.
 pub(crate) fn status_root_viewport() -> egui::ViewportBuilder {
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("handsfree status")
@@ -187,6 +187,27 @@ pub(crate) fn status_root_viewport() -> egui::ViewportBuilder {
         });
     }
     viewport
+}
+
+/// What the status root window does with a close request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CloseAction {
+    /// Nothing was asked.
+    None,
+    /// Refuse the close and minimize the window.
+    Minimize,
+    /// Let it close: the app is quitting.
+    Allow,
+}
+
+/// A close request on the status root minimizes the window, unless the app is quitting (Quit closes
+/// the root through the same request and must go through).
+pub(crate) fn close_action(close_requested: bool, quitting: bool) -> CloseAction {
+    match (close_requested, quitting) {
+        (false, _) => CloseAction::None,
+        (true, true) => CloseAction::Allow,
+        (true, false) => CloseAction::Minimize,
+    }
 }
 
 /// What is on show.
@@ -408,9 +429,7 @@ pub(crate) fn run_on_main(ui_loop: UiLoop) -> Option<Result<(), GuiError>> {
     if ended.is_none() {
         if status_root {
             // The overlay was already unavailable for its own reason; keep that reason.
-            tracing::info!(
-                "the status window ended (Wayland cannot hide or restore a window); the tray keeps running and Settings and About now open as separate processes"
-            );
+            tracing::error!("the status window ended unexpectedly: {why}");
         } else {
             tracing::warn!("{why}");
             overlay.fail(why);
@@ -465,10 +484,21 @@ impl OverlayApp {
 }
 
 impl OverlayApp {
-    /// One frame of the status root window: the run log. A close request is not refused: the
-    /// window ends and the loop with it (see [`status_root_viewport`]).
+    /// One frame of the status root window: the run log. A close request minimizes the window and
+    /// is cancelled, so the loop (and every dialog) goes on, except when the app is quitting.
     fn status_frame(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         crate::app::theme(ctx);
+        let quitting = self
+            .ui_loop
+            .as_ref()
+            .is_some_and(|l| lock(&l.result).is_some());
+        match close_action(ctx.input(|i| i.viewport().close_requested()), quitting) {
+            CloseAction::Minimize => {
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+            }
+            CloseAction::None | CloseAction::Allow => {}
+        }
         #[cfg(target_os = "linux")]
         crate::status::show(ui);
         #[cfg(not(target_os = "linux"))]
