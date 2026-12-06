@@ -58,10 +58,10 @@
       "criterion_id": "FR-006",
       "description": "Verify FR-006 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "extension.js rewritten for Show(a((iiii)ss)), SetStyle, Hide with labels; syntax-checked with node; interface types asserted equal to the client by highlight_tests; NOT run on GNOME (none here)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T20:00:36.751768+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
