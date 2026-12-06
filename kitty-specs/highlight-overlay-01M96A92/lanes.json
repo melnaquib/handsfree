@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "mission_slug": "highlight-overlay-01M96A92",
+  "mission_id": "01M96A92PA6AASD6KTFYXV2WWY",
+  "mission_branch": "kitty/mission-highlight-overlay-01M96A92",
+  "target_branch": "feat/highlight-overlay",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "crates/hf-gui/src/highlight.rs",
+        "crates/hf-gui/src/highlight_tests.rs",
+        "crates/hf-gui/src/lib.rs"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "crates/handsfree/src/config.rs",
+        "crates/handsfree/src/main.rs",
+        "docs/tech-stack/gui.md",
+        "help/README.md"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-12-06T18:38:57.523226+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "b1e8090bd953ff6bb861fa107ef2306a6f8fd909"
+}
