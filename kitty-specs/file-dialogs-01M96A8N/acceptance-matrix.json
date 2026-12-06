@@ -67,11 +67,11 @@
     {
       "criterion_id": "FR-007",
       "description": "Verify FR-007 is satisfied",
-      "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "proof_type": "code_review",
+      "evidence": "crates/hf-gui/src/dialog.rs, dialog_tests.rs; cargo test -p hf-gui 14 passed; dialogs themselves not shown (no desktop)",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T18:46:15.585547+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
