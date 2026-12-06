@@ -28,10 +28,10 @@
       "criterion_id": "FR-003",
       "description": "Verify FR-003 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "highlight_tests.rs wayland_is_unsupported_by_session_type_even_with_xwayland, wayland_is_unsupported_by_wayland_display, linux_without_any_display_is_an_error, an_unsupported_or_invalid_request_makes_no_window",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-06T18:55:48.311048+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
