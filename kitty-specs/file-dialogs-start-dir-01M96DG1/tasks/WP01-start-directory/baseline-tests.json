@@ -1,0 +1,13 @@
+{
+  "wp_id": "WP01",
+  "captured_at": "2026-12-06T19:34:15Z",
+  "base_branch": "feat/file-dialogs-start-dir",
+  "base_commit": "11a76e44adea8b825d37cbfbde9c292dd3997ba0",
+  "test_runner": "pytest",
+  "total": 0,
+  "passed": 0,
+  "failed": 0,
+  "skipped": 0,
+  "failures": [],
+  "source_identity": "GateCoverageScopeSource/junit_xml"
+}
