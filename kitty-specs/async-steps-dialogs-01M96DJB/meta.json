@@ -10,5 +10,7 @@
   "purpose_tldr": "All driver steps become async fn; hf_gui gets async ask and confirm; the plan question gets a timeout.",
   "slug": "async-steps-dialogs-01M96DJB",
   "target_branch": "feat/async-steps-dialogs",
-  "topology": "single_branch"
+  "topology": "single_branch",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-06T19:38:26.508584+00:00"
 }
