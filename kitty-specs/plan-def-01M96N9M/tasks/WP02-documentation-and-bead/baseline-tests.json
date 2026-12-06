@@ -1,0 +1,13 @@
+{
+  "wp_id": "WP02",
+  "captured_at": "2026-12-06T21:57:53Z",
+  "base_branch": "feat/plan-def",
+  "base_commit": "c7b5787833c50c10d517a1bae99ed2691f3a0f45",
+  "test_runner": "pytest",
+  "total": 0,
+  "passed": 0,
+  "failed": 0,
+  "skipped": 0,
+  "failures": [],
+  "source_identity": "GateCoverageScopeSource/junit_xml"
+}
