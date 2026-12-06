@@ -51,9 +51,31 @@ impl GuiLauncher for EguiGui {
         if !hf_driver::human::install(confirm_box, notify_box) {
             tracing::debug!("the driver dialogs were already installed");
         }
+        hf_gui::set_highlight_test(std::sync::Arc::new(highlight_test));
         hf_gui::run().map_err(|e| GuiError(e.to_string()))?;
         Ok(GuiOutcome::Closed)
     }
+}
+
+/// What the tray's "Highlight test" does: a fixed rectangle with a title and a description through
+/// the platform-aware [`crate::highlight::Overlay`], the same one the `handsfree highlight` command
+/// uses (the GNOME extension on GNOME, the tray's egui overlay elsewhere). The error text is why it
+/// could not be shown; the tray logs it as a warning.
+///
+/// # Errors
+/// The settings could not be read, or the overlay is unavailable.
+#[cfg(feature = "gui")]
+fn highlight_test() -> Result<(), String> {
+    use crate::highlight::{Item, Overlay, Rect};
+    let settings = hf_config::Settings::load().map_err(|e| e.to_string())?;
+    let rect = Rect::new(200, 200, 320, 160).map_err(|e| e.to_string())?;
+    let item = Item::new(rect)
+        .with_title("handsfree")
+        .with_descr("highlight test");
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP").ok();
+    Overlay::detect(desktop.as_deref(), settings.highlight.style())
+        .try_show(&[item], None)
+        .map_err(|e| e.to_string())
 }
 
 /// The driver's Yes/No question as a native box, awaited. Only Yes is true.

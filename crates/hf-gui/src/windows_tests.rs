@@ -71,3 +71,34 @@ fn cancel_closes_the_settings_window_without_writing_and_it_can_open_again() {
     windows.open_settings_with(dialog());
     assert!(windows.is_open(Window::Settings));
 }
+
+#[test]
+fn the_status_viewport_opens_once_focuses_on_a_second_request_and_closes_alone() {
+    let mut windows = Windows::default();
+    assert_eq!(windows.open(Window::Status, false), Opened::New);
+    assert_eq!(windows.open(Window::Status, false), Opened::Focused);
+    assert!(windows.focus_status && !windows.restore_root);
+    windows.open_settings_with(dialog());
+    let mut harness = Harness::new_ui(|ui| windows.show(ui.ctx()));
+    harness.run();
+    assert!(harness
+        .query_all_by_label("handsfree status")
+        .next()
+        .is_some());
+    drop(harness);
+    assert!(windows.is_open(Window::Status));
+    assert!(windows.is_open(Window::Settings));
+}
+
+#[test]
+fn where_the_root_is_the_status_window_a_request_restores_the_root() {
+    let mut windows = Windows::new(true);
+    assert!(windows.is_open(Window::Status));
+    assert_eq!(windows.open(Window::Status, false), Opened::Focused);
+    assert!(windows.restore_root);
+    assert!(!windows.status, "no second status viewport is opened");
+    let mut harness = Harness::new_ui(|ui| windows.show(ui.ctx()));
+    harness.run();
+    drop(harness);
+    assert!(!windows.restore_root, "the restore request was sent once");
+}

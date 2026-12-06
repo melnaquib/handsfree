@@ -171,6 +171,24 @@ pub(crate) fn viewport_builder() -> egui::ViewportBuilder {
         .with_active(false)
 }
 
+/// The root window where the overlay is unsupported (Wayland): an ordinary, decorated, visible
+/// "handsfree status" window with the run log. It is not minimized: Wayland lets a client minimize
+/// itself but never restore itself, so a minimized root could not come back. Closing it ends the
+/// egui loop and Settings and About fall back to separate processes.
+pub(crate) fn status_root_viewport() -> egui::ViewportBuilder {
+    let mut viewport = egui::ViewportBuilder::default()
+        .with_title("handsfree status")
+        .with_inner_size([560.0, 380.0]);
+    if let Some((rgba, width, height)) = crate::app::icon_rgba() {
+        viewport = viewport.with_icon(egui::IconData {
+            rgba,
+            width,
+            height,
+        });
+    }
+    viewport
+}
+
 /// What is on show.
 #[derive(Debug, Clone)]
 pub(crate) struct Scene {
@@ -242,6 +260,13 @@ impl Overlay {
     pub(crate) fn attach(&self, ctx: egui::Context) {
         *lock(&self.ctx) = Some(ctx);
         *lock(&self.status) = Status::Running;
+    }
+
+    /// The window exists, but only as the status window (and for Settings and About): the overlay
+    /// stays unavailable, with the reason from [`Overlay::fail`].
+    #[cfg(target_os = "linux")]
+    fn attach_windows_only(&self, ctx: egui::Context) {
+        *lock(&self.ctx) = Some(ctx);
     }
 
     /// The overlay cannot run (any more).
@@ -337,25 +362,40 @@ pub(crate) struct UiLoop {
 #[cfg(target_os = "linux")]
 pub(crate) fn run_on_main(ui_loop: UiLoop) -> Option<Result<(), GuiError>> {
     let overlay = &GLOBAL;
-    // Where the overlay is unsupported (Wayland, no display) there is no root window at all: a
-    // compositor may reject a tiny transparent surface, and Settings and About are then separate
-    // processes (see `mainloop.rs`).
-    if let Err(err) = highlight_supported() {
-        overlay.fail(err.0);
+    let supported = highlight_supported();
+    if !crate::mainloop::has_display() {
+        overlay.fail(supported.err().map_or_else(String::new, |e| e.0));
         return None;
     }
-    overlay.begin();
+    // Where the overlay works (X11) the root window is the hidden overlay window. Where it does not
+    // (Wayland) the root is a real, ordinary, visible "handsfree status" window that
+    // shows the run log: a compositor rejected a transparent 1x1 root, so this is an experiment in
+    // whether a real window makes it accept the viewports of Settings and About.
+    let status_root = supported.is_err();
+    match &supported {
+        Err(err) => overlay.fail(err.0.clone()),
+        Ok(()) => overlay.begin(),
+    }
     let result = std::sync::Arc::clone(&ui_loop.result);
     let options = eframe::NativeOptions {
-        viewport: viewport_builder(),
+        viewport: if status_root {
+            status_root_viewport()
+        } else {
+            viewport_builder()
+        },
         ..Default::default()
     };
     let ran = eframe::run_native(
         "handsfree highlight",
         options,
         Box::new(move |cc| {
-            overlay.attach(cc.egui_ctx.clone());
+            if status_root {
+                overlay.attach_windows_only(cc.egui_ctx.clone());
+            } else {
+                overlay.attach(cc.egui_ctx.clone());
+            }
             let mut app = OverlayApp::new(overlay);
+            app.root_status = status_root;
             app.ui_loop = Some(ui_loop);
             Ok(Box::new(app))
         }),
@@ -366,8 +406,15 @@ pub(crate) fn run_on_main(ui_loop: UiLoop) -> Option<Result<(), GuiError>> {
     };
     let ended = lock(&result).take();
     if ended.is_none() {
-        tracing::warn!("{why}");
-        overlay.fail(why);
+        if status_root {
+            // The overlay was already unavailable for its own reason; keep that reason.
+            tracing::info!(
+                "the status window ended (Wayland cannot hide or restore a window); the tray keeps running and Settings and About now open as separate processes"
+            );
+        } else {
+            tracing::warn!("{why}");
+            overlay.fail(why);
+        }
     }
     ended
 }
@@ -378,6 +425,8 @@ struct OverlayApp {
     /// The generation whose geometry the window has.
     applied: Option<u64>,
     shown: bool,
+    /// The root window is the status window (Wayland), not the overlay window.
+    root_status: bool,
     /// The tray's messages, handled in each frame (Linux).
     #[cfg(target_os = "linux")]
     ui_loop: Option<UiLoop>,
@@ -389,6 +438,7 @@ impl OverlayApp {
             overlay,
             applied: None,
             shown: false,
+            root_status: false,
             #[cfg(target_os = "linux")]
             ui_loop: None,
         }
@@ -414,9 +464,25 @@ impl OverlayApp {
     }
 }
 
+impl OverlayApp {
+    /// One frame of the status root window: the run log. A close request is not refused: the
+    /// window ends and the loop with it (see [`status_root_viewport`]).
+    fn status_frame(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        crate::app::theme(ctx);
+        #[cfg(target_os = "linux")]
+        crate::status::show(ui);
+        #[cfg(not(target_os = "linux"))]
+        let _ = ui;
+    }
+}
+
 impl eframe::App for OverlayApp {
-    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
-        egui::Rgba::TRANSPARENT.to_array()
+    fn clear_color(&self, visuals: &egui::Visuals) -> [f32; 4] {
+        if self.root_status {
+            egui::Rgba::from(visuals.panel_fill).to_array()
+        } else {
+            egui::Rgba::TRANSPARENT.to_array()
+        }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -427,6 +493,10 @@ impl eframe::App for OverlayApp {
             if let Some(ui_loop) = &self.ui_loop {
                 lock(&ui_loop.windows).show(&ctx);
             }
+        }
+        if self.root_status {
+            self.status_frame(ui, &ctx);
+            return;
         }
         let now = Instant::now();
         let Some(scene) = self.overlay.current(now) else {

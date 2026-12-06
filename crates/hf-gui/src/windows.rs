@@ -1,8 +1,8 @@
-//! The Settings and About windows of the running tray app, as egui viewports of the one egui loop on
+//! The Status, Settings and About windows of the running tray app, as egui viewports of the one egui loop on
 //! the main thread (Linux). They are not separate processes and need no second winit event loop: a
 //! window exists while this state says so, and egui creates or closes the OS window to match.
 //!
-//! - One Settings window and one About window at a time: asking again focuses the open one.
+//! - One Status, one Settings and one About window at a time: asking again focuses the open one.
 //! - Closing a window (its button, Save, Cancel, or the title bar) only ends that viewport. The root
 //!   window, the overlay and the app go on; only Quit ends `run`.
 //! - Without the tray (`handsfree settings`, `handsfree about`), and on Wayland, the windows in
@@ -21,6 +21,9 @@ pub(crate) enum Window {
     Settings,
     /// The About box.
     About,
+    /// The status window with the run log. Where the root window is itself the status window
+    /// (Wayland) this restores and focuses the root window instead of opening a viewport.
+    Status,
 }
 
 /// What asking for a window did.
@@ -42,6 +45,13 @@ pub(crate) struct Windows {
     about_minimized: bool,
     focus_settings: bool,
     focus_about: bool,
+    /// The root window is the status window (it is always there; opening it restores it).
+    root_is_status: bool,
+    /// The Status viewport is open (not used when the root is the status window).
+    status: bool,
+    focus_status: bool,
+    /// Focus the root (status) window at the next frame.
+    restore_root: bool,
 }
 
 fn settings_id() -> egui::ViewportId {
@@ -66,13 +76,27 @@ fn builder(title: &str, size: [f32; 2]) -> egui::ViewportBuilder {
     viewport
 }
 
+fn status_id() -> egui::ViewportId {
+    egui::ViewportId::from_hash_of("handsfree status window")
+}
+
 impl Windows {
+    /// The windows of a loop whose root window is the status window (`root_is_status`) or the
+    /// hidden overlay window.
+    pub(crate) fn new(root_is_status: bool) -> Self {
+        Self {
+            root_is_status,
+            ..Self::default()
+        }
+    }
+
     /// Whether the window is open.
     #[cfg(test)]
     pub(crate) fn is_open(&self, window: Window) -> bool {
         match window {
             Window::Settings => self.settings.is_some(),
             Window::About => self.about,
+            Window::Status => self.root_is_status || self.status,
         }
     }
 
@@ -101,6 +125,18 @@ impl Windows {
                     }
                 }
             }
+            Window::Status => {
+                if self.root_is_status {
+                    self.restore_root = true;
+                    return Opened::Focused;
+                }
+                if self.status {
+                    self.focus_status = true;
+                    return Opened::Focused;
+                }
+                self.status = true;
+                Opened::New
+            }
             Window::About => {
                 if self.about {
                     self.focus_about = true;
@@ -122,6 +158,27 @@ impl Windows {
     /// Draw the open windows as viewports of `ctx` and close the ones the user is done with. Call
     /// it every frame of the root window.
     pub(crate) fn show(&mut self, ctx: &egui::Context) {
+        if std::mem::take(&mut self.restore_root) {
+            focus_root(ctx);
+        }
+        if self.status {
+            if std::mem::take(&mut self.focus_status) {
+                focus(ctx, status_id());
+            }
+            let done = ctx.show_viewport_immediate(
+                status_id(),
+                builder("handsfree status", [560.0, 380.0]),
+                |ui, _class| {
+                    theme(ui.ctx());
+                    let wanted = ui.input(|i| i.viewport().close_requested());
+                    crate::status::show(ui);
+                    wanted
+                },
+            );
+            if done {
+                self.status = false;
+            }
+        }
         if let Some(dialog) = &mut self.settings {
             if std::mem::take(&mut self.focus_settings) {
                 focus(ctx, settings_id());
@@ -161,6 +218,15 @@ impl Windows {
             }
         }
     }
+}
+
+/// Ask for the status root window to come forward. Best effort: Wayland may refuse to raise a
+/// window, so it also requests the user's attention.
+fn focus_root(ctx: &egui::Context) {
+    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+    ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(
+        egui::UserAttentionType::Informational,
+    ));
 }
 
 /// Bring a window to the front, restoring it when it is minimized.
