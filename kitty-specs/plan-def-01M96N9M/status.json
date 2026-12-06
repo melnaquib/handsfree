@@ -57,6 +57,9 @@
       "last_event_id": "01M96NVN0TY1HW1GCAVNXREW9Q",
       "last_transition_at": "2026-12-06T21:58:44.506905+00:00",
       "model": "__resolved_model_absent__",
+      "notes": [
+        "Review passed: doc matches code names and defaults; link added; no reference-project mention; gate clean."
+      ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
         "feedback_path": "/mnt/data1/data1/p/handsfree/ws/pd-work/kitty-specs/plan-def-01M96N9M/tasks/WP02-documentation-and-bead/review-cycle-1.md",
