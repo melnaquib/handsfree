@@ -3,7 +3,7 @@
 
 use eframe::egui;
 use elegance::{Accent, Button, Callout, CalloutTone, Card, Select, Switch, TabBar, TextInput};
-use hf_config::{PermissionExpiry, Settings, SettingsError};
+use hf_config::{PermissionExpiry, SequenceApproval, Settings, SettingsError};
 use std::path::PathBuf;
 
 /// What the dialog wants the app to do after a frame.
@@ -48,6 +48,13 @@ fn expiry_text(e: PermissionExpiry) -> &'static str {
         PermissionExpiry::AfterTime => "after time",
     }
 }
+
+const SEQUENCE_APPROVAL: [(SequenceApproval, &str); 4] = [
+    (SequenceApproval::None, "none"),
+    (SequenceApproval::AtStart, "at start"),
+    (SequenceApproval::PerStepAct, "each act step"),
+    (SequenceApproval::PerStep, "each step"),
+];
 
 impl SettingsDialog {
     /// Start editing a copy of `current`; Save writes to `path`.
@@ -200,6 +207,18 @@ impl SettingsDialog {
                             egui::DragValue::new(&mut d.run.plan_max_time_secs).range(1..=86_400),
                         )
                     });
+                    row(ui, "Approval timeout (s)", |ui| {
+                        ui.add(
+                            egui::DragValue::new(&mut d.run.approval_timeout_secs)
+                                .range(1..=86_400),
+                        )
+                    });
+                    ui.add(
+                        Select::new("sequence_approval", &mut d.run.sequence_approval)
+                            .label("Sequence approval")
+                            .width(200.0)
+                            .options(SEQUENCE_APPROVAL),
+                    );
                 });
             }
             _ => {
