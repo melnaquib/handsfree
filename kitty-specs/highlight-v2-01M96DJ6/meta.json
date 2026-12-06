@@ -1,6 +1,8 @@
 {
+  "accept_commit": "6010a0db82bcb0ff3dae0cc544568f3356d39705",
   "acceptance_history": [
     {
+      "accept_commit": "6010a0db82bcb0ff3dae0cc544568f3356d39705",
       "acceptance_mode": "local",
       "accepted_at": "2026-12-06T20:01:10.124194+00:00",
       "accepted_by": "melnaquib",
