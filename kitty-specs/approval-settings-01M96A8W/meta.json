@@ -23,7 +23,6 @@
   "purpose_context": "Bead hf-vfj.8. hf-config gets run.approval_timeout_secs and run.sequence_approval, validated; the settings dialog shows them; A11yDriver takes the mode and timeout so its sequence_approval() returns the configured mode.",
   "purpose_tldr": "Settings and dialog carry the approval timeout (default 120 s) and the sequence approval mode (default at_start); the a11y driver can be given them.",
   "slug": "approval-settings-01M96A8W",
-  "status_phase": "1",
   "target_branch": "feat/approval-settings",
   "topology": "single_branch",
   "vcs": "git",

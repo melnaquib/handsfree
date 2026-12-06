@@ -198,3 +198,15 @@ fn a_call_can_tighten_the_mode_but_not_loosen_it() {
     assert_eq!(run(&d, Some(ApprovalMode::None)), "begin 0 AtStart");
     assert_eq!(run(&d, None), "begin 0 AtStart");
 }
+
+#[test]
+fn settings_modes_convert_to_the_mode_with_the_same_name() {
+    use hf_config::SequenceApproval as S;
+    for s in [S::None, S::AtStart, S::PerStepAct, S::PerStep] {
+        let mode = ApprovalMode::from(s);
+        let a = serde_json::to_value(s).unwrap();
+        let b = serde_json::to_value(mode).unwrap();
+        assert_eq!(a, b, "{s:?}");
+    }
+    assert_eq!(ApprovalMode::from(S::default()), ApprovalMode::default());
+}

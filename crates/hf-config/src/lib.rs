@@ -168,6 +168,27 @@ pub struct Run {
     pub default_step_delay_ms: u64,
     /// The longest a plan may wait for anything (a plan, a run, a step's result), seconds.
     pub plan_max_time_secs: u64,
+    /// How long the host waits for the human to answer an approval request, seconds. Greater than 0.
+    pub approval_timeout_secs: u64,
+    /// How a sequence of steps is approved; a call may only tighten it.
+    pub sequence_approval: SequenceApproval,
+}
+
+/// How a sequence of steps is approved, loosest to strictest. The driver crate has the type that
+/// acts on it (`hf_driver::ApprovalMode`, which converts from this one); this copy exists because
+/// this crate cannot depend on the driver crate.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SequenceApproval {
+    /// The sequence asks nothing of its own; steps whose rule is "ask" count as granted.
+    None,
+    /// The human approves the whole plan once, up front.
+    #[default]
+    AtStart,
+    /// Every act call asks as it would on its own; read calls ask nothing.
+    PerStepAct,
+    /// Every call asks as it would on its own.
+    PerStep,
 }
 
 /// A model endpoint. `api_key_env` is the NAME of an environment variable.
@@ -258,6 +279,14 @@ impl Run {
     }
 }
 
+impl Run {
+    /// [`Run::approval_timeout_secs`] as a duration.
+    #[must_use]
+    pub fn approval_timeout(&self) -> std::time::Duration {
+        std::time::Duration::from_secs(self.approval_timeout_secs)
+    }
+}
+
 impl Default for Run {
     fn default() -> Self {
         Self {
@@ -265,6 +294,8 @@ impl Default for Run {
             pause_on_user_activity: true,
             default_step_delay_ms: 100,
             plan_max_time_secs: 15 * 60,
+            approval_timeout_secs: 120,
+            sequence_approval: SequenceApproval::default(),
         }
     }
 }
@@ -304,6 +335,9 @@ impl Settings {
         }
         if self.run.plan_max_time_secs == 0 {
             return bad("run.plan_max_time_secs", "must be greater than 0");
+        }
+        if self.run.approval_timeout_secs == 0 {
+            return bad("run.approval_timeout_secs", "must be greater than 0");
         }
         if self.screenshots.interval_secs == 0 {
             return bad("screenshots.interval_secs", "must be greater than 0");
@@ -454,5 +488,90 @@ mod tests {
         assert!(!msg.contains(secret));
         s.llm.api_key_env = "OPENAI_API_KEY".into();
         assert!(s.validate().is_ok());
+    }
+
+    fn temp_file(contents: &str) -> PathBuf {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static N: AtomicU32 = AtomicU32::new(0);
+        let dir = std::env::temp_dir().join(format!(
+            "hf-config-approval-{}-{}",
+            std::process::id(),
+            N.fetch_add(1, Ordering::Relaxed)
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("settings.toml");
+        std::fs::write(&path, contents).unwrap();
+        path
+    }
+
+    #[test]
+    fn approval_defaults_are_120_seconds_and_at_start() {
+        let run = Run::default();
+        assert_eq!(run.approval_timeout_secs, 120);
+        assert_eq!(run.approval_timeout(), std::time::Duration::from_secs(120));
+        assert_eq!(run.sequence_approval, SequenceApproval::AtStart);
+    }
+
+    #[test]
+    fn missing_approval_keys_use_defaults() {
+        let path = temp_file("[run]\ndefault_step_delay_ms = 7\n");
+        let s = Settings::load_from(&path).unwrap();
+        assert_eq!(s.run.default_step_delay_ms, 7);
+        assert_eq!(s.run.approval_timeout_secs, 120);
+        assert_eq!(s.run.sequence_approval, SequenceApproval::AtStart);
+    }
+
+    #[test]
+    fn approval_keys_are_read_for_every_mode() {
+        for (name, mode) in [
+            ("none", SequenceApproval::None),
+            ("at_start", SequenceApproval::AtStart),
+            ("per_step_act", SequenceApproval::PerStepAct),
+            ("per_step", SequenceApproval::PerStep),
+        ] {
+            let path = temp_file(&format!(
+                "[run]\napproval_timeout_secs = 30\nsequence_approval = \"{name}\"\n"
+            ));
+            let s = Settings::load_from(&path).unwrap();
+            assert_eq!(s.run.approval_timeout_secs, 30);
+            assert_eq!(s.run.sequence_approval, mode, "{name}");
+        }
+    }
+
+    #[test]
+    fn unknown_mode_and_unknown_key_are_errors() {
+        let path = temp_file("[run]\nsequence_approval = \"per_op\"\n");
+        let msg = Settings::load_from(&path).unwrap_err().to_string();
+        assert!(msg.contains("per_op"), "{msg}");
+        let path = temp_file("[run]\napproval_timeout = 5\n");
+        let msg = Settings::load_from(&path).unwrap_err().to_string();
+        assert!(msg.contains("approval_timeout"), "{msg}");
+    }
+
+    #[test]
+    fn zero_approval_timeout_is_refused_on_validate_load_and_save() {
+        let mut s = Settings::default();
+        s.run.approval_timeout_secs = 0;
+        let msg = s.validate().unwrap_err().to_string();
+        assert!(msg.contains("run.approval_timeout_secs"), "{msg}");
+        let path = temp_file("[run]\napproval_timeout_secs = 0\n");
+        let msg = Settings::load_from(&path).unwrap_err().to_string();
+        assert!(msg.contains("run.approval_timeout_secs"), "{msg}");
+        let out = path.with_file_name("out.toml");
+        assert!(s.save_to(&out).is_err());
+        assert!(!out.exists());
+    }
+
+    #[test]
+    fn approval_settings_survive_a_save_and_load() {
+        let path = temp_file("");
+        let mut s = Settings::default();
+        s.run.approval_timeout_secs = 45;
+        s.run.sequence_approval = SequenceApproval::PerStepAct;
+        s.save_to(&path).unwrap();
+        let back = Settings::load_from(&path).unwrap();
+        assert_eq!(back.run.approval_timeout_secs, 45);
+        assert_eq!(back.run.sequence_approval, SequenceApproval::PerStepAct);
+        assert!(SequenceApproval::None < SequenceApproval::PerStep);
     }
 }
