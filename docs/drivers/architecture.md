@@ -44,6 +44,13 @@ client tools/call a11y_tree {root, depth, run_cxt?}
 | a11y steps (one impl block), input/output structs | `hf-driver-a11y` (`steps.rs`, `steps_read.rs`, `steps_act.rs`) |
 | Server wiring | `hf-handeye-core` |
 
+## Async
+
+- Every step is an `async fn`. Blocking bodies (xa11y, processes, the clipboard) run in `tokio::task::spawn_blocking` through the `blocking` helper of `hf-driver-a11y`; step futures must be `Send`. Details: [step macros](step-macros.md#async-steps-built).
+- Asking the human is async: the hooks of `hf_driver::human` are `fn(String, String, Option<Duration>) -> DialogFuture` (a boxed `Send` future of `bool`), `human::confirm` and `human::notify` are `async fn`. `handsfree` installs hooks over `hf_gui::confirm_async` and `ask_async`; `hf-driver` depends on neither `hf-gui` nor `rfd`.
+- The plan question (`human::approve_plan(steps, calls, mode, timeout)`) is bounded by the driver's approval timeout (`run.approval_timeout_secs`, `A11yDriver::approval_timeout()`): the timeout goes to the dialog and also to `tokio::time::timeout` around it, and no answer counts as No (`StepError::Denied`). A timed-out native box stays on screen.
+- `Driver::begin_plan` and `run_sequence` are async because of that wait; the steps a sequence runs (`StepSet`) are still plain functions. Moving approval to the middleware or the Plan path is a separate bead.
+
 ## Rules
 
 - One `#[driver]` impl block per driver, in one file (pmcp generates one `McpServer` impl per type).
@@ -55,7 +62,7 @@ client tools/call a11y_tree {root, depth, run_cxt?}
 - `Expr` resolution: target steps return `Unsupported`.
 - `step_turn` is empty; the `StepMeta` registry (limits, security, `human_ix` read in the middleware) does not exist.
 - Tool-name collisions across drivers on one server are not checked.
-- `call_llm` and `call_jev` are `Unsupported` stubs. `user_confirm` and `user_notify` work through `hf_driver::human` (denied when the host installed no dialogs).
+- `call_llm` and `call_jev` are `Unsupported` stubs. `user_confirm` and `user_notify` work through the async hooks of `hf_driver::human` (denied when the host installed no dialogs).
 - Parsing a `# Arguments` doc section into field descriptions.
 - No approval layer on act steps such as `a11y_launch_program`, `a11y_open_target`, `a11y_clipboard_copy` and `a11y_clipboard_paste` (permissions: [clipboard row](../security/permissions.md)).
 - stdio authentication (the owner's call, later).
