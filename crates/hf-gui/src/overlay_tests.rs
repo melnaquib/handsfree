@@ -256,21 +256,6 @@ fn the_status_root_window_is_an_ordinary_visible_window() {
 }
 
 #[test]
-fn the_status_root_minimizes_after_its_first_frame_and_a_close_request_only_minimizes() {
-    assert_eq!(
-        root_actions(1, false),
-        RootActions {
-            cancel_close: false,
-            minimize: false
-        }
-    );
-    assert!(root_actions(2, false).minimize);
-    assert!(!root_actions(3, false).minimize);
-    let closing = root_actions(7, true);
-    assert!(closing.cancel_close && closing.minimize);
-}
-
-#[test]
 fn the_status_root_clears_to_the_panel_colour_and_the_overlay_stays_transparent() {
     let mut app = OverlayApp::new(&GLOBAL);
     let visuals = egui::Visuals::dark();

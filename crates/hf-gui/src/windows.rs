@@ -50,7 +50,7 @@ pub(crate) struct Windows {
     /// The Status viewport is open (not used when the root is the status window).
     status: bool,
     focus_status: bool,
-    /// Restore and focus the root window at the next frame.
+    /// Focus the root (status) window at the next frame.
     restore_root: bool,
 }
 
@@ -159,7 +159,7 @@ impl Windows {
     /// it every frame of the root window.
     pub(crate) fn show(&mut self, ctx: &egui::Context) {
         if std::mem::take(&mut self.restore_root) {
-            focus(ctx, egui::ViewportId::ROOT);
+            focus_root(ctx);
         }
         if self.status {
             if std::mem::take(&mut self.focus_status) {
@@ -218,6 +218,15 @@ impl Windows {
             }
         }
     }
+}
+
+/// Ask for the status root window to come forward. Best effort: Wayland may refuse to raise a
+/// window, so it also requests the user's attention.
+fn focus_root(ctx: &egui::Context) {
+    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+    ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(
+        egui::UserAttentionType::Informational,
+    ));
 }
 
 /// Bring a window to the front, restoring it when it is minimized.

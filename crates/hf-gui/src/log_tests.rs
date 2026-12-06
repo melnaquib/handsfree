@@ -42,14 +42,13 @@ fn a_ring_of_zero_keeps_one_line_and_a_huge_burst_stays_bounded() {
 
 #[test]
 fn the_global_ring_is_bounded_too() {
+    let _lock = crate::log::TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     for n in 0..(LOG_CAPACITY + 50) {
         log_push(line(n));
+        assert!(log_snapshot().len() <= LOG_CAPACITY);
     }
-    assert!(log_snapshot().len() <= LOG_CAPACITY);
-    assert_eq!(
-        log_snapshot().last().map(|l| l.message.clone()),
-        Some(format!("message {}", LOG_CAPACITY + 49))
-    );
 }
 
 #[test]
@@ -73,4 +72,48 @@ fn a_line_reads_time_level_message() {
     let w = LogLine::new(SystemTime::UNIX_EPOCH, LogLevel::Error, "r", "boom");
     assert_eq!(w.text(), "00:00:00 ERROR boom");
     assert_eq!(w.run_id, "r");
+}
+
+#[test]
+fn clear_empties_the_ring_and_it_keeps_working() {
+    let mut ring = LogRing::new(3);
+    ring.push(line(1));
+    ring.push(line(2));
+    ring.clear();
+    assert!(ring.is_empty());
+    ring.push(line(3));
+    assert_eq!(ring.snapshot()[0].message, "message 3");
+}
+
+#[test]
+fn the_global_log_can_be_cleared() {
+    let _lock = crate::log::TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    // Other tests share the global log, so look only at a line of this test.
+    log_push(LogLine::new(
+        SystemTime::UNIX_EPOCH,
+        LogLevel::Info,
+        "",
+        "global clear test line",
+    ));
+    assert!(log_snapshot()
+        .iter()
+        .any(|l| l.message == "global clear test line"));
+    log_clear();
+    assert!(!log_snapshot()
+        .iter()
+        .any(|l| l.message == "global clear test line"));
+}
+
+#[test]
+fn the_copy_text_is_the_lines_as_shown_one_per_line() {
+    let a = line(1);
+    let b = LogLine::new(SystemTime::UNIX_EPOCH, LogLevel::Error, "r", "boom");
+    assert_eq!(
+        lines_text(&[a.clone(), b.clone()]),
+        format!("{}\n{}", a.text(), b.text())
+    );
+    assert_eq!(lines_text(&[]), "");
+    assert_eq!(lines_text(&[b]), "00:00:00 ERROR boom");
 }

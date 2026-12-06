@@ -2,7 +2,7 @@
 //! handsfree's own log (time, level, message) with the run id on top. It shows what handsfree
 //! reports about itself; it has no controls and adds no way to act on the desktop.
 
-use crate::log::{log_snapshot, LogLevel, LogLine};
+use crate::log::{lines_text, log_clear, log_snapshot, LogLevel, LogLine};
 use eframe::egui;
 use std::time::Duration;
 
@@ -28,6 +28,14 @@ pub(crate) fn show(ui: &mut egui::Ui) {
     ui.label(egui::RichText::new("handsfree status").size(20.0).strong());
     ui.weak(header(&lines));
     ui.add_space(4.0);
+    ui.horizontal(|ui| {
+        if ui.button("Copy").clicked() {
+            ui.ctx().copy_text(lines_text(&lines));
+        }
+        if ui.button("Clear").clicked() {
+            log_clear();
+        }
+    });
     ui.separator();
     egui::ScrollArea::vertical()
         .stick_to_bottom(true)

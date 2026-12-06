@@ -171,9 +171,10 @@ pub(crate) fn viewport_builder() -> egui::ViewportBuilder {
         .with_active(false)
 }
 
-/// The root window where the overlay is unsupported: an ordinary, decorated "handsfree status"
-/// window (the log). It is shown and then minimized after its first frame, so the compositor has
-/// presented a frame before the window is minimized.
+/// The root window where the overlay is unsupported (Wayland): an ordinary, decorated, visible
+/// "handsfree status" window with the run log. It is not minimized: Wayland lets a client minimize
+/// itself but never restore itself, so a minimized root could not come back. Closing it ends the
+/// egui loop and Settings and About fall back to separate processes.
 pub(crate) fn status_root_viewport() -> egui::ViewportBuilder {
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("handsfree status")
@@ -186,25 +187,6 @@ pub(crate) fn status_root_viewport() -> egui::ViewportBuilder {
         });
     }
     viewport
-}
-
-/// What the status root window does in a frame.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct RootActions {
-    /// Refuse the close request (closing the status window must not end the app).
-    pub(crate) cancel_close: bool,
-    /// Minimize the window.
-    pub(crate) minimize: bool,
-}
-
-/// The actions of the status root window in frame number `frame` (1 is the first). It minimizes
-/// itself after the first frame has been drawn, and a close request minimizes it instead of ending
-/// the app: only Quit ends the app.
-pub(crate) fn root_actions(frame: u32, close_requested: bool) -> RootActions {
-    RootActions {
-        cancel_close: close_requested,
-        minimize: close_requested || frame == 2,
-    }
 }
 
 /// What is on show.
@@ -386,7 +368,7 @@ pub(crate) fn run_on_main(ui_loop: UiLoop) -> Option<Result<(), GuiError>> {
         return None;
     }
     // Where the overlay works (X11) the root window is the hidden overlay window. Where it does not
-    // (Wayland) the root is a real, ordinary "handsfree status" window that starts minimized and
+    // (Wayland) the root is a real, ordinary, visible "handsfree status" window that
     // shows the run log: a compositor rejected a transparent 1x1 root, so this is an experiment in
     // whether a real window makes it accept the viewports of Settings and About.
     let status_root = supported.is_err();
@@ -424,8 +406,15 @@ pub(crate) fn run_on_main(ui_loop: UiLoop) -> Option<Result<(), GuiError>> {
     };
     let ended = lock(&result).take();
     if ended.is_none() {
-        tracing::warn!("{why}");
-        overlay.fail(why);
+        if status_root {
+            // The overlay was already unavailable for its own reason; keep that reason.
+            tracing::info!(
+                "the status window ended (Wayland cannot hide or restore a window); the tray keeps running and Settings and About now open as separate processes"
+            );
+        } else {
+            tracing::warn!("{why}");
+            overlay.fail(why);
+        }
     }
     ended
 }
@@ -438,8 +427,6 @@ struct OverlayApp {
     shown: bool,
     /// The root window is the status window (Wayland), not the overlay window.
     root_status: bool,
-    /// Frames drawn so far.
-    frames: u32,
     /// The tray's messages, handled in each frame (Linux).
     #[cfg(target_os = "linux")]
     ui_loop: Option<UiLoop>,
@@ -452,7 +439,6 @@ impl OverlayApp {
             applied: None,
             shown: false,
             root_status: false,
-            frames: 0,
             #[cfg(target_os = "linux")]
             ui_loop: None,
         }
@@ -479,22 +465,10 @@ impl OverlayApp {
 }
 
 impl OverlayApp {
-    /// One frame of the status root window: the run log, minimized after the first frame, and a
-    /// close request only minimizes it.
+    /// One frame of the status root window: the run log. A close request is not refused: the
+    /// window ends and the loop with it (see [`status_root_viewport`]).
     fn status_frame(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        self.frames = self.frames.saturating_add(1);
         crate::app::theme(ctx);
-        let actions = root_actions(self.frames, ctx.input(|i| i.viewport().close_requested()));
-        if actions.cancel_close {
-            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-        }
-        if actions.minimize {
-            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
-        }
-        if self.frames == 1 {
-            // A second frame is needed to minimize after the first one was presented.
-            ctx.request_repaint();
-        }
         #[cfg(target_os = "linux")]
         crate::status::show(ui);
         #[cfg(not(target_os = "linux"))]

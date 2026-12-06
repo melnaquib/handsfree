@@ -7,9 +7,11 @@
 //! - Status, Settings and About open as egui viewports of the same loop (see `windows.rs`): no child
 //!   process and no second winit event loop. A second click focuses the open window; closing a
 //!   window ends only that window. The root window of the loop is the hidden overlay window where
-//!   the overlay works (X11) and, where it does not (Wayland), a real "handsfree status" window
-//!   that starts minimized and shows the run log (an experiment: a transparent 1x1 root was
-//!   rejected by a GNOME 50 compositor; see ADR 0008). Status on Wayland restores that root window.
+//!   the overlay works (X11) and, where it does not (Wayland), a real, visible "handsfree status"
+//!   window showing the run log (an experiment: a transparent 1x1 root was rejected by a GNOME 50
+//!   compositor; see ADR 0008). Wayland lets a client minimize itself but not restore itself, so
+//!   nothing is minimized there. Closing the status window ends the egui loop, which triggers the
+//!   fallback below; until then Status focuses it, best effort.
 //! - Fallback: if there is no display for egui, `HANDSFREE_GUI_WINDOWS=processes` is set, or the
 //!   egui window fails or ends, Settings and About open as separate processes (`handsfree settings`,
 //!   `handsfree about`) by [`ProcessHost`]; Status has no process form (it shows this process's
@@ -111,7 +113,7 @@ impl Drop for EndGuard {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum HostKind {
     /// As viewports of the egui loop, whose root window is the hidden overlay window (X11) or the
-    /// minimized status window (Wayland).
+    /// visible status window (Wayland).
     Viewports,
     /// As separate `handsfree settings` / `handsfree about` processes (no display for egui, forced
     /// by `HANDSFREE_GUI_WINDOWS=processes`, or the egui window failed).
@@ -299,8 +301,11 @@ pub(crate) fn run() -> Result<(), GuiError> {
         let host: Arc<Mutex<dyn Host>> = Arc::new(Mutex::new(GuiHost {
             windows: Arc::clone(&windows),
         }));
-        // The About window is there from the start, minimized, so it is in the dock.
-        lock(&host).open(Window::About, true);
+        // The About window is there from the start, minimized, so it is in the dock. Not where the
+        // root is the status window (Wayland): a minimized window cannot be restored there.
+        if !root_is_status {
+            lock(&host).open(Window::About, true);
+        }
         let ui_loop = UiLoop {
             rx: Arc::clone(&rx),
             host,
@@ -317,7 +322,10 @@ pub(crate) fn run() -> Result<(), GuiError> {
     // No egui window (unsupported session, or it failed): handle the messages here, opening the
     // windows as processes.
     let mut host = ProcessHost::new(SelfSpawn);
-    host.open(Window::About, true);
+    // Not on Wayland: a minimized window cannot be restored there.
+    if highlight_supported().is_ok() {
+        host.open(Window::About, true);
+    }
     loop {
         let msg = lock(&rx).recv();
         let Ok(msg) = msg else {

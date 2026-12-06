@@ -120,6 +120,11 @@ impl LogRing {
         self.lines.iter().cloned().collect()
     }
 
+    /// Drop every line.
+    pub fn clear(&mut self) {
+        self.lines.clear();
+    }
+
     /// How many lines are kept.
     #[must_use]
     pub fn len(&self) -> usize {
@@ -153,6 +158,31 @@ pub fn log_snapshot() -> Vec<LogLine> {
         .as_ref()
         .map_or_else(Vec::new, LogRing::snapshot)
 }
+
+/// Empty the process-wide run log.
+pub fn log_clear() {
+    if let Some(ring) = RING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .as_mut()
+    {
+        ring.clear();
+    }
+}
+
+/// The lines as the status window shows them, one per line, for the clipboard.
+#[must_use]
+pub fn lines_text(lines: &[LogLine]) -> String {
+    lines
+        .iter()
+        .map(LogLine::text)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Tests that use the process-wide log take this lock, so one does not clear it under another.
+#[cfg(test)]
+pub(crate) static TEST_LOCK: Mutex<()> = Mutex::new(());
 
 #[cfg(test)]
 #[path = "log_tests.rs"]
