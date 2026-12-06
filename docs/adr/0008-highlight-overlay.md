@@ -13,12 +13,12 @@ handsfree must show the person where it is about to act. v1 had two unrelated pi
 1. **Keep `gdbus` and one process per egui window**
    * Pros: no new dependency, nothing to change.
    * Cons: one rectangle only, a process and a window start per call, no labels, no settings.
-2. **`zbus` client for GNOME and one persistent egui window in the tray (chosen)**
-   * Pros: typed D-Bus calls with a timeout, tested against a real daemon; the egui window is created once; one `Overlay` entry point for both.
-   * Cons: a direct `zbus` dependency (approved by the owner; already in the lock) and a direct `winit` dependency (already in the lock) to run the egui event loop off the main thread, which the GTK tray holds.
-3. **egui on the main thread and GTK in a thread**
-   * Pros: no `winit` dependency.
-   * Cons: changes the tray and Quit handling; the overlay would then also exist where it cannot work.
+2. **`zbus` client for GNOME; egui on the main thread and GTK (the tray) on a thread of its own (chosen)**
+   * Pros: typed D-Bus calls with a timeout, tested against a real daemon; one persistent egui window; the pattern of the `tray-icon` egui example; no extra windowing crate (no `winit` dependency, no `with_any_thread`); one `Overlay` entry point for both backends.
+   * Cons: a direct `zbus` dependency (approved by the owner; already in the lock); the tray menu must reach the main thread through a channel; a panic on the GTK thread has to be detected.
+3. **GTK on the main thread and egui on a thread of its own**
+   * Pros: no change to the tray.
+   * Cons: needs a direct `winit` dependency for `with_any_thread` (X11 only), and winit wants the main thread on other platforms.
 4. **Layer-shell overlay**
    * Cons: GNOME does not offer layer-shell; separate, larger work.
 
@@ -27,7 +27,8 @@ handsfree must show the person where it is about to act. v1 had two unrelated pi
 Chosen option 2.
 - API: an array of items `{rect, optional title, optional descr}`; `hide` clears all. D-Bus: `Show(a((iiii)ss))` (empty string means none), `Hide()`, and `SetStyle(ssiss)` because the style lives in the settings on the client side. The extension has no timer; the backend hides after the duration and a newer call cancels the older timer.
 - Settings `[highlight]`: border, fill, label text and label background colours (empty means the brand colour from `hf-brand`), border thickness, default duration.
-- The egui window is never destroyed (a winit event loop cannot be created twice per process); it is hidden when idle. Wayland and XWayland are unsupported.
+- Threads (Linux): `hf_gui::run` is called on the main thread. egui/eframe runs there; GTK (`gtk::init`, the tray, `gtk::main`) runs on a spawned thread. Tray entries (Quit, Settings, About, Highlight test) send a message over a channel and call `ctx.request_repaint()`; the egui frame handles the message on the main thread. Quit ends `run`. The tray thread reports its own end, also a panic (a drop guard sends a message), and `run` then returns an error that is logged. With no display or on Wayland there is no egui window and the main thread handles the messages itself. The tokio runtime of the server is multi-threaded and its workers are not the main thread, so the server keeps serving while egui owns the main thread. Headless (`gui.enabled = false`, no launcher, or no display) never starts eframe. Other platforms keep a stub that reports "unsupported" until the tray is ported.
+- The egui window is never destroyed (a winit event loop cannot be created twice per process); it is hidden when idle, with no polling timer: callers wake it with `request_repaint`, and a shown scene schedules a repaint at its deadline. Wayland and XWayland are unsupported.
 
 ## Consequences
 

@@ -2,12 +2,13 @@
 //! always-on-top window that draws every highlighted item (rectangle, optional title and
 //! description) and is hidden when there is nothing to show.
 //!
-//! The window is created once, when the tray starts, on a thread of its own (the tray's GTK loop
-//! owns the main thread). A winit event loop cannot be created twice in a process, so the window is
-//! never destroyed: it is hidden when idle and moved and resized for each call. It works where a
-//! client may place a window at absolute coordinates and keep it on top (X11); on Wayland and
-//! XWayland it reports "unsupported" instead of drawing in the wrong place. It takes no input and
-//! sends none.
+//! The window is created once, when the tray starts, and egui runs on the main thread (winit needs
+//! it on some platforms); the tray's GTK loop runs on a thread of its own and reaches the main
+//! thread through a channel (see `mainloop.rs`). A winit event loop cannot be created twice in a
+//! process, so the window is never destroyed: it is hidden when idle and moved and resized for each
+//! call. It works where a client may place a window at absolute coordinates and keep it on top
+//! (X11); on Wayland and XWayland it reports "unsupported" instead of drawing in the wrong place.
+//! It takes no input and sends none.
 //!
 //! Callers use [`highlight_show`] and [`highlight_hide`]; both fail with a [`GuiError`] when the
 //! overlay is not running (no tray, unsupported session, or the window ended).
@@ -38,8 +39,6 @@ const LABEL_MAX_WIDTH: f32 = 360.0;
 const LABEL_PADDING: f32 = 5.0;
 /// Most lines of text in a label.
 const LABEL_MAX_ROWS: usize = 4;
-/// How often an idle (hidden) window wakes, so its event loop stays alive and notices a new scene.
-const IDLE_WAKE: Duration = Duration::from_millis(250);
 
 /// One thing to highlight: a rectangle in screen points with an optional title and description.
 /// An empty string means none.
@@ -207,7 +206,7 @@ pub(crate) struct Overlay {
 static GLOBAL: Overlay = Overlay::new();
 
 /// Lock a mutex; a poisoned one still holds usable data.
-fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+fn lock<T: ?Sized>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
@@ -234,6 +233,7 @@ impl Overlay {
     }
 
     /// Mark the overlay as starting (the thread is about to create the window).
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     fn begin(&self) {
         *lock(&self.status) = Status::Starting;
     }
@@ -311,63 +311,60 @@ impl Overlay {
         scene.clone()
     }
 
-    /// Start the window thread. Only the first call does anything.
-    ///
-    /// # Errors
-    /// The session is Wayland or has no display, or the thread could not start.
-    pub(crate) fn start(&'static self) -> Result<(), GuiError> {
-        if *lock(&self.status) != Status::NotStarted {
-            return Ok(());
-        }
-        if let Err(err) = highlight_supported() {
-            self.fail(err.0.clone());
-            return Err(err);
-        }
-        self.begin();
-        std::thread::Builder::new()
-            .name("handsfree-highlight".to_string())
-            .spawn(move || {
-                let result = run_window(self);
-                let why = match result {
-                    Ok(()) => "the highlight overlay window closed".to_string(),
-                    Err(e) => format!("the highlight overlay window failed: {e}"),
-                };
-                tracing::warn!("{why}");
-                self.fail(why);
-            })
-            .map(|_| ())
-            .map_err(|e| {
-                let why = format!("the highlight overlay thread could not start: {e}");
-                self.fail(why.clone());
-                GuiError(why)
-            })
+    /// Wake the window (from any thread) so it draws a new scene or handles a message.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    pub(crate) fn wake_ui(&self) {
+        self.wake();
     }
 }
 
-/// The window on the calling thread, until it closes.
-fn run_window(overlay: &'static Overlay) -> Result<(), eframe::Error> {
+/// The messages the tray thread sends to the main loop are handled by this in the app, so egui
+/// needs no polling: the sender wakes it with `request_repaint`.
+#[cfg(target_os = "linux")]
+pub(crate) struct UiLoop {
+    pub(crate) rx: std::sync::Arc<Mutex<std::sync::mpsc::Receiver<crate::mainloop::UiMsg>>>,
+    pub(crate) host: std::sync::Arc<Mutex<dyn crate::mainloop::Host>>,
+    /// Set when a message ended the loop.
+    pub(crate) result: std::sync::Arc<Mutex<Option<Result<(), GuiError>>>>,
+}
+
+/// Run the overlay window on the calling thread (the main thread) until it closes, handling the
+/// tray's messages in its frames. Returns `Some(result)` when a message (Quit, a failed tray) ended
+/// the loop, and `None` when the window ended or could not start; the caller then keeps handling
+/// messages without a window.
+#[cfg(target_os = "linux")]
+pub(crate) fn run_on_main(ui_loop: UiLoop) -> Option<Result<(), GuiError>> {
+    let overlay = &GLOBAL;
+    if let Err(err) = highlight_supported() {
+        overlay.fail(err.0);
+        return None;
+    }
+    overlay.begin();
+    let result = std::sync::Arc::clone(&ui_loop.result);
     let options = eframe::NativeOptions {
         viewport: viewport_builder(),
-        event_loop_builder: Some(Box::new(|builder| {
-            // The tray's GTK loop has the main thread, so this event loop runs on another one.
-            #[cfg(target_os = "linux")]
-            {
-                use winit::platform::x11::EventLoopBuilderExtX11;
-                builder.with_any_thread(true);
-            }
-            #[cfg(not(target_os = "linux"))]
-            let _ = builder;
-        })),
         ..Default::default()
     };
-    eframe::run_native(
+    let ran = eframe::run_native(
         "handsfree highlight",
         options,
         Box::new(move |cc| {
             overlay.attach(cc.egui_ctx.clone());
-            Ok(Box::new(OverlayApp::new(overlay)))
+            let mut app = OverlayApp::new(overlay);
+            app.ui_loop = Some(ui_loop);
+            Ok(Box::new(app))
         }),
-    )
+    );
+    let why = match ran {
+        Ok(()) => "the highlight overlay window closed".to_string(),
+        Err(e) => format!("the highlight overlay window failed: {e}"),
+    };
+    let ended = lock(&result).take();
+    if ended.is_none() {
+        tracing::warn!("{why}");
+        overlay.fail(why);
+    }
+    ended
 }
 
 /// Draws the scene and moves, resizes, shows and hides the window.
@@ -376,6 +373,9 @@ struct OverlayApp {
     /// The generation whose geometry the window has.
     applied: Option<u64>,
     shown: bool,
+    /// The tray's messages, handled in each frame (Linux).
+    #[cfg(target_os = "linux")]
+    ui_loop: Option<UiLoop>,
 }
 
 impl OverlayApp {
@@ -384,6 +384,27 @@ impl OverlayApp {
             overlay,
             applied: None,
             shown: false,
+            #[cfg(target_os = "linux")]
+            ui_loop: None,
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl OverlayApp {
+    /// Handle what the tray thread sent; a message that ends the loop closes the window.
+    fn handle_messages(&mut self, ctx: &egui::Context) {
+        let Some(ui_loop) = &mut self.ui_loop else {
+            return;
+        };
+        let rx = lock(&ui_loop.rx);
+        while let Ok(msg) = rx.try_recv() {
+            let flow = crate::mainloop::dispatch(msg, &mut *lock(&ui_loop.host));
+            if let crate::mainloop::Flow::Stop(result) = flow {
+                *lock(&ui_loop.result) = Some(result);
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                break;
+            }
         }
     }
 }
@@ -395,6 +416,8 @@ impl eframe::App for OverlayApp {
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        #[cfg(target_os = "linux")]
+        self.handle_messages(&ctx);
         let now = Instant::now();
         let Some(scene) = self.overlay.current(now) else {
             if self.shown {
@@ -402,7 +425,6 @@ impl eframe::App for OverlayApp {
                 self.shown = false;
                 self.applied = None;
             }
-            ctx.request_repaint_after(IDLE_WAKE);
             return;
         };
         let Some(bounds) = scene_bounds(&scene.items) else {
@@ -479,13 +501,10 @@ fn draw_label(
     );
 }
 
-/// Start the overlay window thread (the tray calls this once). A session that cannot show it
-/// (Wayland, no display) is reported and the tray carries on without an overlay.
-///
-/// # Errors
-/// The session is unsupported or the thread could not start.
-pub(crate) fn start_overlay() -> Result<(), GuiError> {
-    GLOBAL.start()
+/// Wake the overlay window from any thread, so it handles a message from the tray thread.
+#[cfg(target_os = "linux")]
+pub(crate) fn wake_ui() {
+    GLOBAL.wake_ui();
 }
 
 /// Show `items` above all windows for `duration`, replacing what is shown. Positions are in

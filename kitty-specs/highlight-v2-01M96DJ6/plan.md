@@ -89,3 +89,7 @@ docs/tech-stack/gui.md, docs/adr/0008-*.md, docs/adr/README.md, help/README.md,
 - A hidden winit window may not receive redraw requests on some X11 setups; mitigated by never destroying the window and a slow timer, but only a real run can confirm.
 - `zbus` blocking calls from inside a tokio worker block that worker for up to the timeout; callers on async paths should use `spawn_blocking` (documented).
 - Compositor needed for transparency on X11.
+
+## Amendment 2026-12-06: threading changed to design B
+
+At the coordinator's request after acceptance, the thread layout was reversed: egui/eframe runs on the main thread and GTK (tray) runs on a spawned thread, as in the `tray-icon` egui example. The direct `winit` dependency and `with_any_thread` are dropped (this supersedes the `winit` lines above and decision `plan.overlay-thread`). Tray entries reach the main thread through a channel and `ctx.request_repaint()`; the 250 ms idle poll is gone; a panic or failure of the tray thread is reported through a message. Details: `mainloop.rs`, ADR 0008.
