@@ -34,6 +34,10 @@ where
 
 const DESCRIPTION: &str = "Accessibility driver (xa11y)";
 
+/// How long `step_turn` waits for a run it does not know yet to be added: a client that sends the
+/// run's tool call and its steps' tool calls in one turn may have a step's call arrive first.
+const RUN_APPEARS_WITHIN: Duration = Duration::from_secs(10);
+
 /// A step of a run: plan id, run id, step id.
 type StepKey = (String, String, String);
 
@@ -291,13 +295,21 @@ impl Driver for A11yDriver {
     }
 
     /// Waits until [`Driver::run_step`] released the step the `run_cxt` names (its key in
-    /// `step_start`), however long that takes. Returns at once for a call without a `run_cxt`, with
-    /// one that does not parse, or one of a run this driver does not have.
+    /// `step_start`), however long that takes. Returns at once for a call without a `run_cxt` or
+    /// with one that does not parse. A run this driver does not have yet is waited for, up to
+    /// [`RUN_APPEARS_WITHIN`], then the call goes through uncoordinated.
     async fn step_turn(&self, run_cxt: Option<serde_json::Value>) {
         let Some(key) = step_key(run_cxt.as_ref()) else {
             return;
         };
-        if self.get_run(&key.1).is_none() {
+        if self.get_run(&key.1).is_none()
+            && self
+                .inner
+                .plan_runs
+                .wait_run(&key.1, RUN_APPEARS_WITHIN)
+                .await
+                .is_err()
+        {
             return;
         }
         // `Duration::MAX` never runs out: no deadline can be made from it.

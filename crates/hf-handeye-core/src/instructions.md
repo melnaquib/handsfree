@@ -36,6 +36,10 @@ a timeout. Step ids are assigned by position: `1`, `2`, `2.1`.
 
 A `branch` node picks one of its groups of steps: its `cond` is CEL giving a bool (`true` is branch 1, `false` is branch 2) or a number (the branch, from 1; a number with no such branch skips the node). Only the chosen branch's steps are released, and their ids carry the branch: `2-1.1` is the first step of branch 1 of node 2. Use that id as `step_id` in `run_cxt`.
 
+### Everything in one turn
+
+You do not have to call the steps one turn at a time. Choose a `run_id` yourself (the `run_id` member of `run` or of `plan_and_run`'s `run`), then send `plan_and_run` and the call of every step's tool together, as parallel tool calls in one turn, each step call with its `run_cxt` (`plan_id` is the plan's `id`, `step_id` is `1`, `2`, ...). The server keeps the order whatever order the calls arrive in. Only for plans whose steps do not need an earlier step's result in their arguments and that have no branch, and only if your client runs the calls at the same time (HTTP). If a step fails, the calls still waiting are not released.
+
 A false pre-condition skips the step. A step whose tool fails, or a false post-condition (unless
 the step is `warn_on_fail`), fails the run. A condition reads the results of the steps done so far
 as `steps['1']`; a step that is not done is not in `steps`, so test with `'2' in steps`.

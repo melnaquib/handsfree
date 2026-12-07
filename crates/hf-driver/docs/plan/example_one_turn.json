@@ -1,0 +1,41 @@
+[
+  {
+    "tool": "plan_and_run",
+    "arguments": {
+      "plan": {
+        "driver": "a11y",
+        "plan": {
+          "id": "search-spain", "rev": 1, "name": "Search for trips to Spain in a private window",
+          "steps": [
+            { "kind": "step", "title": "open", "method": "a11y_launch_program" },
+            { "kind": "step", "title": "read the results", "method": "a11y_tree", "pre_delay_ms": 4000 },
+            { "kind": "step", "title": "close", "method": "a11y_close_window" }
+          ]
+        }
+      },
+      "run": { "run_id": "r1" }
+    }
+  },
+  {
+    "tool": "a11y_launch_program",
+    "arguments": {
+      "program": "google-chrome",
+      "args": ["--incognito", "--force-renderer-accessibility", "https://www.google.com/search?q=trips+to+spain"],
+      "run_cxt": { "driver_id": "xa11y", "plan_id": "search-spain", "run_id": "r1", "step_id": "1" }
+    }
+  },
+  {
+    "tool": "a11y_tree",
+    "arguments": {
+      "root": "window[name*=\"trips to spain\"]", "depth": 6, "nodes": 150,
+      "run_cxt": { "driver_id": "xa11y", "plan_id": "search-spain", "run_id": "r1", "step_id": "2" }
+    }
+  },
+  {
+    "tool": "a11y_close_window",
+    "arguments": {
+      "window": "window[name*=\"trips to spain\"]",
+      "run_cxt": { "driver_id": "xa11y", "plan_id": "search-spain", "run_id": "r1", "step_id": "3" }
+    }
+  }
+]

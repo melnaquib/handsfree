@@ -108,3 +108,40 @@ async fn the_instructions_are_listed_and_read_as_a_resource() {
     assert!(text.contains("run_cxt"), "{read}");
     h.stop().await;
 }
+
+/// One turn: the client sends the `plan_and_run` call and the step's tool call together, with a
+/// run id of its own choosing in both. The step's call may arrive first; it waits for its run.
+#[tokio::test]
+async fn a_step_call_sent_before_its_run_in_the_same_turn_still_goes_in_its_turn() {
+    let cfg = RunConfig::default().with_http_addr(SocketAddr::from(([127, 0, 0, 1], 0)));
+    let h = start_mcp_http(&cfg).await.unwrap();
+    let addr = h.addr();
+    let cxt = json!({"driver_id": "xa11y", "plan_id": "turn", "run_id": "r1", "step_id": "1"});
+    let step = tokio::spawn(post(
+        addr,
+        call(1, "a11y_run_end", json!({"success": true, "run_cxt": cxt})),
+    ));
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(!step.is_finished(), "the step ran without its run");
+    let plan = json!({"id": "turn", "rev": 1, "pre_delay_ms": 0, "post_delay_ms": 0,
+        "steps": [{"kind": "step", "title": "end", "method": "a11y_run_end"}]});
+    let run = tokio::spawn(post(
+        addr,
+        call(
+            2,
+            "plan_and_run",
+            json!({"plan": {"driver": "a11y", "plan": plan}, "run": {"run_id": "r1"}}),
+        ),
+    ));
+    let ended = tokio::time::timeout(Duration::from_secs(10), step)
+        .await
+        .expect("the step call did not finish")
+        .unwrap();
+    assert_eq!(answer(&ended)["ended"], true);
+    let ran = tokio::time::timeout(Duration::from_secs(10), run)
+        .await
+        .expect("the run did not finish")
+        .unwrap();
+    assert_eq!(answer(&ran)["run_id"], "r1");
+    h.stop().await;
+}

@@ -492,3 +492,34 @@ fn the_if_example_in_the_docs_is_a_plan_with_a_branch_whose_children_are_in_bran
     assert_eq!(plan.step_spec("2-1.1").unwrap().title, "save");
     assert_eq!(plan.step_spec("2-2.1").unwrap().title, "nothing to save");
 }
+
+#[test]
+fn the_one_turn_example_has_a_plan_and_a_run_cxt_for_each_of_its_steps() {
+    let calls: Vec<Value> =
+        serde_json::from_str(include_str!("../docs/plan/example_one_turn.json")).unwrap();
+    assert_eq!(calls[0]["tool"], "plan_and_run");
+    let plan: SequencePlan =
+        serde_json::from_value(calls[0]["arguments"]["plan"]["plan"].clone()).unwrap();
+    let run_id = &calls[0]["arguments"]["run"]["run_id"];
+    let ids: Vec<String> = plan.step_ids().iter().map(|(i, _)| i.to_string()).collect();
+    assert_eq!(calls.len(), ids.len() + 1);
+    for (call, id) in calls[1..].iter().zip(&ids) {
+        let cxt = &call["arguments"]["run_cxt"];
+        assert_eq!(cxt["plan_id"], plan.id(), "{call}");
+        assert_eq!(&cxt["run_id"], run_id, "{call}");
+        assert_eq!(cxt["step_id"], id.as_str(), "{call}");
+        assert_eq!(cxt["driver_id"], "xa11y");
+        // The call is for the tool the step names.
+        assert_eq!(
+            Some(call["tool"].as_str().unwrap()),
+            plan.step_spec(id).unwrap().method.as_deref()
+        );
+    }
+}
+
+#[test]
+fn the_schema_teaches_the_one_turn_way() {
+    let schema = serde_json::to_value(schemars::schema_for!(SequencePlan)).unwrap();
+    let text = schema["description"].as_str().unwrap();
+    assert!(text.contains("Sending everything in one turn") && text.contains("search-spain"));
+}

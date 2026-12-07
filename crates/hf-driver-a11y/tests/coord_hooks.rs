@@ -56,13 +56,48 @@ async fn report_progress_is_an_empty_stub() {
 }
 
 #[tokio::test]
-async fn step_turn_returns_at_once_without_a_run_cxt_or_for_a_run_the_driver_lacks() {
+async fn step_turn_returns_at_once_without_a_run_cxt_or_with_one_that_does_not_parse() {
     let d = A11yDriver::default();
     let start = Instant::now();
     d.step_turn(None).await;
     d.step_turn(Some(json!("not a run_cxt"))).await;
-    d.step_turn(Some(cxt("xa11y"))).await;
     assert!(start.elapsed() < Duration::from_secs(1));
+}
+
+/// A step's call that arrives before its run exists waits for the run, then for its step.
+#[tokio::test]
+async fn a_step_call_that_comes_before_its_run_waits_for_the_run_and_then_the_step() {
+    use hf_driver::{Run, SequencePlan};
+    let d = A11yDriver::default();
+    let cxt = json!({"driver_id": "xa11y", "plan_id": "p", "run_id": "r1", "step_id": "1"});
+    let waiting = {
+        let d = d.clone();
+        tokio::spawn(async move { d.step_turn(Some(cxt)).await })
+    };
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(!waiting.is_finished(), "went through without its run");
+    d.add_plan(Arc::new(SequencePlan::new("p"))).unwrap();
+    d.add_run(Run::new("p", 1).with_id("r1")).unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(
+        !waiting.is_finished(),
+        "went through before its step was released"
+    );
+    // The run releases the step; the tool's result unlocks `run_step`.
+    let run = d.get_run("r1").unwrap();
+    let releasing = {
+        let d = d.clone();
+        tokio::spawn(async move { d.run_step(&run, "1").await })
+    };
+    tokio::time::timeout(Duration::from_secs(5), waiting)
+        .await
+        .expect("the step call was not released")
+        .unwrap();
+    d.complete_step(
+        Some(json!({"driver_id": "xa11y", "plan_id": "p", "run_id": "r1", "step_id": "1"})),
+        Ok(json!("done")),
+    );
+    assert_eq!(releasing.await.unwrap().unwrap().step_result, json!("done"));
 }
 
 /// How long a `tools/call` takes through a server whose middleware has this driver's hooks.

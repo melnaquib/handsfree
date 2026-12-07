@@ -47,6 +47,31 @@ first search result that is not an ad.
 > return the first other result: its title, its site and the text of its link. Do not click it.
 > Close the private window with `a11y_close_window` when you are done.
 
+## Prompt C: prompt A in one turn
+
+The whole run is one batch of tool calls, so there is one model turn to send it and one to answer.
+
+> Use the handsfree tools. First read the resource `handsfree://instructions`, the part about
+> sending everything in one turn.
+>
+> Do this in one turn, with all the tool calls together, as parallel calls: run a plan with
+> `plan_and_run` whose `run_id` is `r1` and whose plan id is `search-spain`, with three steps.
+> Step 1, `a11y_launch_program`: `google-chrome` with the arguments `--incognito`,
+> `--force-renderer-accessibility` and `https://www.google.com/search?q=trips+to+spain`. Step 2,
+> `a11y_tree` of `window[name*="trips to spain"]` with `depth` 6 and `nodes` 150, with
+> `pre_delay_ms` 4000 so the page can load. Step 3, `a11y_close_window` of the same window. Send
+> the calls of the three steps in the same turn, each with its `run_cxt` for run `r1` (driver
+> `xa11y`, plan `search-spain`, step `1`, `2`, `3`).
+>
+> Then, from step 2's result, return the first search result that is not marked "Ad" or
+> "Sponsored": its title, its site and the text of its link. Do not click it.
+
+The batch cannot adapt: the window selector is a guess (Chrome names its window after the page),
+so if step 2 finds no window the run fails and the model starts again with prompt A. Prompt B
+cannot be sent this way, because the address bar has to be found before the text is typed into it.
+The exact calls of such a batch are the example in the plan's documentation
+(`crates/hf-driver/docs/plan/example_one_turn.json`).
+
 ## Notes
 
 - **Not verified on a real desktop yet.** What needs checking first: that the browser exposes the
