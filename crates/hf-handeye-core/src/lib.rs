@@ -2,17 +2,74 @@
 //!
 //! This crate contains the business logic for the handeye server.
 
+mod desktop_info;
 mod plan_tools;
 mod types;
 
+use async_trait::async_trait;
+use desktop_info::DesktopInfo;
 use hf_driver_a11y as _;
+use pmcp::server::ResourceHandler;
 use pmcp::types::capabilities::ServerCapabilities;
+use pmcp::types::{Content, ListResourcesResult, ReadResourceResult, ResourceInfo};
 use pmcp::{Server, TypedTool};
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use types::*;
 use validator::Validate;
+
+/// The URI of the resource that holds the server's instructions. pmcp 2.23 cannot send the MCP
+/// `instructions` field of `initialize`, so they are a resource.
+pub const INSTRUCTIONS_URI: &str = "handsfree://instructions";
+
+/// The instructions text, written by hand.
+const INSTRUCTIONS: &str = include_str!("instructions.md");
+
+/// The server's resources: the instructions, which end with what is true of this desktop now
+/// ([`DesktopInfo`]), read each time the resource is.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct InstructionsResource;
+
+#[async_trait]
+impl ResourceHandler for InstructionsResource {
+    async fn read(
+        &self,
+        uri: &str,
+        _extra: pmcp::RequestHandlerExtra,
+    ) -> pmcp::Result<ReadResourceResult> {
+        if uri != INSTRUCTIONS_URI {
+            return Err(pmcp::Error::validation(format!("unknown resource `{uri}`")));
+        }
+        let text = format!("{INSTRUCTIONS}\n{}", DesktopInfo::collect().to_markdown());
+        Ok(ReadResourceResult::new(vec![Content::resource_with_text(
+            uri,
+            text,
+            "text/markdown",
+        )]))
+    }
+
+    async fn list(
+        &self,
+        _cursor: Option<String>,
+        _extra: pmcp::RequestHandlerExtra,
+    ) -> pmcp::Result<ListResourcesResult> {
+        Ok(ListResourcesResult::new(vec![ResourceInfo::new(
+            INSTRUCTIONS_URI,
+            "instructions",
+        )
+        .with_description(
+            "How to use the handsfree tools (single steps, plans and runs) and what this desktop is.",
+        )
+        .with_mime_type("text/markdown")]))
+    }
+}
+
+/// The resources of the server.
+#[must_use]
+pub fn resources() -> InstructionsResource {
+    InstructionsResource
+}
 
 /// Build the Handeye server
 ///
@@ -23,6 +80,7 @@ pub fn build_handeye_server() -> pmcp::Result<Server> {
         .name("hf-handeye")
         .version("1.0.0")
         .capabilities(ServerCapabilities::tools_only())
+        .resources(resources())
         .tool(
             "add",
             TypedTool::new("add", |input: AddInput, _extra| {
@@ -63,6 +121,32 @@ pub fn build_handeye_server() -> pmcp::Result<Server> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pmcp::RequestHandlerExtra;
+
+    #[tokio::test]
+    async fn the_instructions_are_a_markdown_resource() {
+        use pmcp::server::ResourceHandler;
+        let collection = resources();
+        let listed = collection
+            .list(None, RequestHandlerExtra::default())
+            .await
+            .unwrap();
+        assert_eq!(listed.resources.len(), 1);
+        assert_eq!(listed.resources[0].uri, INSTRUCTIONS_URI);
+        assert_eq!(
+            listed.resources[0].mime_type.as_deref(),
+            Some("text/markdown")
+        );
+        let read = collection
+            .read(INSTRUCTIONS_URI, RequestHandlerExtra::default())
+            .await
+            .unwrap();
+        let text = serde_json::to_string(&read).unwrap();
+        assert!(
+            text.contains("run_cxt") && text.contains("handsfree"),
+            "{text}"
+        );
+    }
 
     #[tokio::test]
     async fn test_server_builds() {

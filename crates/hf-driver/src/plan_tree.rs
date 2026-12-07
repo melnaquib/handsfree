@@ -294,6 +294,12 @@ pub struct StepSpec {
     /// How long the step may take, in milliseconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_ms: Option<u64>,
+    /// Wait before the step is released, in milliseconds. The plan's `pre_delay_ms` when missing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pre_delay_ms: Option<u64>,
+    /// Wait after the step's result came, in milliseconds. The plan's `post_delay_ms` when missing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub post_delay_ms: Option<u64>,
     /// Argument name to the `Expr` that gives its value.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub args_overrides: BTreeMap<String, Expr>,

@@ -3,6 +3,8 @@ use std::time::{Duration, SystemTime};
 
 use serde_json::json;
 
+use hf_core::Expr;
+
 use super::*;
 use crate::plan_tree::{BranchDef, LoopDef, SequenceDef};
 
@@ -30,18 +32,50 @@ fn a_sequence_plan_has_its_id() {
     assert_eq!(SequencePlan::new("p1").id(), "p1");
 }
 
-#[tokio::test]
-async fn a_sequence_plan_does_not_evaluate_exprs_yet() {
-    let plan = SequencePlan::new("p1");
-    let expr = Expr {
-        scheme: "cel".into(),
-        kind: "json".into(),
-        body: "1".into(),
-    };
-    assert!(matches!(
-        plan.eval_expr(&expr, &Run::new("p1", 1)).await,
-        Err(StepError::Unsupported(_))
-    ));
+#[test]
+fn the_plan_gives_the_raw_step_spec_and_its_own_delays() {
+    let plan = SequencePlan::new("p").with_nodes(vec![
+        step("a"),
+        Node::Step(StepSpec {
+            pre_delay_ms: Some(10),
+            post_delay_ms: Some(0),
+            warn_on_fail: true,
+            ..StepSpec::default()
+        }),
+    ]);
+    // Not merged: the first step has no delays of its own, whatever the plan's are.
+    let first = plan.step_spec("1").unwrap();
+    assert_eq!((first.pre_delay_ms, first.post_delay_ms), (None, None));
+    let second = plan.step_spec("2").unwrap();
+    assert_eq!(
+        (second.pre_delay_ms, second.post_delay_ms),
+        (Some(10), Some(0))
+    );
+    assert!(plan.step_spec("3").is_none());
+    assert!(!plan.warn_on_fail("2"), "the plan's own list is empty");
+    assert_eq!(
+        (plan.pre_delay_ms(), plan.post_delay_ms()),
+        (Some(3000), Some(3000))
+    );
+    let plan = plan.with_delays(7, 8).with_warn_on_fail("1");
+    assert_eq!(
+        (plan.pre_delay_ms(), plan.post_delay_ms()),
+        (Some(7), Some(8))
+    );
+    assert!(plan.warn_on_fail("1"));
+}
+
+#[test]
+fn the_plan_delays_are_in_the_json_only_when_they_are_not_the_default() {
+    let doc = serde_json::to_value(SequencePlan::new("p")).unwrap();
+    assert!(doc.get("pre_delay_ms").is_none());
+    let doc = serde_json::to_value(SequencePlan::new("p").with_delays(1, 2)).unwrap();
+    assert_eq!(
+        (doc["pre_delay_ms"].clone(), doc["post_delay_ms"].clone()),
+        (json!(1), json!(2))
+    );
+    let plan: SequencePlan = serde_json::from_value(json!({"id": "p", "rev": 1})).unwrap();
+    assert_eq!(plan.pre_delay_ms(), Some(3000));
 }
 
 #[tokio::test]
@@ -192,10 +226,11 @@ fn a_steps_conditions_and_warn_flag_come_from_the_tree() {
         ..StepSpec::default()
     };
     let p = SequencePlan::new("p1").with_nodes(vec![step("a"), Node::Step(spec)]);
-    assert!(p.pre_conds("1").is_empty());
-    assert_eq!((p.pre_conds("2").len(), p.post_conds("2").len()), (1, 2));
-    assert!(p.pre_conds("nope").is_empty());
-    assert!(!p.warn_on_fail("1") && p.warn_on_fail("2"));
+    assert!(p.step_spec("1").unwrap().pre_conds.is_empty());
+    let second = p.step_spec("2").unwrap();
+    assert_eq!((second.pre_conds.len(), second.post_conds.len()), (1, 2));
+    assert!(p.step_spec("nope").is_none());
+    assert!(!p.step_spec("1").unwrap().warn_on_fail && second.warn_on_fail);
 }
 
 #[test]
@@ -209,9 +244,9 @@ fn kind_is_a_string_defaulting_to_sequence() {
 }
 
 #[test]
-fn conditions_are_empty_by_default() {
+fn a_plan_without_steps_has_no_step_spec() {
     let p = SequencePlan::new("p1");
-    assert!(p.pre_conds("a").is_empty() && p.post_conds("a").is_empty());
+    assert!(p.step_spec("1").is_none());
 }
 
 #[test]
@@ -344,4 +379,32 @@ fn a_run_keeps_its_own_rev_after_a_newer_one_is_added() {
     assert_eq!(pr.get_plan("p1").unwrap().rev(), 2);
     assert_eq!(pr.run_plan("r1").unwrap().rev(), 1);
     assert!(pr.run_plan("nope").is_none());
+}
+
+#[test]
+fn results_are_one_shared_map_that_a_completion_replaces() {
+    let run = Run::new("p1", 1);
+    assert!(run.results().is_empty());
+    let now = SystemTime::now();
+    run.complete("1", now, now, json!({"a": 1}));
+    let first = run.results();
+    assert!(
+        std::sync::Arc::ptr_eq(&first, &run.results()),
+        "a read copies nothing"
+    );
+    run.complete("2", now, now, json!(2));
+    // The map a reader holds does not change under it.
+    assert_eq!(first.len(), 1);
+    assert_eq!(run.results().len(), 2);
+    assert_eq!(run.results()["1"], json!({"a": 1}));
+}
+
+#[test]
+fn the_values_of_the_conditions_are_kept_by_step() {
+    let run = Run::new("p1", 1);
+    assert_eq!(run.pre_conds("1"), None);
+    run.set_pre_conds("1", vec![true, false]);
+    run.set_post_conds("1", vec![true]);
+    assert_eq!(run.pre_conds("1"), Some(vec![true, false]));
+    assert_eq!(run.post_conds("1"), Some(vec![true]));
 }

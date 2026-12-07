@@ -1,6 +1,6 @@
-//! The a11y driver's hooks for the server's coordinating middleware: `step_turn` takes 5 seconds for
-//! now, `id` is "xa11y". A call is the driver's when
-//! its `run_cxt.driver_id` names it.
+//! The a11y driver's hooks for the server's coordinating middleware: `step_turn` waits for the
+//! step's key (`run_step` adds it), `id` is "xa11y". A call is the driver's when
+//! its `run_cxt.driver_id` names it. The whole path is in `do_run_steps.rs`.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -56,12 +56,13 @@ async fn report_progress_is_an_empty_stub() {
 }
 
 #[tokio::test]
-async fn step_turn_returns_after_five_seconds() {
+async fn step_turn_returns_at_once_without_a_run_cxt_or_for_a_run_the_driver_lacks() {
+    let d = A11yDriver::default();
     let start = Instant::now();
-    A11yDriver::default().step_turn(None).await;
-    let took = start.elapsed();
-    assert!(took >= Duration::from_secs(5), "{took:?}");
-    assert!(took < Duration::from_secs(8), "{took:?}");
+    d.step_turn(None).await;
+    d.step_turn(Some(json!("not a run_cxt"))).await;
+    d.step_turn(Some(cxt("xa11y"))).await;
+    assert!(start.elapsed() < Duration::from_secs(1));
 }
 
 /// How long a `tools/call` takes through a server whose middleware has this driver's hooks.
@@ -108,13 +109,6 @@ async fn timed_call(args: serde_json::Value) -> Duration {
 
 fn cxt(driver_id: &str) -> serde_json::Value {
     json!({"driver_id": driver_id, "plan_id": "p", "run_id": "r", "step_id": "s"})
-}
-
-/// A call that names the driver waits for its `step_turn`: at least 5 seconds.
-#[tokio::test]
-async fn a_call_that_names_the_driver_waits_for_step_turn() {
-    let took = timed_call(json!({"root": "[name=\"x\"]", "run_cxt": cxt("xa11y")})).await;
-    assert!(took >= Duration::from_secs(5), "{took:?}");
 }
 
 /// A call without `run_cxt`, or one that names another driver, is not the driver's to coordinate.

@@ -11,6 +11,9 @@ hf-driver = { path = "../hf-driver" }
 # linked in so its driver registers itself
 hf-driver-a11y = { path = "../hf-driver-a11y" }
 pmcp = { workspace = true }
+async-trait = { workspace = true }
+# `select!` in the `run` tool, which tells the client how far a run is while it is done.
+tokio = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 schemars = { workspace = true }
@@ -19,7 +22,6 @@ thiserror = { workspace = true }
 validator = { workspace = true }
 
 [dev-dependencies]
-tokio = { workspace = true }
 
 [lints]
 workspace = true

@@ -116,6 +116,23 @@ fn gui_setting_defaults_on_and_can_be_turned_off() {
 }
 
 #[test]
+fn the_step_delays_are_unset_by_default_and_can_be_set() {
+    let s = Settings::default();
+    assert_eq!(
+        (s.run.pre_step_delay_ms, s.run.post_step_delay_ms),
+        (None, None)
+    );
+    let path = temp_file(Some(
+        "[run]\npre_step_delay_ms = 0\npost_step_delay_ms = 250\n",
+    ));
+    let s = Settings::load_from(&path).unwrap();
+    assert_eq!(
+        (s.run.pre_step_delay_ms, s.run.post_step_delay_ms),
+        (Some(0), Some(250))
+    );
+}
+
+#[test]
 fn plan_max_time_defaults_to_15_minutes_and_must_be_positive() {
     let s = Settings::default();
     assert_eq!(s.run.plan_max_time_secs, 900);

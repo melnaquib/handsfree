@@ -127,3 +127,71 @@ async fn hooks_without_progress_leave_the_args_and_say_nothing() {
     assert_eq!(args["x"], json!(1));
     assert_eq!(*seen.lock().unwrap(), [Some(cxt("a"))]);
 }
+
+#[tokio::test]
+async fn the_tools_result_goes_to_the_drivers_complete_step_hook() {
+    let told = Arc::new(Mutex::new(Vec::new()));
+    let log = Arc::clone(&told);
+    let turn: StepTurn = Arc::new(|_| Box::pin(async {}));
+    let result: CompleteStepHook = Arc::new(move |cxt, res| log.lock().unwrap().push((cxt, res)));
+    let m = CoordMiddleware::new(vec![DriverHooks::new("a", turn).with_complete_step(result)]);
+    let context = ToolContext::new("t", "req-1");
+    let mut extra = RequestHandlerExtra::default();
+    let mut args = json!({"run_cxt": cxt("a")});
+    m.on_request("t", &mut args, &mut extra, &context)
+        .await
+        .unwrap();
+    m.on_response("t", &mut Ok(json!({"ok": 1})), &context)
+        .await
+        .unwrap();
+    // A second response for the same request is not told again; an error goes as its text.
+    m.on_response("t", &mut Ok(json!(2)), &context)
+        .await
+        .unwrap();
+    let other = ToolContext::new("t", "req-2");
+    m.on_request("t", &mut json!({"run_cxt": cxt("a")}), &mut extra, &other)
+        .await
+        .unwrap();
+    m.on_response("t", &mut Err(pmcp::Error::internal("boom")), &other)
+        .await
+        .unwrap();
+    let told = told.lock().unwrap();
+    assert_eq!(told.len(), 2, "{told:?}");
+    assert_eq!(told[0], (Some(cxt("a")), Ok(json!({"ok": 1}))));
+    assert!(matches!(&told[1], (Some(_), Err(e)) if e.contains("boom")));
+}
+
+#[tokio::test]
+async fn a_response_for_a_request_the_middleware_did_not_note_is_not_told() {
+    let told = Arc::new(Mutex::new(0));
+    let n = Arc::clone(&told);
+    let turn: StepTurn = Arc::new(|_| Box::pin(async {}));
+    let result: CompleteStepHook = Arc::new(move |_, _| *n.lock().unwrap() += 1);
+    let m = CoordMiddleware::new(vec![DriverHooks::new("a", turn).with_complete_step(result)]);
+    m.on_response("t", &mut Ok(json!(1)), &ToolContext::new("t", "x"))
+        .await
+        .unwrap();
+    assert_eq!(*told.lock().unwrap(), 0);
+}
+
+#[tokio::test]
+async fn a_request_that_failed_is_forgotten() {
+    let told = Arc::new(Mutex::new(0));
+    let n = Arc::clone(&told);
+    let turn: StepTurn = Arc::new(|_| Box::pin(async {}));
+    let result: CompleteStepHook = Arc::new(move |_, _| *n.lock().unwrap() += 1);
+    let m = CoordMiddleware::new(vec![DriverHooks::new("a", turn).with_complete_step(result)]);
+    let context = ToolContext::new("t", "req-1");
+    let mut extra = RequestHandlerExtra::default();
+    let mut args = json!({"run_cxt": cxt("a")});
+    m.on_request("t", &mut args, &mut extra, &context)
+        .await
+        .unwrap();
+    assert_eq!(m.in_flight().len(), 1);
+    m.on_error("t", &pmcp::Error::internal("rejected"), &context)
+        .await
+        .unwrap();
+    assert!(m.in_flight().is_empty());
+    // Nothing is told: the tool did not run.
+    assert_eq!(*told.lock().unwrap(), 0);
+}

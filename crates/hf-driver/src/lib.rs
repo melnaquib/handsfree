@@ -6,6 +6,7 @@
 //! per-run context ([`DriverRunContext`]). Finding things (`list_windows`, `search`) is not a step:
 //! it is discovery, a [`Driver`] method with a default that says "unsupported".
 
+mod cel_seq_engine;
 mod coord_middleware;
 mod error;
 pub mod human;
@@ -25,15 +26,18 @@ use std::sync::Arc;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 
-pub use coord_middleware::{CoordMiddleware, DriverHooks, ReportProgress, StepTurn};
+pub use cel_seq_engine::{CelSeqEngine, VarMap};
+pub use coord_middleware::{
+    CompleteStepHook, CoordMiddleware, DriverHooks, ReportProgress, StepTurn,
+};
 pub use error::{BuildError, StepError, StepResult};
 pub use hf_driver_macros::{
     driver, step_act, step_act_input, step_act_output, step_read, step_read_input, step_read_output,
 };
 pub use linkme;
 pub use plan::{
-    Completed, DriverPlanError, DuplicateRev, EvalResult, Plan, PlanRuns, Run, RunEnd,
-    SequencePlan, StepFailure,
+    Completed, DriverPlanError, DuplicateRev, Plan, PlanRuns, Run, RunEnd, SequencePlan,
+    StepFailure, ToolResult, DEFAULT_STEP_DELAY_MS,
 };
 pub use plan_tree::{
     assign_ids, Approval, BranchDef, Danger, LoopDef, Node, Segment, SequenceDef, StepId,
@@ -127,10 +131,21 @@ pub trait Driver {
         Err(DriverPlanError::Unsupported("runs"))
     }
 
-    /// Does the run `run_id` names: for each turn of its steps ([`step_turns`]), runs each step
-    /// ([`Driver::run_step`]), records its result ([`Driver::complete_step`]) and reports progress
-    /// ([`Driver::report_progress`]). A step that fails fails the run ([`Run::fail`]). Loops, branches,
-    /// conditions and `warn_on_fail` come later.
+    /// Sets up what a run needs before it goes (its engine, say). Called first by
+    /// [`Driver::do_run`]. Does nothing by default.
+    fn init_run(&self, run_id: &str) {
+        let _ = run_id;
+    }
+
+    /// Undoes [`Driver::init_run`] when the run is over: drops what the run needed (its engine,
+    /// say). Called last by [`Driver::do_run`]. Does nothing by default.
+    fn deinit_run(&self, run_id: &str) {
+        let _ = run_id;
+    }
+
+    /// Does the run `run_id` names: [`Driver::init_run`], then for each turn of its steps
+    /// ([`step_turns`]) [`Driver::do_run_step`] for each step and [`Driver::report_progress`]. Loops
+    /// and branches come later.
     ///
     /// # Errors
     /// `UnknownRun` if the driver has no such run; `UnknownPlan` if it lacks the run's plan.
@@ -148,47 +163,165 @@ pub trait Driver {
                     plan_id: run.plan_id().to_string(),
                     rev: run.plan_rev(),
                 })?;
-            let mut turns = std::pin::pin!(step_turns(Arc::clone(&run), plan));
+            self.init_run(run_id);
+            let mut turns = std::pin::pin!(step_turns(Arc::clone(&run), Arc::clone(&plan)));
             while let Some(ids) =
                 std::future::poll_fn(|cx| futures_core::Stream::poll_next(turns.as_mut(), cx)).await
             {
                 for id in ids {
-                    match self.run_step(&run, &id).await {
-                        Ok(result) => {
-                            self.complete_step(&run, &id, result, std::time::SystemTime::now());
-                        }
-                        Err(e) => run.fail(&id, e.to_string()),
-                    }
+                    self.do_run_step(&run, plan.as_ref(), &id).await;
                     self.report_progress(None, Some(format!("step {id}")));
                 }
             }
+            self.deinit_run(run_id);
             Ok(())
         }
     }
 
-    /// Runs one step of a run and gives its result. Empty for now: it answers `Unsupported`, so
-    /// `do_run` fails the run.
+    /// Does one step of a run:
+    /// 1. starts the pre-delay and evaluates the pre-conditions ([`Driver::eval_expr`], after
+    ///    [`Driver::set_vars`]) while it runs; the values go to [`Run::set_pre_conds`]. If one is false the step is skipped
+    ///    ([`Run::skip`]) without any wait. Else it waits for the pre-delay to end;
+    /// 2. [`Driver::run_step`] releases the step and waits for its tool's result (which
+    ///    [`Driver::complete_step`] reports and records on the run). A step that fails fails the
+    ///    run ([`Run::fail`]);
+    /// 3. starts the post-delay and evaluates the post-conditions while it runs; the values go to
+    ///    [`Driver::set_post_conds`]. A false one fails the run, or only warns ([`Run::warn`]) if
+    ///    the step is `warn_on_fail`. Then it waits for the post-delay to end.
+    ///
+    /// The step's settings come from [`Plan::step_spec`], and this merges them: a wait in
+    /// milliseconds is the driver's setting ([`Driver::pre_delay_setting`]), else the step's own, else
+    /// the plan's ([`Plan::pre_delay_ms`]), else none; a step warns on failure if it says so or the
+    /// plan does ([`Plan::warn_on_fail`]). The conditions read the results of the steps done so far.
+    fn do_run_step(
+        &self,
+        run: &Run,
+        plan: &dyn Plan,
+        step_id: &str,
+    ) -> impl Future<Output = ()> + Send
+    where
+        Self: Sync,
+    {
+        async move {
+            let Some(run_id) = run.id() else {
+                return run.fail(step_id, "the run has no id");
+            };
+            let spec = plan.step_spec(step_id).unwrap_or_default();
+            let wait = |ms: Option<u64>| {
+                tokio::time::sleep(std::time::Duration::from_millis(ms.unwrap_or(0)))
+            };
+            let cond = |expr: &hf_core::Expr| -> Result<bool, StepError> {
+                let value = self.eval_expr(run_id, expr)?;
+                value.as_bool().ok_or_else(|| {
+                    StepError::BadArgs(format!("condition gave {value}, not a bool"))
+                })
+            };
+            // A sleep's deadline is set when it is made, so it runs while the conditions do.
+            let pre_wait = wait(
+                self.pre_delay_setting()
+                    .or(spec.pre_delay_ms)
+                    .or_else(|| plan.pre_delay_ms()),
+            );
+            let mut pre = Vec::new();
+            self.set_vars(run_id, run.results());
+            for expr in &spec.pre_conds {
+                match cond(expr) {
+                    Ok(ok) => pre.push(ok),
+                    Err(e) => return run.fail(step_id, e.to_string()),
+                }
+            }
+            run.set_pre_conds(step_id, pre.clone());
+            if let Some(i) = pre.iter().position(|ok| !ok) {
+                return run.skip(step_id, format!("pre-condition {} is false", i + 1));
+            }
+            pre_wait.await;
+            if let Err(e) = self.run_step(run, step_id).await {
+                return run.fail(step_id, e.to_string());
+            }
+            let post_wait = wait(
+                self.post_delay_setting()
+                    .or(spec.post_delay_ms)
+                    .or_else(|| plan.post_delay_ms()),
+            );
+            let mut post = Vec::new();
+            self.set_vars(run_id, run.results());
+            for expr in &spec.post_conds {
+                match cond(expr) {
+                    Ok(ok) => post.push(ok),
+                    Err(e) => return run.fail(step_id, e.to_string()),
+                }
+            }
+            run.set_post_conds(step_id, post.clone());
+            if let Some(i) = post.iter().position(|ok| !ok) {
+                let message = format!("post-condition {} is false", i + 1);
+                if spec.warn_on_fail || plan.warn_on_fail(step_id) {
+                    run.warn(step_id, message);
+                } else {
+                    return run.fail(step_id, message);
+                }
+            }
+            post_wait.await;
+        }
+    }
+
+    /// The wait before a step, in milliseconds, that the driver's settings give; it beats the
+    /// step's and the plan's. None by default.
+    fn pre_delay_setting(&self) -> Option<u64> {
+        None
+    }
+
+    /// The wait after a step's result, in milliseconds, that the driver's settings give; it beats
+    /// the step's and the plan's. None by default.
+    fn post_delay_setting(&self) -> Option<u64> {
+        None
+    }
+
+    /// Gives the engine of the run `run_id` the results to read, normally [`Run::results`]: one
+    /// shared map, not a copy. Called by [`Driver::do_run_step`] before the conditions of a stage
+    /// are evaluated. Does nothing by default.
+    fn set_vars(&self, run_id: &str, results: Arc<VarMap>) {
+        let _ = (run_id, results);
+    }
+
+    /// Evaluates `expr` with the run `run_id`'s engine ([`CelSeqEngine::eval`]), over the variables
+    /// [`Driver::set_vars`] gave it, and gives its value as JSON.
     ///
     /// # Errors
-    /// `Unsupported` until a driver builds it.
+    /// `Unsupported` unless the driver overrides it; the engine's error.
+    fn eval_expr(
+        &self,
+        run_id: &str,
+        expr: &hf_core::Expr,
+    ) -> Result<serde_json::Value, StepError> {
+        let _ = (run_id, expr);
+        Err(StepError::Unsupported("eval_expr"))
+    }
+
+    /// Releases one step of a run and waits for its tool's result. The step's tool is called from
+    /// outside, by the client; this lets its call through. The result comes from
+    /// [`Driver::complete_step`]. Empty for now: it answers `Unsupported`, so
+    /// [`Driver::do_run_step`] fails the run.
+    ///
+    /// # Errors
+    /// `Unsupported` until a driver builds it; the tool's error.
     fn run_step(
         &self,
         run: &Run,
         step_id: &str,
-    ) -> impl Future<Output = Result<serde_json::Value, StepError>> + Send {
+    ) -> impl Future<Output = Result<ToolResult, StepError>> + Send {
         let _ = (run, step_id);
         async { Err(StepError::Unsupported("run_step")) }
     }
 
-    /// Records the result of a step and when it finished. Empty for now.
+    /// Told by the [`CoordMiddleware`] after a step's tool ran: the call's `run_cxt` as the JSON
+    /// it came in, and the tool's result (its error as text). A driver records the result on the
+    /// run ([`Run::complete`]) and unlocks [`Driver::run_step`]. Empty for now.
     fn complete_step(
         &self,
-        run: &Run,
-        step_id: &str,
-        result: serde_json::Value,
-        timestamp: std::time::SystemTime,
+        run_cxt: Option<serde_json::Value>,
+        result: Result<serde_json::Value, String>,
     ) {
-        let _ = (run, step_id, result, timestamp);
+        let _ = (run_cxt, result);
     }
 
     /// The plan a run follows: the exact id and rev the run names, not the latest.

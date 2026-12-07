@@ -1,0 +1,35 @@
+# handsfree: how to use this server
+
+handsfree lets you look at and act on the user's desktop through its accessibility tree. The tools
+are named after their driver: `a11y_*` are the accessibility driver's steps. Steps that only look
+(`read`) change nothing; steps that act (`act`) can change the desktop, so use them with care and
+ask the user when the step is risky.
+
+## Single steps
+
+Call a step's tool directly, with no `run_cxt`. Targets (windows, nodes) are found with selector
+strings; look first (list or search), act second, and look again to check what happened.
+
+## Plans and runs
+
+A plan is a JSON document: a tree of steps, each naming the tool to call (`method`) and its
+`args`, with optional `pre_conds` and `post_conds` (CEL, kind `bool`), `warn_on_fail`, delays and
+a timeout. Step ids are assigned by position: `1`, `2`, `2.1`.
+
+1. `plan` adds a plan to a driver (`driver`, `plan`); a changed plan is a new `rev`.
+2. `run` starts a run of a plan (`driver`, `plan_id`, optional `rev`); `plan_and_run` does both.
+3. The run does not call the step tools. It releases one step at a time, in order, and waits.
+   You call that step's tool with `run_cxt` set to
+   `{"driver_id": "xa11y", "plan_id": ..., "run_id": ..., "step_id": ...}`. The call waits until
+   the run releases the step, then runs and reports its result to the run.
+4. The `run` call stays open until the run is over and reports one progress notification for each
+   step that finishes. Call the step tools on another request, so use a transport that handles
+   requests concurrently (HTTP).
+5. `a11y_run_end` (with `run_cxt`) ends a run early.
+
+A false pre-condition skips the step. A step whose tool fails, or a false post-condition (unless
+the step is `warn_on_fail`), fails the run. A condition reads the results of the steps done so far
+as `steps['1']`; a step that is not done is not in `steps`, so test with `'2' in steps`.
+
+A tool called with a `run_cxt` that names no step the run is about to release waits for ever, and
+so does the run. Take `plan_id`, `run_id` and `step_id` exactly from the run.

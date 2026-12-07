@@ -2,12 +2,15 @@
 
 use std::fmt;
 use std::sync::{Arc, OnceLock, Weak};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use crate::clipboard::ClipboardPort;
+use dashmap::DashMap;
+use hf_driver::utils::WaitMap;
 use hf_driver::{
-    human, ApprovalMode, Call, Driver, DriverHooks, DriverPlanError, DriverRunContext, Plan,
-    PlanRuns, ReportProgress, Run, StepError, StepSet, StepTurn,
+    human, ApprovalMode, Call, CelSeqEngine, CompleteStepHook, Driver, DriverHooks,
+    DriverPlanError, DriverRunContext, Plan, PlanRuns, ReportProgress, Run, StepError, StepSet,
+    StepTurn, ToolResult, VarMap,
 };
 use xa11y::Provider;
 
@@ -31,8 +34,27 @@ where
 
 const DESCRIPTION: &str = "Accessibility driver (xa11y)";
 
-/// How long `step_turn` takes, for now.
-const STEP_TURN_DELAY: Duration = Duration::from_secs(5);
+/// A step of a run: plan id, run id, step id.
+type StepKey = (String, String, String);
+
+/// What a step's tool gave: its result, or its error as text.
+type ToolEnd = Result<ToolResult, String>;
+
+/// The key of a step of a run, if the run has an id.
+fn run_step_key(run: &Run, step_id: &str) -> Option<StepKey> {
+    Some((
+        run.plan_id().to_string(),
+        run.id()?.to_string(),
+        step_id.to_string(),
+    ))
+}
+
+/// The key of the step a `run_cxt` (as the JSON it came in) names, if it names a run this driver
+/// has and `has_run` says so.
+fn step_key(run_cxt: Option<&serde_json::Value>) -> Option<StepKey> {
+    let cxt: hf_core::RunContext = serde_json::from_value(run_cxt?.clone()).ok()?;
+    Some((cxt.plan_id, cxt.run_id, cxt.step_id))
+}
 
 /// The approval timeout of a driver built without one (the `run.approval_timeout_secs` default).
 const DEFAULT_APPROVAL_TIMEOUT: Duration = Duration::from_secs(120);
@@ -54,6 +76,17 @@ struct Inner {
     sequence_approval: ApprovalMode,
     /// How long the host waits for the human to answer an approval request.
     approval_timeout: Duration,
+    /// The engine of each run that was started ([`Driver::init_run`]), by run id.
+    engines: DashMap<String, Arc<CelSeqEngine>>,
+    /// When a step was released ([`Driver::run_step`] adds the key); `step_turn` waits for it.
+    step_start: WaitMap<StepKey, SystemTime>,
+    /// What a step's tool gave ([`Driver::complete_step`] adds it); `run_step` waits for it.
+    tool_results: WaitMap<StepKey, ToolEnd>,
+
+    /// The settings' wait before a step, milliseconds; it beats the step's and the plan's.
+    pre_delay_ms: Option<u64>,
+    /// The settings' wait after a step's result, milliseconds.
+    post_delay_ms: Option<u64>,
 }
 
 impl Default for Inner {
@@ -64,6 +97,11 @@ impl Default for Inner {
             clipboard: ClipboardPort::default(),
             sequence_approval: ApprovalMode::default(),
             approval_timeout: DEFAULT_APPROVAL_TIMEOUT,
+            engines: DashMap::new(),
+            step_start: WaitMap::new(),
+            tool_results: WaitMap::new(),
+            pre_delay_ms: None,
+            post_delay_ms: None,
         }
     }
 }
@@ -95,6 +133,23 @@ impl A11yDriver {
                 ..Inner::default()
             }),
         }
+    }
+
+    /// Sets the settings' wait before and after each plan step, in milliseconds: when given they
+    /// beat the step's and the plan's own. Does nothing on a driver that was cloned.
+    #[must_use]
+    pub fn with_step_delays(mut self, pre_ms: Option<u64>, post_ms: Option<u64>) -> Self {
+        if let Some(inner) = Arc::get_mut(&mut self.inner) {
+            inner.pre_delay_ms = pre_ms;
+            inner.post_delay_ms = post_ms;
+        }
+        self
+    }
+
+    /// The engine of the run `run_id`, once [`Driver::init_run`] made it.
+    #[must_use]
+    pub fn engine(&self, run_id: &str) -> Option<Arc<CelSeqEngine>> {
+        self.inner.engines.get(run_id).map(|e| Arc::clone(&e))
     }
 
     /// How long the host waits for the human to answer an approval request.
@@ -157,6 +212,7 @@ impl Driver for A11yDriver {
     fn coord_hooks(&self) -> Option<DriverHooks> {
         let inner: Weak<Inner> = Arc::downgrade(&self.inner);
         let turn_inner = inner.clone();
+        let result_inner = inner.clone();
         let turn: StepTurn = Arc::new(move |run_cxt| {
             let inner = turn_inner.clone();
             Box::pin(async move {
@@ -170,7 +226,16 @@ impl Driver for A11yDriver {
                 A11yDriver { inner }.report_progress(progress, msg);
             }
         });
-        Some(DriverHooks::new(self.id(), turn).with_report_progress(progress))
+        let result: CompleteStepHook = Arc::new(move |run_cxt, result| {
+            if let Some(inner) = result_inner.upgrade() {
+                A11yDriver { inner }.complete_step(run_cxt, result);
+            }
+        });
+        Some(
+            DriverHooks::new(self.id(), turn)
+                .with_report_progress(progress)
+                .with_complete_step(result),
+        )
     }
 
     fn get_plan(&self, plan_id: &str) -> Option<Arc<dyn Plan>> {
@@ -205,10 +270,95 @@ impl Driver for A11yDriver {
         ""
     }
 
-    /// Returns after [`STEP_TURN_DELAY`], whatever the run context.
+    /// Waits until [`Driver::run_step`] released the step the `run_cxt` names (its key in
+    /// `step_start`), however long that takes. Returns at once for a call without a `run_cxt`, with
+    /// one that does not parse, or one of a run this driver does not have.
     async fn step_turn(&self, run_cxt: Option<serde_json::Value>) {
-        let _ = run_cxt;
-        tokio::time::sleep(STEP_TURN_DELAY).await;
+        let Some(key) = step_key(run_cxt.as_ref()) else {
+            return;
+        };
+        if self.get_run(&key.1).is_none() {
+            return;
+        }
+        // `Duration::MAX` never runs out: no deadline can be made from it.
+        let _ = self.inner.step_start.wait(&key, Duration::MAX).await;
+    }
+
+    fn init_run(&self, run_id: &str) {
+        self.inner
+            .engines
+            .insert(run_id.to_string(), Arc::new(CelSeqEngine::default()));
+    }
+
+    fn deinit_run(&self, run_id: &str) {
+        self.inner.engines.remove(run_id);
+    }
+
+    fn pre_delay_setting(&self) -> Option<u64> {
+        self.inner.pre_delay_ms
+    }
+
+    fn post_delay_setting(&self) -> Option<u64> {
+        self.inner.post_delay_ms
+    }
+
+    fn set_vars(&self, run_id: &str, results: Arc<VarMap>) {
+        if let Some(engine) = self.engine(run_id) {
+            engine.set_vars(results);
+        }
+    }
+
+    fn eval_expr(
+        &self,
+        run_id: &str,
+        expr: &hf_core::Expr,
+    ) -> Result<serde_json::Value, StepError> {
+        self.engine(run_id)
+            .ok_or_else(|| StepError::BadArgs(format!("run {run_id} has no engine")))?
+            .eval(expr)
+    }
+
+    /// Lets the step's tool call through (adds its key to `step_start`, which `step_turn` waits
+    /// for), then waits for the tool's result ([`Driver::complete_step`] adds it to `tool_results`).
+    ///
+    /// # Errors
+    /// `BadArgs` for a run without an id; `Failed` with the tool's error.
+    async fn run_step(&self, run: &Run, step_id: &str) -> Result<ToolResult, StepError> {
+        let key = run_step_key(run, step_id)
+            .ok_or_else(|| StepError::BadArgs("the run has no id".into()))?;
+        self.inner.step_start.insert(key.clone(), SystemTime::now());
+        let end = self.inner.tool_results.wait(&key, Duration::MAX).await;
+        self.inner.tool_results.remove(&key);
+        self.inner.step_start.remove(&key);
+        match end {
+            Ok(Ok(result)) => Ok(result),
+            Ok(Err(message)) => Err(StepError::failed(std::io::Error::other(message))),
+            Err(e) => Err(StepError::failed(e)),
+        }
+    }
+
+    /// Records a step's tool result on its run ([`Run::complete`], from the release to now) and
+    /// adds it to `tool_results`, which unlocks [`Driver::run_step`].
+    fn complete_step(
+        &self,
+        run_cxt: Option<serde_json::Value>,
+        result: Result<serde_json::Value, String>,
+    ) {
+        let Some(key) = step_key(run_cxt.as_ref()) else {
+            return;
+        };
+        let now = SystemTime::now();
+        let end = match result {
+            Ok(value) => {
+                if let Some(run) = self.get_run(&key.1) {
+                    let start = self.inner.step_start.get(&key).unwrap_or(now);
+                    run.complete(&key.2, start, now, value.clone());
+                }
+                Ok(ToolResult::new(value, now))
+            }
+            Err(message) => Err(message),
+        };
+        self.inner.tool_results.insert(key, end);
     }
 
     fn steps(&self) -> &StepSet<()> {
