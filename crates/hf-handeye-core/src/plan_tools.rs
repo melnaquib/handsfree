@@ -119,17 +119,29 @@ fn invalid(msg: impl Into<String>) -> pmcp::Error {
 }
 
 /// The driver with this name, or an error that lists the registered ones.
+/// The driver a tool call names: by its registered name (`a11y`) or by its id (`xa11y`, what a
+/// `run_cxt` calls it), so a model that mixes the two still gets its driver.
 fn find_driver<'a>(
     drivers: &'a BTreeMap<String, Arc<dyn ErasedDriver>>,
     name: &str,
 ) -> pmcp::Result<&'a Arc<dyn ErasedDriver>> {
-    drivers.get(name).ok_or_else(|| {
-        let known: Vec<&str> = drivers.keys().map(String::as_str).collect();
-        invalid(format!(
-            "unknown driver `{name}`; registered drivers: {}",
-            known.join(", ")
-        ))
-    })
+    drivers
+        .get(name)
+        .or_else(|| {
+            drivers
+                .values()
+                .find(|d| !name.is_empty() && d.driver_id() == name)
+        })
+        .ok_or_else(|| {
+            let known: Vec<String> = drivers
+                .iter()
+                .map(|(n, d)| format!("{n} (id {})", d.driver_id()))
+                .collect();
+            invalid(format!(
+                "unknown driver `{name}`; registered drivers: {}",
+                known.join(", ")
+            ))
+        })
 }
 
 /// Checks a plan: a plan id, and `warn_on_fail` ids that parse and exist in the tree.

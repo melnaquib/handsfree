@@ -52,7 +52,8 @@ first search result that is not an ad.
 The whole run is one batch of tool calls, so there is one model turn to send it and one to answer.
 
 > Use the handsfree tools. First read the resource `handsfree://instructions`, the part about
-> sending everything in one turn.
+> sending everything in one turn. The driver is `a11y` for `plan_and_run` and `xa11y` as the
+> `driver_id` of each `run_cxt`.
 >
 > Do this in one turn, with all the tool calls together, as parallel calls: run a plan with
 > `plan_and_run` whose `run_id` is `r1` and whose plan id is `search-spain`, with three steps.

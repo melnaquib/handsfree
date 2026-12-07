@@ -169,3 +169,37 @@ async fn a_search_gives_every_match_up_to_the_limit_without_children() {
     assert_eq!((none.total, none.nodes.len()), (0, 0));
     assert!(search("[[[", None).await.is_err());
 }
+
+#[tokio::test]
+async fn a_launched_program_gets_the_environment_it_is_given() {
+    let out = std::env::temp_dir().join(format!("hf-launch-env-{}", std::process::id()));
+    let d = A11yDriver::with_provider(provider());
+    let started = d
+        .launch_program(
+            hf_driver_a11y::LaunchProgramStepInput {
+                run_cxt: None,
+                program: "/bin/sh".into(),
+                args: Some(vec![
+                    "-c".into(),
+                    format!("printf %s \"$HF_LAUNCH_TEST\" > {}", out.display()),
+                ]),
+                env: Some([("HF_LAUNCH_TEST".to_string(), "on".to_string())].into()),
+            },
+            RequestHandlerExtra::default(),
+        )
+        .await
+        .unwrap();
+    assert!(started.dispatched);
+    for _ in 0..100 {
+        if out.exists()
+            && std::fs::read_to_string(&out)
+                .map(|t| !t.is_empty())
+                .unwrap_or(false)
+        {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert_eq!(std::fs::read_to_string(&out).unwrap(), "on");
+    let _ = std::fs::remove_file(&out);
+}

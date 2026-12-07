@@ -129,6 +129,10 @@ pub struct LaunchProgramStepInput {
     pub program: String,
     /// Its arguments.
     pub args: Option<Vec<String>>,
+    /// Environment variables to add to its environment, name to value. A Chromium browser needs
+    /// `{"ACCESSIBILITY_ENABLED": "1"}` besides `--force-renderer-accessibility` before it exposes
+    /// a page to accessibility.
+    pub env: Option<std::collections::BTreeMap<String, String>>,
 }
 
 /// Output of `launch_program`: the program was started.

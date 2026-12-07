@@ -311,3 +311,31 @@ async fn plan_and_run_with_an_unknown_prerun_adds_nothing() {
     )
     .await;
 }
+
+#[tokio::test]
+async fn a_driver_is_found_by_its_name_or_by_the_id_a_run_cxt_uses() {
+    let server = build_handeye_server().unwrap();
+    // `a11y` is the registered name, `xa11y` the driver's id (`run_cxt.driver_id`).
+    let out = ok_on(
+        &server,
+        "plan",
+        json!({"driver": "xa11y", "plan": plan_rev("p", 1)}),
+    )
+    .await;
+    assert_eq!(out, json!({"plan_id": "p", "rev": 1}));
+    // It is the same driver: the plan is already there under the other name.
+    let e = err_on(
+        &server,
+        "plan",
+        json!({"driver": "a11y", "plan": plan_rev("p", 1)}),
+    )
+    .await;
+    assert!(e.contains("already exists"), "{e}");
+    let e = err_on(
+        &server,
+        "plan",
+        json!({"driver": "", "plan": plan_rev("q", 1)}),
+    )
+    .await;
+    assert!(e.contains("a11y (id xa11y)"), "{e}");
+}

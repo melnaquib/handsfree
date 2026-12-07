@@ -29,11 +29,23 @@ pub struct WindowInfoStepOutput {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub struct ListWindowsStepInput {}
 
-/// Output of `list_windows`: every top-level window of every application.
+/// An application whose windows could not be listed, and why.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct UnavailableApp {
+    pub app: String,
+    pub reason: String,
+}
+
+/// Output of `list_windows`: every top-level window of every application that could be listed.
 #[step_read_output]
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct ListWindowsStepOutput {
     pub windows: Vec<WindowInfo>,
+    /// Applications left out, with the reason: a browser that exposes no accessibility tree (a
+    /// Chromium browser needs `--force-renderer-accessibility`, and a new window of a browser that
+    /// is already running joins it and ignores the flag: start it with its own `--user-data-dir`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unavailable: Vec<UnavailableApp>,
 }
 
 /// Input of `search`.
@@ -55,6 +67,9 @@ pub struct SearchStepOutput {
     pub total: usize,
     /// The first `limit` of them, in document order.
     pub nodes: Vec<NodeInfo>,
+    /// Applications that could not be searched (a browser without an accessibility tree), with why.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unavailable: Vec<UnavailableApp>,
 }
 
 /// Input of `node_info`.

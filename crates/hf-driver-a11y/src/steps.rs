@@ -12,13 +12,14 @@ use std::time::Duration;
 use hf_driver::{driver, human, Driver, StepError};
 use pmcp::RequestHandlerExtra;
 use xa11y::capture::CaptureOptions;
-use xa11y::{Locator, Role};
+use xa11y::Role;
 
 use crate::driver::{blocking, A11yDriver};
 use crate::info::{NodeInfo, WindowInfo};
 use crate::keys::parse_key;
 use crate::steps_act::*;
 use crate::steps_read::*;
+use crate::target::find_all;
 
 /// The title of a box when the step gives none.
 const DIALOG_TITLE: &str = "handsfree";
@@ -76,6 +77,8 @@ impl A11yDriver {
     }
 
     /// Lists the top-level windows of every application: title, process, bounds, focus and state.
+    /// An application that cannot be read (a browser without an accessibility tree) is named in
+    /// `unavailable` with the reason; it does not make the call fail.
     #[step_read]
     pub async fn list_windows(
         &self,
@@ -85,13 +88,29 @@ impl A11yDriver {
         let _ = input;
         let d = self.clone();
         blocking(move || {
-            let windows = Locator::new(d.provider()?, None, "window")
-                .elements()
-                .map_err(StepError::failed)?
-                .iter()
-                .map(|el| WindowInfo::of(el.data(), el.pid()))
-                .collect();
-            Ok(ListWindowsStepOutput { windows })
+            let provider = d.provider()?;
+            let apps = provider.get_children(None).map_err(StepError::failed)?;
+            let mut windows = Vec::new();
+            let mut unavailable = Vec::new();
+            for app in &apps {
+                // One application that cannot be read must not hide the others.
+                match provider.app_windows(app) {
+                    Ok(found) => windows.extend(
+                        found
+                            .iter()
+                            .filter(|w| w.role == Role::Window)
+                            .map(|w| WindowInfo::of(w, w.pid.or(app.pid))),
+                    ),
+                    Err(e) => unavailable.push(UnavailableApp {
+                        app: app.name.clone().unwrap_or_default(),
+                        reason: e.to_string(),
+                    }),
+                }
+            }
+            Ok(ListWindowsStepOutput {
+                windows,
+                unavailable,
+            })
         })
         .await
     }
@@ -107,9 +126,7 @@ impl A11yDriver {
     ) -> Result<SearchStepOutput, StepError> {
         let d = self.clone();
         blocking(move || {
-            let found = Locator::new(d.provider()?, None, &input.selector)
-                .elements()
-                .map_err(|e| StepError::BadTarget(format!("selector {:?}: {e}", input.selector)))?;
+            let (found, skipped) = find_all(&d.provider()?, &input.selector)?;
             let limit = input.limit.unwrap_or(DEFAULT_SEARCH).min(MAX_SEARCH);
             Ok(SearchStepOutput {
                 total: found.len(),
@@ -117,6 +134,10 @@ impl A11yDriver {
                     .iter()
                     .take(limit)
                     .map(|el| NodeInfo::of(el.data()))
+                    .collect(),
+                unavailable: skipped
+                    .into_iter()
+                    .map(|(app, reason)| UnavailableApp { app, reason })
                     .collect(),
             })
         })
@@ -361,6 +382,7 @@ impl A11yDriver {
         blocking(move || {
             let mut child = Command::new(input.program)
                 .args(input.args.unwrap_or_default())
+                .envs(input.env.unwrap_or_default())
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
