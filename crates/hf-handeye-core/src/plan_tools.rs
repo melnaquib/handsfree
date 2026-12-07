@@ -151,10 +151,8 @@ pub struct PlannerServer;
 
 #[mcp_server]
 impl PlannerServer {
-    /// Adds a plan to a driver and gives its id and revision. Not built yet.
-    #[mcp_tool(
-        description = "Adds a plan to a driver; answers its plan_id and rev. Not built yet."
-    )]
+    /// Adds a plan to a driver; answers its `plan_id` and `rev`. Not built yet.
+    #[mcp_tool]
     pub async fn plan(
         &self,
         input: PlanInput,
@@ -172,10 +170,8 @@ pub struct RunnerServer;
 
 #[mcp_server]
 impl RunnerServer {
-    /// Starts a run of a plan the driver holds. Not built yet.
-    #[mcp_tool(
-        description = "Starts a run of a plan the driver holds (latest rev unless rev is given); answers its run_id. Not built yet."
-    )]
+    /// Starts a run of a plan the driver holds (the latest rev unless `rev` is given); answers its `run_id`. Not built yet.
+    #[mcp_tool]
     pub async fn run(
         &self,
         input: RunInput,
@@ -192,10 +188,8 @@ impl RunnerServer {
         Err(not_built())
     }
 
-    /// Adds a plan to a driver and starts a run of it. Not built yet.
-    #[mcp_tool(
-        description = "Adds a plan to a driver and starts a run of it; answers plan_id, rev and run_id. Not built yet."
-    )]
+    /// Adds a plan to a driver and starts a run of it; answers `plan_id`, `rev` and `run_id`. Not built yet.
+    #[mcp_tool]
     pub async fn run_and_plan(
         &self,
         input: RunAndPlanInput,

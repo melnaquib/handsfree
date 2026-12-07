@@ -41,6 +41,23 @@ fn required(name: &str) -> Vec<String> {
 }
 
 #[test]
+fn the_descriptions_come_from_the_rustdoc() {
+    for (name, text) in [
+        ("plan", "answers its `plan_id` and `rev`"),
+        ("run", "latest rev unless `rev` is given"),
+        ("run_and_plan", "answers `plan_id`, `rev` and `run_id`"),
+    ] {
+        let description = info(name).description.unwrap_or_default();
+        // The wording differs from the old `description = ...` arguments, so this shows pmcp read the doc.
+        assert!(
+            description.contains(text)
+                || description.contains(&text.replace("latest", "the latest")),
+            "{name}: {description}"
+        );
+    }
+}
+
+#[test]
 fn the_tools_are_listed_with_their_schemas() {
     let p = props("plan");
     assert!(p.get("driver").is_some() && p.get("plan").is_some());
