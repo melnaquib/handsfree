@@ -145,3 +145,46 @@ async fn a_step_call_sent_before_its_run_in_the_same_turn_still_goes_in_its_turn
     assert_eq!(answer(&ran)["run_id"], "r1");
     h.stop().await;
 }
+
+/// The settings reach the driver the server serves: with the step delays set to 0 a plan that
+/// leaves its delays at the default (3 s before and 3 s after each step) runs at once.
+#[tokio::test]
+async fn the_step_delay_settings_reach_the_served_driver() {
+    let mut settings = hf_config::Settings::default();
+    settings.run.pre_step_delay_ms = Some(0);
+    settings.run.post_step_delay_ms = Some(0);
+    let cfg = RunConfig::from_settings(&settings)
+        .with_http_addr(SocketAddr::from(([127, 0, 0, 1], 0)))
+        .without_stdio();
+    let h = start_mcp_http(&cfg).await.unwrap();
+    let addr = h.addr();
+    let plan = json!({"id": "quick", "rev": 1,
+        "steps": [{"kind": "step", "title": "end", "method": "a11y_run_end"}]});
+    let run = tokio::spawn(post(
+        addr,
+        call(
+            1,
+            "plan_and_run",
+            json!({"plan": {"driver": "a11y", "plan": plan}, "run": {"run_id": "q1"}}),
+        ),
+    ));
+    let cxt = json!({"driver_id": "xa11y", "plan_id": "quick", "run_id": "q1", "step_id": "1"});
+    let started = std::time::Instant::now();
+    let ended = post(
+        addr,
+        call(2, "a11y_run_end", json!({"success": true, "run_cxt": cxt})),
+    )
+    .await;
+    assert_eq!(answer(&ended)["ended"], true);
+    let ran = tokio::time::timeout(Duration::from_secs(10), run)
+        .await
+        .expect("the run did not finish")
+        .unwrap();
+    assert_eq!(answer(&ran)["run_id"], "q1");
+    assert!(
+        started.elapsed() < Duration::from_secs(2),
+        "the default 3 s delays were not overridden: {:?}",
+        started.elapsed()
+    );
+    h.stop().await;
+}

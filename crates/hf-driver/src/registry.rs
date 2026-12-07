@@ -92,10 +92,11 @@ impl<D: Driver + pmcp::McpServer + Clone + Send + Sync + 'static> ErasedDriver f
     }
 }
 
-/// One registered driver: its name and how to make it.
+/// One registered driver: its name and how to make it from the settings (a plain function, so
+/// nothing runs when the slice is built; the settings are given when a server is built).
 pub struct DriverEntry {
     pub name: &'static str,
-    pub make: fn() -> Box<dyn ErasedDriver>,
+    pub make: fn(&hf_config::Settings) -> Box<dyn ErasedDriver>,
 }
 
 /// The registered drivers, in no particular order. A driver crate adds one with

@@ -40,9 +40,10 @@ pub async fn start_servers(cfg: &RunConfig, span: &Span) -> Result<Servers, Star
     } else {
         None
     };
-    let stdio = cfg
-        .serve_stdio
-        .then(|| tokio::spawn(start_mcp_stdio().instrument(span.clone())));
+    let stdio = cfg.serve_stdio.then(|| {
+        let cfg = cfg.clone();
+        tokio::spawn(async move { start_mcp_stdio(&cfg).await }.instrument(span.clone()))
+    });
     Ok(Servers { http, stdio })
 }
 

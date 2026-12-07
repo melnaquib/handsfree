@@ -13,8 +13,9 @@ use tokio::task::JoinHandle;
 
 /// Build the MCP server both transports serve. One builder, so both expose
 /// the same tools (FR-004).
-pub(crate) fn build_server() -> Result<Server, StartError> {
-    hf_handeye_core::build_handeye_server().map_err(|e| StartError::Server(e.to_string()))
+pub(crate) fn build_server(cfg: &RunConfig) -> Result<Server, StartError> {
+    hf_handeye_core::build_handeye_server_with(&cfg.settings)
+        .map_err(|e| StartError::Server(e.to_string()))
 }
 
 /// A running HTTP transport.
@@ -49,7 +50,7 @@ pub async fn start_mcp_http(cfg: &RunConfig) -> Result<HttpHandle, StartError> {
     if !addr.ip().is_loopback() {
         return Err(StartError::NotLoopback(addr));
     }
-    let server = Arc::new(build_server()?);
+    let server = Arc::new(build_server(cfg)?);
     let config = StreamableHttpServerConfig {
         session_id_generator: None, // stateless: tools hold no per-client state
         enable_json_response: true,
@@ -74,8 +75,9 @@ mod tests {
     /// are compared end to end by the process test.
     #[test]
     fn builder_registers_the_template_tool() {
-        let a = build_server().unwrap();
-        let b = build_server().unwrap();
+        let cfg = RunConfig::default();
+        let a = build_server(&cfg).unwrap();
+        let b = build_server(&cfg).unwrap();
         assert!(a.has_tool("add") && b.has_tool("add"));
     }
 }
