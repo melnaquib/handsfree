@@ -7,8 +7,12 @@ ask the user when the step is risky.
 
 ## Single steps
 
-Call a step's tool directly, with no `run_cxt`. Targets (windows, nodes) are found with selector
-strings; look first (list or search), act second, and look again to check what happened.
+Call a step's tool directly, with no `run_cxt`. A target (a window or a node) is an xa11y selector
+string that must match exactly one element. There is no tool yet that lists windows or searches,
+so look with `a11y_tree` (give it `depth` and `nodes` to keep the answer small) and
+`a11y_node_info` / `a11y_window_info`, act second, and look again to check what happened. There is
+no tool for pressing a key or for waiting: pass a program its arguments (`a11y_launch_program`),
+and use a step's `pre_delay_ms` in a plan to wait.
 
 ## Plans and runs
 
