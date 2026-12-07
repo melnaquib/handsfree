@@ -139,3 +139,47 @@ fn targets_are_parsed_once() {
         Err(StepError::BadTarget(_))
     ));
 }
+
+#[tokio::test]
+async fn do_run_is_empty_and_a_driver_without_a_store_says_unsupported() {
+    let d = Bare(two_maps().unwrap());
+    assert_eq!(d.do_run("anything").await, Ok(()));
+    let plan: Arc<dyn Plan> = Arc::new(SequencePlan::new("p"));
+    assert_eq!(d.add_plan(plan), Err(DriverPlanError::Unsupported("plans")));
+    assert_eq!(
+        d.add_run(Run::new("p", 1)),
+        Err(DriverPlanError::Unsupported("runs"))
+    );
+}
+
+#[test]
+fn a_plan_store_checks_runs_and_assigns_ids() {
+    let store = PlanRuns::new();
+    store.add_plan(Arc::new(SequencePlan::new("p"))).unwrap();
+    assert_eq!(
+        store.submit_run(Run::new("p", 2)),
+        Err(DriverPlanError::UnknownPlan {
+            plan_id: "p".into(),
+            rev: 2
+        })
+    );
+    let first = store.submit_run(Run::new("p", 1)).unwrap();
+    let second = store.submit_run(Run::new("p", 1)).unwrap();
+    assert_ne!(first, second);
+    assert_eq!(store.get_run(&first).unwrap().id(), Some(first.as_str()));
+    assert_eq!(
+        store.submit_run(Run::new("p", 1).with_prerun("nope")),
+        Err(DriverPlanError::UnknownPrerun("nope".into()))
+    );
+    assert!(store
+        .submit_run(Run::new("p", 1).with_prerun(first.clone()))
+        .is_ok());
+    assert_eq!(
+        store.submit_run(Run::new("p", 1).with_id(first.clone())),
+        Err(DriverPlanError::DuplicateRun(first))
+    );
+    assert_eq!(
+        store.submit_run(Run::new("p", 1).with_id(" ")),
+        Err(DriverPlanError::EmptyRunId)
+    );
+}

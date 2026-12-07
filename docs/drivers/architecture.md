@@ -57,16 +57,19 @@ client tools/call a11y_tree {root, depth, run_cxt?}
 - Every step takes one `<Step>StepInput` and returns one `<Step>StepOutput`.
 - The middleware does not parse or check `run_cxt`; the tool schema does.
 
-## Planner and runner servers (shell only)
+## Planner and runner servers
 
-`hf-handeye-core` (`plan_tools.rs`) has two more pmcp servers, one `#[mcp_server]` impl per type, registered in `build_handeye_server` beside the drivers:
+`hf-handeye-core` (`plan_tools.rs`) has two more pmcp servers, one `#[mcp_server]` impl per type, registered in `build_handeye_server` after the drivers. Each holds the driver map built there (`drivers[driver-id]`, by the name a driver registered under, such as `a11y`); the handles share state with the driver's own tools.
 
-- `PlannerServer`: `plan` takes `{driver, plan}` (`plan` is a `SequencePlan`, its JSON Schema is in the tool's input schema) and will answer `{plan_id, rev}`.
-- `RunnerServer`: `run` takes `{driver, plan_id, rev?, waiton?, prerun?}` (latest rev when `rev` is absent) and will answer `{run_id}`; `run_and_plan` takes `{driver, plan, waiton?, prerun?}` and will answer `{plan_id, rev, run_id}`.
+- `PlannerServer`: `plan` takes `{driver, plan}` (`plan` is a `SequencePlan`, its JSON Schema is in the tool's input schema) and answers `{plan_id, rev}`. It finds the driver, checks the plan (an id, and `warn_on_fail` ids that exist in its tree) and calls `Driver::add_plan`.
+- `RunnerServer`: `run` takes `{driver, plan_id, rev?, waiton?, prerun?}` and answers `{run_id}`. It finds the plan (the latest rev unless `rev` is given; an unknown plan is an error), builds `Run::new(plan_id, rev)` with `with_waiton` and `with_prerun`, calls `Driver::add_run` and then `Driver::do_run(run_id)`.
+- `plan_and_run` takes `{plan: {driver, plan}, run: {driver?, plan_id?, rev?, waiton?, prerun?}}` and answers `{plan_id, rev, run_id}`. It does `plan`, then `run`, in that order. `run.driver`, `run.plan_id` and `run.rev` may repeat the plan's; they must agree with it (`run.rev` absent or the plan's rev), and a mismatch is a validation error naming the field. An unknown `prerun` is refused before the plan is added.
 
-The names do not collide with the driver tools (those carry the driver prefix, such as `a11y_`). The old empty tools `plan`, `run` and `plan_and_run` are replaced; `plan_and_run` is now `run_and_plan`.
+The names do not collide with the driver tools (those carry the driver prefix, such as `a11y_`).
 
-The bodies are empty for now. A call checks its input (the driver name must be a registered driver; a plan needs an id and its `warn_on_fail` ids must exist in its tree; empty `plan_id`, `waiton` or `prerun` and `rev` 0 are errors) and then fails with `not built yet: running plans is not implemented`. Nothing is registered with the driver and nothing runs; approvals, the engine and the `Driver` trait are untouched.
+The `Driver` trait has `add_plan`, `add_run` and `do_run`. `add_plan` puts the plan in the driver's `PlanRuns` (the same id and rev twice is an error; a new rev of a known id is added next to the others). `add_run` checks that the run's plan id and rev exist and that a `prerun` names an existing run, assigns the run id (`run-N`) if the run has none, puts the run in the run `WaitMap` and answers the id. A driver without a `PlanRuns` keeps the trait defaults, which answer "unsupported". `A11yDriver` implements both through `plan_runs()`.
+
+`do_run` is empty: its default does nothing and returns `Ok`, and no driver overrides it. So `run` and `plan_and_run` record the run and nothing executes: no step is called and no approval is asked. Empty `plan_id`, `waiton` or `prerun` and `rev` 0 are errors.
 
 ## Not built yet
 
