@@ -48,6 +48,59 @@ pub trait WindowManager: Send + Sync + fmt::Debug {
     fn close(&self, pid: Option<u32>, title: &str) -> Result<String, WindowError>;
 }
 
+/// The titles to try for a window, most specific first. AT-SPI and the window manager do not always
+/// agree on a title (Chrome's AT-SPI name ends in " (Incognito)", the window manager's title does
+/// not), so: the title as given, then without a trailing parenthesis, then none at all, which the
+/// window manager accepts only when the process has just one window.
+#[must_use]
+pub fn title_candidates(title: &str) -> Vec<String> {
+    let mut out = vec![title.to_string()];
+    let trimmed = title
+        .strip_suffix(')')
+        .and_then(|t| t.rfind(" (").map(|i| t[..i].to_string()))
+        .filter(|t| !t.is_empty());
+    out.extend(trimmed);
+    out.push(String::new());
+    out.dedup();
+    out
+}
+
+/// What a window manager does with a window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WindowOp {
+    Activate,
+    Close,
+}
+
+/// Does `op` to the window of `pid` titled `title`, trying [`title_candidates`] in turn. Stops at
+/// the first that works; gives the last error if none does.
+///
+/// # Errors
+/// No candidate found exactly one window, or the window manager is not there.
+pub fn do_window_op(
+    wm: &dyn WindowManager,
+    op: WindowOp,
+    pid: Option<u32>,
+    title: &str,
+) -> Result<String, WindowError> {
+    let mut last = WindowError("no window".into());
+    for candidate in title_candidates(title) {
+        // An empty title with no pid would match any window of any process: never ask that.
+        if candidate.is_empty() && pid.is_none() {
+            continue;
+        }
+        let done = match op {
+            WindowOp::Activate => wm.activate(pid, &candidate),
+            WindowOp::Close => wm.close(pid, &candidate),
+        };
+        match done {
+            Ok(message) => return Ok(message),
+            Err(e) => last = e,
+        }
+    }
+    Err(last)
+}
+
 /// No window manager: every call fails, so a step uses accessibility.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct NoWindows;
