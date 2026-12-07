@@ -177,6 +177,14 @@ impl Driver for A11yDriver {
         self.inner.plan_runs.get_plan(plan_id)
     }
 
+    fn get_plan_rev(&self, plan_id: &str, rev: u64) -> Option<Arc<dyn Plan>> {
+        self.inner.plan_runs.get_plan_rev(plan_id, rev)
+    }
+
+    fn plan_revs(&self, plan_id: &str) -> Vec<u64> {
+        self.inner.plan_runs.plan_revs(plan_id)
+    }
+
     fn get_run(&self, run_id: &str) -> Option<Arc<Run>> {
         self.inner.plan_runs.get_run(run_id)
     }

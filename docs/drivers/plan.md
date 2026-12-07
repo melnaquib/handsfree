@@ -58,3 +58,8 @@ A `StepId` is a string in JSON; its schema is a string with the pattern `^[1-9][
 ```
 
 The ids are `1`, `2`, `2.1` and `2.2`.
+
+## Decisions
+
+1. Revisions. The driver keeps every revision of its plans, keyed by plan id and rev. A revision never changes: adding an id and rev that already exist is an error, and a changed plan is a new rev. A lookup by id gives the latest rev; a lookup by id and rev gives exactly that one. A run names the exact rev it follows (`plan_id`, `plan_rev`) and keeps it when newer revs are added.
+2. Approval. A plan can ask for approval itself: `user_confirm` and the like are ordinary steps. A run also has an approval policy, the settings mode (`none`, `at_start`, `per_step_act`, `per_step`). Both exist. The engine applies the policy on the plan and run path, reusing `approve_plan`. This is design only; it is not built yet.
