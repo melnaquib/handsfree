@@ -4,7 +4,7 @@ Status: draft
 
 `SequencePlan` (in `hf-driver`, `plan.rs`) is both the JSON document of a plan and the plan that runs: `Plan` is a trait, `SequencePlan` a plain struct that derives serde and a JSON Schema (`schemars::schema_for!(SequencePlan)`). There is no separate definition type and no conversion. The body types (nodes, step spec, step ids) are in `plan_tree.rs`.
 
-The `plan`, `run` and `plan_and_run` MCP tools are still empty: nothing loads a document into the driver yet. A step's `method` and `args` are reference only.
+The `plan` (on `PlannerServer`), `run` and `run_and_plan` (on `RunnerServer`) MCP tools are a shell: they check their input and answer "not built yet", so nothing loads a document into the driver yet (see [architecture](architecture.md#planner-and-runner-servers-shell-only)). A step's `method` and `args` are reference only.
 
 ## `SequencePlan`
 
