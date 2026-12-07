@@ -128,6 +128,15 @@ impl A11yDriver {
         }
     }
 
+    /// A driver with the run settings: the approval mode and timeout, and the step delays that beat
+    /// a plan's.
+    #[must_use]
+    pub fn from_settings(settings: &hf_config::Settings) -> Self {
+        let run = &settings.run;
+        Self::with_approval(run.sequence_approval, run.approval_timeout())
+            .with_step_delays(run.pre_step_delay_ms, run.post_step_delay_ms)
+    }
+
     /// A driver with the approval settings of the host: `sequence_approval` is what
     /// [`Driver::sequence_approval`] returns (a call may only tighten it) and `approval_timeout` is
     /// how long the host waits for the human to answer an approval request. Without it the mode is
@@ -167,6 +176,12 @@ impl A11yDriver {
     #[must_use]
     pub fn approval_timeout(&self) -> Duration {
         self.inner.approval_timeout
+    }
+
+    /// The settings' wait before and after each plan step, in milliseconds, if they set one.
+    #[must_use]
+    pub fn step_delays(&self) -> (Option<u64>, Option<u64>) {
+        (self.inner.pre_delay_ms, self.inner.post_delay_ms)
     }
 
     /// The configured sequence approval mode, the same value [`Driver::sequence_approval`] returns.
@@ -450,8 +465,8 @@ impl Driver for A11yDriver {
     // `before_call` and `end_plan` are the trait's: they do nothing yet.
 }
 
-fn make_a11y() -> Box<dyn hf_driver::ErasedDriver> {
-    Box::new(A11yDriver::default())
+fn make_a11y(settings: &hf_config::Settings) -> Box<dyn hf_driver::ErasedDriver> {
+    Box::new(A11yDriver::from_settings(settings))
 }
 
 #[hf_driver::linkme::distributed_slice(hf_driver::DRIVERS)]

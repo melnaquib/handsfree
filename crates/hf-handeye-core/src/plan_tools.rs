@@ -227,6 +227,14 @@ async fn with_progress<F: Future>(run: &Run, extra: &RequestHandlerExtra, doing:
     }
 }
 
+/// The optional members that say how a run starts: what it waits on, what it follows, its id.
+#[derive(Debug, Default, Clone, Copy)]
+struct RunRefs<'a> {
+    waiton: Option<&'a str>,
+    prerun: Option<&'a str>,
+    run_id: Option<&'a str>,
+}
+
 /// Has the driver hold a run of the plan (the latest rev unless `rev` is given), then asks it to
 /// do the run.
 async fn do_run(
@@ -234,11 +242,14 @@ async fn do_run(
     driver_name: &str,
     plan_id: &str,
     rev: Option<u64>,
-    waiton: Option<&str>,
-    prerun: Option<&str>,
-    run_id: Option<&str>,
+    refs: RunRefs<'_>,
     extra: &RequestHandlerExtra,
 ) -> pmcp::Result<RunOutput> {
+    let RunRefs {
+        waiton,
+        prerun,
+        run_id,
+    } = refs;
     let driver = find_driver(drivers, driver_name)?;
     if plan_id.trim().is_empty() {
         return Err(invalid("`plan_id` is empty"));
@@ -328,9 +339,11 @@ impl RunnerServer {
             &input.driver,
             &input.plan_id,
             input.rev,
-            input.waiton.as_deref(),
-            input.prerun.as_deref(),
-            input.run_id.as_deref(),
+            RunRefs {
+                waiton: input.waiton.as_deref(),
+                prerun: input.prerun.as_deref(),
+                run_id: input.run_id.as_deref(),
+            },
             &extra,
         )
         .await
@@ -377,9 +390,11 @@ impl RunnerServer {
             &input.plan.driver,
             &planned.plan_id,
             Some(planned.rev),
-            run.waiton.as_deref(),
-            run.prerun.as_deref(),
-            run.run_id.as_deref(),
+            RunRefs {
+                waiton: run.waiton.as_deref(),
+                prerun: run.prerun.as_deref(),
+                run_id: run.run_id.as_deref(),
+            },
             &extra,
         )
         .await?;

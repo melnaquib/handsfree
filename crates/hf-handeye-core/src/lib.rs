@@ -76,6 +76,15 @@ pub fn resources() -> InstructionsResource {
 /// Each registered driver is made and initialised here, and its middleware is added to the
 /// builder: a server cannot take one after `build()`.
 pub fn build_handeye_server() -> pmcp::Result<Server> {
+    build_handeye_server_with(&hf_config::Settings::default())
+}
+
+/// Build the Handeye server with these settings: each driver is made from them (`DriverEntry::make`),
+/// so the run settings (approval, step delays) reach the driver that is served.
+///
+/// # Errors
+/// The server could not be built.
+pub fn build_handeye_server_with(settings: &hf_config::Settings) -> pmcp::Result<Server> {
     let mut builder = Server::builder()
         .name("hf-handeye")
         .version("1.0.0")
@@ -104,7 +113,7 @@ pub fn build_handeye_server() -> pmcp::Result<Server> {
     let mut hooks = Vec::new();
     let mut by_name = BTreeMap::new();
     for entry in hf_driver::drivers() {
-        let driver = (entry.make)();
+        let driver = (entry.make)(settings);
         driver.init();
         hooks.extend(driver.coord_hooks());
         by_name.insert(entry.name.to_string(), driver.share());

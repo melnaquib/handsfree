@@ -1,13 +1,12 @@
 //! The run configuration, built from [`Settings`].
 
 use crate::error::StartError;
-use hf_config::{SequenceApproval, Settings};
+use hf_config::Settings;
 use hf_driver_a11y::A11yDriver;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
-use std::time::Duration;
 
 /// What a run does. Fed only by [`Settings`] (and tests).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct RunConfig {
     /// Where the HTTP transport binds.
     pub http_addr: SocketAddr,
@@ -17,13 +16,8 @@ pub struct RunConfig {
     pub serve_http: bool,
     /// Call the GUI start hook.
     pub start_gui: bool,
-    /// How a sequence of steps is approved (`run.sequence_approval`).
-    pub sequence_approval: SequenceApproval,
-    /// How long to wait for the human to answer an approval request (`run.approval_timeout_secs`).
-    pub approval_timeout: Duration,
-    /// The wait before / after each plan step, ms, that beats the plan's
-    /// (`run.pre_step_delay_ms`, `run.post_step_delay_ms`).
-    pub step_delays: (Option<u64>, Option<u64>),
+    /// The settings the drivers are made from (`run.sequence_approval`, the step delays...).
+    pub settings: Settings,
 }
 
 impl Default for RunConfig {
@@ -42,20 +36,14 @@ impl RunConfig {
             serve_stdio: settings.mcp.stdio,
             serve_http: settings.mcp.http.enabled,
             start_gui: settings.gui.enabled,
-            sequence_approval: settings.run.sequence_approval,
-            approval_timeout: settings.run.approval_timeout(),
-            step_delays: (
-                settings.run.pre_step_delay_ms,
-                settings.run.post_step_delay_ms,
-            ),
+            settings: settings.clone(),
         }
     }
 
-    /// The accessibility driver with this run's approval settings.
+    /// The accessibility driver as the server makes it, from these settings.
     #[must_use]
     pub fn a11y_driver(&self) -> A11yDriver {
-        A11yDriver::with_approval(self.sequence_approval, self.approval_timeout)
-            .with_step_delays(self.step_delays.0, self.step_delays.1)
+        A11yDriver::from_settings(&self.settings)
     }
 
     /// Use another HTTP address (tests use port 0). The loopback rule is
@@ -195,6 +183,8 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use hf_config::SequenceApproval;
+    use std::time::Duration;
 
     #[test]
     fn no_arguments_serves_and_the_test_commands_are_accepted() {
@@ -360,15 +350,19 @@ mod tests {
 
     #[test]
     fn approval_settings_reach_the_a11y_driver() {
-        let cfg = RunConfig::default();
-        assert_eq!(cfg.approval_timeout, Duration::from_secs(120));
-        assert_eq!(cfg.sequence_approval, SequenceApproval::AtStart);
+        let driver = RunConfig::default().a11y_driver();
+        assert_eq!(driver.approval_timeout(), Duration::from_secs(120));
+        assert_eq!(format!("{:?}", driver.approval_mode()), "AtStart");
+        assert_eq!(driver.step_delays(), (None, None));
         let mut s = Settings::default();
         s.run.approval_timeout_secs = 30;
         s.run.sequence_approval = SequenceApproval::PerStep;
+        s.run.pre_step_delay_ms = Some(0);
+        s.run.post_step_delay_ms = Some(250);
         let driver = RunConfig::from_settings(&s).a11y_driver();
         assert_eq!(driver.approval_timeout(), Duration::from_secs(30));
         assert_eq!(format!("{:?}", driver.approval_mode()), "PerStep");
+        assert_eq!(driver.step_delays(), (Some(0), Some(250)));
     }
 
     #[test]

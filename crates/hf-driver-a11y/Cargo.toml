@@ -9,6 +9,7 @@ authors.workspace = true
 description = "Accessibility driver: plain steps over xa11y (read a window or node, focus, click, type, launch)."
 
 [dependencies]
+hf-config = { path = "../hf-config" }
 hf-core = { path = "../hf-core" }
 hf-driver = { path = "../hf-driver" }
 arboard = { workspace = true }

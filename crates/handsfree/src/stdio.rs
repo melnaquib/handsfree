@@ -1,5 +1,6 @@
 //! MCP over stdio (FR-002). Standard output carries protocol bytes only.
 
+use crate::config::RunConfig;
 use crate::error::StartError;
 use crate::http::build_server;
 
@@ -7,8 +8,8 @@ use crate::http::build_server;
 ///
 /// # Errors
 /// [`StartError::Server`] when the server cannot be built or fails.
-pub async fn start_mcp_stdio() -> Result<(), StartError> {
-    let server = build_server()?;
+pub async fn start_mcp_stdio(cfg: &RunConfig) -> Result<(), StartError> {
+    let server = build_server(cfg)?;
     server
         .run_stdio()
         .await
