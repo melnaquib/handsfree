@@ -20,6 +20,8 @@ pub struct FocusStepInput {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct FocusStepOutput {
     pub dispatched: bool,
+    /// What did it: `window_manager` (the Shell extension) or `accessibility`.
+    pub via: String,
 }
 
 /// Input of `close_window`.
@@ -35,6 +37,8 @@ pub struct CloseWindowStepInput {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct CloseWindowStepOutput {
     pub dispatched: bool,
+    /// What did it: `window_manager` (the Shell extension) or `accessibility`.
+    pub via: String,
 }
 
 /// Input of `invoke`.

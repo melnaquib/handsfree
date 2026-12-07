@@ -11,6 +11,7 @@ mod steps;
 mod steps_act;
 mod steps_read;
 mod target;
+mod windows;
 
 pub use clipboard::{
     restore_delay, ArboardClipboard, Chord, ClipError, Clipboard, ClipboardPort, KeySender, NoKeys,
@@ -22,3 +23,4 @@ pub use keys::{parse_key, KeyPress};
 pub use steps_act::*;
 pub use steps_read::*;
 pub use target::Target;
+pub use windows::{GnomeWindows, NoWindows, WindowError, WindowManager};

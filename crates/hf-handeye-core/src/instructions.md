@@ -11,7 +11,7 @@ Call a step's tool directly, with no `run_cxt`. A target (a window or a node) is
 string that must match exactly one element. Look first: `a11y_list_windows` lists the windows,
 `a11y_search` finds the nodes a selector matches (any number, with a `limit`), `a11y_tree` shows a
 subtree (give it `depth` and `nodes` to keep the answer small), `a11y_node_info` and
-`a11y_window_info` describe one. Act second (`a11y_click`, `a11y_type_text`, `a11y_press_key` for
+`a11y_window_info` describe one. Act second (`a11y_focus` and `a11y_close_window`, which on GNOME use the handsfree Shell extension first because accessibility cannot move the focus on Wayland (their answer says `via`: `window_manager` or `accessibility`); `a11y_click`, `a11y_type_text`, `a11y_press_key` for
 keys such as `enter` or `ctrl+l`, `a11y_launch_program` with its arguments), and look again to check
 what happened. Roles in selectors are snake_case (`window`, `toolbar`, `button`, `link`, `heading`, `text_field` for an edit box, `web_area`); a role that does not exist matches nothing, with no error. `a11y_set_value` and `a11y_type_text` need a node that accepts text through accessibility: Chrome's address bar, `text_field[name="Address and search bar"]`, does not ("Text value input not supported for this element"), so there only real key presses reach it: `a11y_press_key` for keys and chords, `a11y_type_keys` for text typed into whatever has the focus. They go to the window that has the keyboard focus, which `a11y_focus` may be unable to change on Wayland, so check the focus first. There is no tool that waits: if a page or window is not ready, look again. A web
 page's content is in the tree only if the browser exposes it (Chrome with

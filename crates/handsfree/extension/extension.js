@@ -1,5 +1,7 @@
 // handsfree highlight: click-through rectangles, each with an optional title and description,
-// above all windows.
+// above all windows. It also exports io.github.melnaquib.handsfree.Windows, with which a client
+// that cannot move the focus itself (Wayland: AT-SPI GrabFocus is refused) lists, activates and
+// closes windows by process id and title; see the WINDOWS section below.
 //
 // GNOME's Mutter has no layer-shell, so the handsfree app cannot place or raise a window of its
 // own. This extension draws the rectangles inside the Shell and exports a small D-Bus interface on
@@ -13,12 +15,111 @@
 // GNOME 45+ module style. Works on Wayland and X11 sessions.
 
 import Gio from 'gi://Gio';
+import Meta from 'gi://Meta';
 import St from 'gi://St';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const BUS_NAME = 'io.github.melnaquib.handsfree.Highlight';
 const OBJECT_PATH = '/io/github/melnaquib/handsfree/Highlight';
+
+const WINDOWS_PATH = '/io/github/melnaquib/handsfree/Windows';
+
+// WINDOWS: ListWindows() -> s            a JSON array of {pid, title, wm_class, focused, minimized}
+//          Activate(u pid, s title) -> (b ok, s message)   brings the one matching window to the
+//                                         front and gives it the keyboard focus
+//          Close(u pid, s title) -> (b ok, s message)      asks the one matching window to close
+// A pid of 0 matches any process; an empty title matches any title. The title matches exactly, or
+// failing that as a part. More than one match is refused, never the first of them. Like the
+// highlight interface, any process on the session bus can call this: one user, one trust domain.
+const WINDOWS_XML = `
+<node>
+  <interface name="io.github.melnaquib.handsfree.Windows">
+    <method name="ListWindows">
+      <arg type="s" name="windows" direction="out"/>
+    </method>
+    <method name="Activate">
+      <arg type="u" name="pid" direction="in"/>
+      <arg type="s" name="title" direction="in"/>
+      <arg type="b" name="ok" direction="out"/>
+      <arg type="s" name="message" direction="out"/>
+    </method>
+    <method name="Close">
+      <arg type="u" name="pid" direction="in"/>
+      <arg type="s" name="title" direction="in"/>
+      <arg type="b" name="ok" direction="out"/>
+      <arg type="s" name="message" direction="out"/>
+    </method>
+  </interface>
+</node>`;
+
+const WINDOW_TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG];
+const MAX_WINDOWS = 200;
+
+class WindowControl {
+    _windows() {
+        return global.get_window_actors()
+            .map(actor => actor.meta_window)
+            .filter(window => window && WINDOW_TYPES.includes(window.get_window_type()));
+    }
+
+    ListWindows() {
+        const focus = global.display.focus_window;
+        const list = this._windows().slice(0, MAX_WINDOWS).map(window => ({
+            pid: window.get_pid(),
+            title: plain(window.get_title(), MAX_TITLE),
+            wm_class: plain(window.get_wm_class(), MAX_TITLE),
+            focused: window === focus,
+            minimized: window.minimized,
+        }));
+        return JSON.stringify(list);
+    }
+
+    // The one window that matches, or {error}.
+    _find(pid, title) {
+        title = plain(title, MAX_TITLE);
+        let found = this._windows().filter(window => pid === 0 || window.get_pid() === pid);
+        if (title !== '') {
+            const exact = found.filter(window => window.get_title() === title);
+            found = exact.length > 0
+                ? exact
+                : found.filter(window => (window.get_title() ?? '').includes(title));
+        }
+        if (found.length === 0)
+            return {error: 'no window matches'};
+        if (found.length > 1)
+            return {error: `${found.length} windows match; give the process id or a longer title`};
+        return {window: found[0]};
+    }
+
+    Activate(pid, title) {
+        const {window, error} = this._find(pid, title);
+        if (error)
+            return [false, error];
+        try {
+            if (Main.overview.visible)
+                Main.overview.hide();
+            if (window.minimized)
+                window.unminimize();
+            Main.activateWindow(window, global.get_current_time());
+            return [true, `activated ${plain(window.get_title(), MAX_TITLE)}`];
+        } catch (e) {
+            return [false, `activate failed: ${e}`];
+        }
+    }
+
+    Close(pid, title) {
+        const {window, error} = this._find(pid, title);
+        if (error)
+            return [false, error];
+        try {
+            window.delete(global.get_current_time());
+            return [true, `asked ${plain(window.get_title(), MAX_TITLE)} to close`];
+        } catch (e) {
+            return [false, `close failed: ${e}`];
+        }
+    }
+}
 
 const INTERFACE_XML = `
 <node>
@@ -75,6 +176,8 @@ export default class HandsfreeHighlight extends Extension {
 
         this._dbus = Gio.DBusExportedObject.wrapJSObject(INTERFACE_XML, this);
         this._dbus.export(Gio.DBus.session, OBJECT_PATH);
+        this._windows = Gio.DBusExportedObject.wrapJSObject(WINDOWS_XML, new WindowControl());
+        this._windows.export(Gio.DBus.session, WINDOWS_PATH);
         this._ownerId = Gio.bus_own_name_on_connection(
             Gio.DBus.session, BUS_NAME, Gio.BusNameOwnerFlags.NONE, null, null);
     }
@@ -87,6 +190,10 @@ export default class HandsfreeHighlight extends Extension {
         if (this._dbus) {
             this._dbus.unexport();
             this._dbus = null;
+        }
+        if (this._windows) {
+            this._windows.unexport();
+            this._windows = null;
         }
         for (const entry of this._pool ?? []) {
             Main.layoutManager.removeChrome(entry.box);

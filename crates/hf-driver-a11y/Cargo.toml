@@ -18,6 +18,8 @@ pmcp = { workspace = true, features = ["macros"] }
 schemars = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+# The GNOME Shell extension's window methods, over D-Bus (see windows.rs).
+zbus = { workspace = true }
 # For the timer of `step_turn` and `spawn_blocking` of the steps; already a workspace dependency (hf-driver uses it).
 tokio = { workspace = true, features = ["time", "rt"] }
 # Cross-platform accessibility library (exact pin, tech stack). Selectors, matching and tree capture
