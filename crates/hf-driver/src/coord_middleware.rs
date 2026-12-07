@@ -151,6 +151,18 @@ impl ToolMiddleware for CoordMiddleware {
         Ok(())
     }
 
+    /// A request that failed (`on_request` of some middleware rejected it, or its tool errored):
+    /// forgets what `on_request` noted of it, if `on_response` has not taken it already.
+    async fn on_error(
+        &self,
+        _tool_name: &str,
+        _error: &pmcp::Error,
+        context: &ToolContext,
+    ) -> pmcp::Result<()> {
+        self.in_flight().remove(&context.request_id);
+        Ok(())
+    }
+
     /// For a request `on_request` noted: tells the driver the tool's result ([`DriverHooks`]'s
     /// `complete_step`; an error as its text). The result itself is left as it is.
     async fn on_response(

@@ -137,6 +137,12 @@ pub trait Driver {
         let _ = run_id;
     }
 
+    /// Undoes [`Driver::init_run`] when the run is over: drops what the run needed (its engine,
+    /// say). Called last by [`Driver::do_run`]. Does nothing by default.
+    fn deinit_run(&self, run_id: &str) {
+        let _ = run_id;
+    }
+
     /// Does the run `run_id` names: [`Driver::init_run`], then for each turn of its steps
     /// ([`step_turns`]) [`Driver::do_run_step`] for each step and [`Driver::report_progress`]. Loops
     /// and branches come later.
@@ -167,6 +173,7 @@ pub trait Driver {
                     self.report_progress(None, Some(format!("step {id}")));
                 }
             }
+            self.deinit_run(run_id);
             Ok(())
         }
     }

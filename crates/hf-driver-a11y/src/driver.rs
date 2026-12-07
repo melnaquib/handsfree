@@ -290,6 +290,10 @@ impl Driver for A11yDriver {
             .insert(run_id.to_string(), Arc::new(CelSeqEngine::default()));
     }
 
+    fn deinit_run(&self, run_id: &str) {
+        self.inner.engines.remove(run_id);
+    }
+
     fn pre_delay_setting(&self) -> Option<u64> {
         self.inner.pre_delay_ms
     }
@@ -325,6 +329,7 @@ impl Driver for A11yDriver {
         self.inner.step_start.insert(key.clone(), SystemTime::now());
         let end = self.inner.tool_results.wait(&key, Duration::MAX).await;
         self.inner.tool_results.remove(&key);
+        self.inner.step_start.remove(&key);
         match end {
             Ok(Ok(result)) => Ok(result),
             Ok(Err(message)) => Err(StepError::failed(std::io::Error::other(message))),

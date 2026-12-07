@@ -163,7 +163,8 @@ async fn the_steps_go_in_order_and_their_tool_results_are_recorded() {
     assert_eq!(run.post_conds("2"), Some(vec![]));
     assert_eq!(run.results().len(), 2);
     assert!(done["1"].end <= done["2"].end);
-    assert!(d.engine(&id).is_some());
+    // The run is over: its engine is gone.
+    assert!(d.engine(&id).is_none());
 }
 
 #[tokio::test]

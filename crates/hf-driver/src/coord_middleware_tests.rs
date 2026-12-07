@@ -173,3 +173,25 @@ async fn a_response_for_a_request_the_middleware_did_not_note_is_not_told() {
         .unwrap();
     assert_eq!(*told.lock().unwrap(), 0);
 }
+
+#[tokio::test]
+async fn a_request_that_failed_is_forgotten() {
+    let told = Arc::new(Mutex::new(0));
+    let n = Arc::clone(&told);
+    let turn: StepTurn = Arc::new(|_| Box::pin(async {}));
+    let result: CompleteStepHook = Arc::new(move |_, _| *n.lock().unwrap() += 1);
+    let m = CoordMiddleware::new(vec![DriverHooks::new("a", turn).with_complete_step(result)]);
+    let context = ToolContext::new("t", "req-1");
+    let mut extra = RequestHandlerExtra::default();
+    let mut args = json!({"run_cxt": cxt("a")});
+    m.on_request("t", &mut args, &mut extra, &context)
+        .await
+        .unwrap();
+    assert_eq!(m.in_flight().len(), 1);
+    m.on_error("t", &pmcp::Error::internal("rejected"), &context)
+        .await
+        .unwrap();
+    assert!(m.in_flight().is_empty());
+    // Nothing is told: the tool did not run.
+    assert_eq!(*told.lock().unwrap(), 0);
+}
