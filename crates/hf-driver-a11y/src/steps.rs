@@ -246,12 +246,26 @@ impl A11yDriver {
         blocking(move || {
             let el = input.target.resolve(&d.provider()?)?;
             if el.data().role == Role::Window {
+                // The window manager first: where accessibility cannot move the focus (GNOME
+                // Wayland) only the Shell can. A failure there is not an error: try accessibility.
+                if let Some(wm) = d.window_manager() {
+                    let title = el.data().name.clone().unwrap_or_default();
+                    if wm.activate(el.pid(), &title).is_ok() {
+                        return Ok(FocusStepOutput {
+                            dispatched: true,
+                            via: "window_manager".into(),
+                        });
+                    }
+                }
                 el.activate()
             } else {
                 el.focus()
             }
             .map_err(StepError::failed)?;
-            Ok(FocusStepOutput { dispatched: true })
+            Ok(FocusStepOutput {
+                dispatched: true,
+                via: "accessibility".into(),
+            })
         })
         .await
     }
@@ -265,12 +279,21 @@ impl A11yDriver {
     ) -> Result<CloseWindowStepOutput, StepError> {
         let d = self.clone();
         blocking(move || {
-            input
-                .window
-                .resolve(&d.provider()?)?
-                .close()
-                .map_err(StepError::failed)?;
-            Ok(CloseWindowStepOutput { dispatched: true })
+            let el = input.window.resolve(&d.provider()?)?;
+            if let Some(wm) = d.window_manager() {
+                let title = el.data().name.clone().unwrap_or_default();
+                if wm.close(el.pid(), &title).is_ok() {
+                    return Ok(CloseWindowStepOutput {
+                        dispatched: true,
+                        via: "window_manager".into(),
+                    });
+                }
+            }
+            el.close().map_err(StepError::failed)?;
+            Ok(CloseWindowStepOutput {
+                dispatched: true,
+                via: "accessibility".into(),
+            })
         })
         .await
     }

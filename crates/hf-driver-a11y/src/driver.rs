@@ -77,6 +77,9 @@ struct Inner {
     provider: Option<Arc<dyn Provider>>,
     /// The keyboard and pointer; none means the platform's own, found on first use.
     input: Option<xa11y::input::InputSim>,
+    /// What activates and closes windows where accessibility cannot; none means the platform's own
+    /// (the GNOME Shell extension on a GNOME session).
+    windows: Option<Arc<dyn crate::windows::WindowManager>>,
     clipboard: ClipboardPort,
     /// How a sequence is approved unless a call asks for stricter.
     sequence_approval: ApprovalMode,
@@ -101,6 +104,7 @@ impl Default for Inner {
             plan_runs: PlanRuns::default(),
             provider: None,
             input: None,
+            windows: None,
             clipboard: ClipboardPort::default(),
             sequence_approval: ApprovalMode::default(),
             approval_timeout: DEFAULT_APPROVAL_TIMEOUT,
@@ -191,9 +195,20 @@ impl A11yDriver {
         A11yDriver {
             inner: Arc::new(Inner {
                 provider: Some(provider),
+                // A driver over a given provider (a mock, in tests) must not reach the real desktop.
+                windows: Some(Arc::new(crate::windows::NoWindows)),
                 ..Inner::default()
             }),
         }
+    }
+
+    /// A driver whose windows are activated and closed by `windows` (tests give a fake).
+    #[must_use]
+    pub fn with_window_manager(mut self, windows: Arc<dyn crate::windows::WindowManager>) -> Self {
+        if let Some(inner) = Arc::get_mut(&mut self.inner) {
+            inner.windows = Some(windows);
+        }
+        self
     }
 
     /// A driver whose keys go to `input`, such as one built over a recording backend for tests.
@@ -209,6 +224,20 @@ impl A11yDriver {
     #[must_use]
     pub fn plan_runs(&self) -> &PlanRuns {
         &self.inner.plan_runs
+    }
+
+    /// What activates and closes windows before accessibility is tried: the one given, else the
+    /// GNOME Shell extension on a GNOME session, else none.
+    pub(crate) fn window_manager(&self) -> Option<Arc<dyn crate::windows::WindowManager>> {
+        static GNOME: OnceLock<Option<Arc<dyn crate::windows::WindowManager>>> = OnceLock::new();
+        self.inner.windows.clone().or_else(|| {
+            GNOME
+                .get_or_init(|| {
+                    crate::windows::GnomeWindows::session_is_gnome()
+                        .then(|| Arc::new(crate::windows::GnomeWindows::new()) as Arc<_>)
+                })
+                .clone()
+        })
     }
 
     /// The keyboard a step sends keys with.
