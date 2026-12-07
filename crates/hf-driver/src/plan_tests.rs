@@ -192,25 +192,70 @@ fn no_steps_go_once_the_run_has_ended() {
     assert!(p.next_steps(&run).is_empty());
 }
 
-#[test]
-fn a_branch_or_loop_fails_the_run_naming_the_node() {
+fn branch_plan() -> SequencePlan {
+    // 1, then the branch 2 (then: 2-1.1, 2-1.2; else: 2-2.1), then 3.
     let branch = Node::Branch(BranchDef {
         title: String::new(),
         descr: String::new(),
         cond: cond(),
-        then: vec![step("a")],
-        else_: vec![],
+        then: vec![step("a"), step("b")],
+        else_: vec![step("c")],
     });
-    let p = SequencePlan::new("p1").with_nodes(vec![step("x"), branch]);
-    let run = Run::new("p1", 1);
-    let t = SystemTime::UNIX_EPOCH;
-    run.complete("1", t, t, json!(null));
-    assert!(p.next_steps(&run).is_empty());
-    assert_eq!(run.ended(), Some(RunEnd::Failure));
-    let f = run.failure().unwrap();
-    assert_eq!(f.step_id, "2");
-    assert!(f.message.contains("branch node 2"), "{}", f.message);
+    SequencePlan::new("p1").with_nodes(vec![step("x"), branch, step("z")])
+}
 
+fn finish(run: &Run, id: &str) {
+    let t = SystemTime::UNIX_EPOCH;
+    run.complete(id, t, t, json!(null));
+}
+
+#[test]
+fn an_undecided_branch_node_is_given_as_itself_for_the_run_to_decide() {
+    let p = branch_plan();
+    let run = Run::new("p1", 1);
+    finish(&run, "1");
+    assert_eq!(p.next_steps(&run), ["2"]);
+    let spec = p.branch("2").unwrap();
+    assert_eq!((spec.branches, spec.cond), (2, cond()));
+    assert!(p.branch("1").is_none() && p.branch("2-1.1").is_none() && p.branch("nope").is_none());
+}
+
+#[test]
+fn a_decided_branch_goes_through_its_own_steps_and_then_on() {
+    let p = branch_plan();
+    let run = Run::new("p1", 1);
+    finish(&run, "1");
+    run.choose("2", 1);
+    assert!(run.is_finished("2"));
+    assert_eq!(p.next_steps(&run), ["2-1.1"]);
+    finish(&run, "2-1.1");
+    assert_eq!(p.next_steps(&run), ["2-1.2"]);
+    finish(&run, "2-1.2");
+    // The else branch is never walked.
+    assert_eq!(p.next_steps(&run), ["3"]);
+    finish(&run, "3");
+    assert!(p.next_steps(&run).is_empty());
+
+    let run = Run::new("p1", 1);
+    finish(&run, "1");
+    run.choose("2", 2);
+    assert_eq!(p.next_steps(&run), ["2-2.1"]);
+    finish(&run, "2-2.1");
+    assert_eq!(p.next_steps(&run), ["3"]);
+    assert_eq!(run.branches()["2"], 2);
+}
+
+#[test]
+fn a_skipped_branch_node_goes_on_past_it() {
+    let p = branch_plan();
+    let run = Run::new("p1", 1);
+    finish(&run, "1");
+    run.skip("2", "no such branch");
+    assert_eq!(p.next_steps(&run), ["3"]);
+}
+
+#[test]
+fn a_loop_fails_the_run_naming_the_node() {
     let p = SequencePlan::new("p1").with_nodes(vec![Node::Loop(LoopDef::default())]);
     let run = Run::new("p1", 1);
     assert!(p.next_steps(&run).is_empty());
@@ -435,4 +480,46 @@ fn the_plan_schema_carries_the_doc_paragraphs() {
     ] {
         assert!(text.contains(needle), "missing {needle}: {text}");
     }
+}
+
+#[test]
+fn the_if_example_in_the_docs_is_a_plan_with_a_branch_whose_children_are_in_branches() {
+    let plan: SequencePlan =
+        serde_json::from_str(include_str!("../docs/plan/example_with_if.json")).unwrap();
+    let ids: Vec<String> = plan.step_ids().iter().map(|(i, _)| i.to_string()).collect();
+    assert_eq!(ids, ["1", "2", "2-1.1", "2-2.1"]);
+    assert!(plan.branch("2").is_some());
+    assert_eq!(plan.step_spec("2-1.1").unwrap().title, "save");
+    assert_eq!(plan.step_spec("2-2.1").unwrap().title, "nothing to save");
+}
+
+#[test]
+fn the_one_turn_example_has_a_plan_and_a_run_cxt_for_each_of_its_steps() {
+    let calls: Vec<Value> =
+        serde_json::from_str(include_str!("../docs/plan/example_one_turn.json")).unwrap();
+    assert_eq!(calls[0]["tool"], "plan_and_run");
+    let plan: SequencePlan =
+        serde_json::from_value(calls[0]["arguments"]["plan"]["plan"].clone()).unwrap();
+    let run_id = &calls[0]["arguments"]["run"]["run_id"];
+    let ids: Vec<String> = plan.step_ids().iter().map(|(i, _)| i.to_string()).collect();
+    assert_eq!(calls.len(), ids.len() + 1);
+    for (call, id) in calls[1..].iter().zip(&ids) {
+        let cxt = &call["arguments"]["run_cxt"];
+        assert_eq!(cxt["plan_id"], plan.id(), "{call}");
+        assert_eq!(&cxt["run_id"], run_id, "{call}");
+        assert_eq!(cxt["step_id"], id.as_str(), "{call}");
+        assert_eq!(cxt["driver_id"], "xa11y");
+        // The call is for the tool the step names.
+        assert_eq!(
+            Some(call["tool"].as_str().unwrap()),
+            plan.step_spec(id).unwrap().method.as_deref()
+        );
+    }
+}
+
+#[test]
+fn the_schema_teaches_the_one_turn_way() {
+    let schema = serde_json::to_value(schemars::schema_for!(SequencePlan)).unwrap();
+    let text = schema["description"].as_str().unwrap();
+    assert!(text.contains("Sending everything in one turn") && text.contains("search-spain"));
 }

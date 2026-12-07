@@ -36,8 +36,8 @@ pub use hf_driver_macros::{
 };
 pub use linkme;
 pub use plan::{
-    Completed, DriverPlanError, DuplicateRev, Plan, PlanRuns, Run, RunEnd, SequencePlan,
-    StepFailure, ToolResult, DEFAULT_STEP_DELAY_MS,
+    BranchSpec, Completed, DriverPlanError, DuplicateRev, Plan, PlanRuns, Run, RunEnd,
+    SequencePlan, StepFailure, ToolResult, DEFAULT_STEP_DELAY_MS,
 };
 pub use plan_tree::{
     assign_ids, Approval, BranchDef, Danger, LoopDef, Node, Segment, SequenceDef, StepId,
@@ -169,12 +169,42 @@ pub trait Driver {
                 std::future::poll_fn(|cx| futures_core::Stream::poll_next(turns.as_mut(), cx)).await
             {
                 for id in ids {
-                    self.do_run_step(&run, plan.as_ref(), &id).await;
+                    match plan.branch(&id) {
+                        Some(branch) => self.do_run_branch(&run, &id, &branch),
+                        None => self.do_run_step(&run, plan.as_ref(), &id).await,
+                    }
                     self.report_progress(None, Some(format!("step {id}")));
                 }
             }
             self.deinit_run(run_id);
             Ok(())
+        }
+    }
+
+    /// Decides a branch node of a run: gives the engine the results so far, evaluates the
+    /// node's expression ([`Driver::eval_expr`]) and records the branch ([`Run::choose`]). The
+    /// value is the branch number from 1; a bool is `true` = 1, `false` = 2. A number with no
+    /// such branch (0 is reserved) skips the node ([`Run::skip`]); an expression that cannot be
+    /// evaluated, or a value that is not a whole number or a bool, fails the run.
+    fn do_run_branch(&self, run: &Run, node_id: &str, branch: &BranchSpec) {
+        let Some(run_id) = run.id() else {
+            return run.fail(node_id, "the run has no id");
+        };
+        self.set_vars(run_id, run.results());
+        let value = match self.eval_expr(run_id, &branch.cond) {
+            Ok(value) => value,
+            Err(e) => return run.fail(node_id, e.to_string()),
+        };
+        match branch_number(&value) {
+            Ok(n) if (1..=branch.branches).contains(&n) => run.choose(node_id, n),
+            Ok(n) => run.skip(
+                node_id,
+                format!(
+                    "branch {n} does not exist (branches are 1 to {})",
+                    branch.branches
+                ),
+            ),
+            Err(message) => run.fail(node_id, message),
         }
     }
 
@@ -448,6 +478,21 @@ pub trait Driver {
     /// What this driver supports: the registered step names and the declared discovery calls.
     fn driver_caps(&self) -> DriverCaps {
         self.steps().caps()
+    }
+}
+
+/// The branch number a value means: a whole number is itself (a number below 1 or past `u32` is
+/// given as 0 or `u32::MAX`, which no branch has), `true` is 1 and `false` is 2.
+fn branch_number(value: &serde_json::Value) -> Result<u32, String> {
+    match value {
+        serde_json::Value::Bool(true) => Ok(1),
+        serde_json::Value::Bool(false) => Ok(2),
+        serde_json::Value::Number(n) => match (n.as_i64(), n.as_u64()) {
+            (Some(i), _) => Ok(u32::try_from(i.max(0)).unwrap_or(u32::MAX)),
+            (None, Some(_)) => Ok(u32::MAX),
+            _ => Err(format!("branch value {value} is not a whole number")),
+        },
+        other => Err(format!("branch value {other} is not a number or a bool")),
     }
 }
 

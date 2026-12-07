@@ -123,3 +123,83 @@ async fn acts_reach_the_element() {
         )
         .await;
 }
+
+#[tokio::test]
+async fn the_windows_are_listed() {
+    let d = A11yDriver::with_provider(provider());
+    let out = d
+        .list_windows(
+            hf_driver_a11y::ListWindowsStepInput { run_cxt: None },
+            RequestHandlerExtra::default(),
+        )
+        .await
+        .unwrap();
+    assert!(
+        out.windows.iter().any(|w| w.title == "Main Window"),
+        "{out:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_search_gives_every_match_up_to_the_limit_without_children() {
+    let d = A11yDriver::with_provider(provider());
+    let search = async |selector: &str, limit| {
+        d.search(
+            hf_driver_a11y::SearchStepInput {
+                run_cxt: None,
+                selector: selector.into(),
+                limit,
+            },
+            RequestHandlerExtra::default(),
+        )
+        .await
+    };
+    // A target must match one element; a search may match many.
+    let all = search("button", None).await.unwrap();
+    assert!(all.total >= 1 && all.nodes.len() == all.total, "{all:?}");
+    assert!(all
+        .nodes
+        .iter()
+        .all(|n| n.role == "button" && n.children.is_empty()));
+    let one = search("button", Some(1)).await.unwrap();
+    assert_eq!((one.nodes.len(), one.total), (1, all.total));
+    let none = search(r#"button[name="no such button"]"#, None)
+        .await
+        .unwrap();
+    assert_eq!((none.total, none.nodes.len()), (0, 0));
+    assert!(search("[[[", None).await.is_err());
+}
+
+#[tokio::test]
+async fn a_launched_program_gets_the_environment_it_is_given() {
+    let out = std::env::temp_dir().join(format!("hf-launch-env-{}", std::process::id()));
+    let d = A11yDriver::with_provider(provider());
+    let started = d
+        .launch_program(
+            hf_driver_a11y::LaunchProgramStepInput {
+                run_cxt: None,
+                program: "/bin/sh".into(),
+                args: Some(vec![
+                    "-c".into(),
+                    format!("printf %s \"$HF_LAUNCH_TEST\" > {}", out.display()),
+                ]),
+                env: Some([("HF_LAUNCH_TEST".to_string(), "on".to_string())].into()),
+            },
+            RequestHandlerExtra::default(),
+        )
+        .await
+        .unwrap();
+    assert!(started.dispatched);
+    for _ in 0..100 {
+        if out.exists()
+            && std::fs::read_to_string(&out)
+                .map(|t| !t.is_empty())
+                .unwrap_or(false)
+        {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert_eq!(std::fs::read_to_string(&out).unwrap(), "on");
+    let _ = std::fs::remove_file(&out);
+}

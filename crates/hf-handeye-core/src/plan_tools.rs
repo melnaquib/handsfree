@@ -51,6 +51,11 @@ pub struct RunInput {
     /// The id of a run that must have been done before this one.
     #[serde(default)]
     pub prerun: Option<String>,
+    /// The id the run gets, if you want to choose it (otherwise the driver makes one, and you
+    /// learn it only when the run is over). Choose it to send the step tools' calls, which need
+    /// the run's id in their `run_cxt`, in the same turn as this call. A used id is an error.
+    #[serde(default)]
+    pub run_id: Option<String>,
 }
 
 /// Output of `run`.
@@ -80,6 +85,11 @@ pub struct RunPart {
     /// The id of a run that must have been done before this one.
     #[serde(default)]
     pub prerun: Option<String>,
+    /// The id the run gets, if you want to choose it (otherwise the driver makes one, and you
+    /// learn it only when the run is over). Choose it to send the step tools' calls, which need
+    /// the run's id in their `run_cxt`, in the same turn as this call. A used id is an error.
+    #[serde(default)]
+    pub run_id: Option<String>,
 }
 
 /// Input of `plan_and_run`: a `plan` and a `run`, both nested.
@@ -109,17 +119,29 @@ fn invalid(msg: impl Into<String>) -> pmcp::Error {
 }
 
 /// The driver with this name, or an error that lists the registered ones.
+/// The driver a tool call names: by its registered name (`a11y`) or by its id (`xa11y`, what a
+/// `run_cxt` calls it), so a model that mixes the two still gets its driver.
 fn find_driver<'a>(
     drivers: &'a BTreeMap<String, Arc<dyn ErasedDriver>>,
     name: &str,
 ) -> pmcp::Result<&'a Arc<dyn ErasedDriver>> {
-    drivers.get(name).ok_or_else(|| {
-        let known: Vec<&str> = drivers.keys().map(String::as_str).collect();
-        invalid(format!(
-            "unknown driver `{name}`; registered drivers: {}",
-            known.join(", ")
-        ))
-    })
+    drivers
+        .get(name)
+        .or_else(|| {
+            drivers
+                .values()
+                .find(|d| !name.is_empty() && d.driver_id() == name)
+        })
+        .ok_or_else(|| {
+            let known: Vec<String> = drivers
+                .iter()
+                .map(|(n, d)| format!("{n} (id {})", d.driver_id()))
+                .collect();
+            invalid(format!(
+                "unknown driver `{name}`; registered drivers: {}",
+                known.join(", ")
+            ))
+        })
 }
 
 /// Checks a plan: a plan id, and `warn_on_fail` ids that parse and exist in the tree.
@@ -214,6 +236,7 @@ async fn do_run(
     rev: Option<u64>,
     waiton: Option<&str>,
     prerun: Option<&str>,
+    run_id: Option<&str>,
     extra: &RequestHandlerExtra,
 ) -> pmcp::Result<RunOutput> {
     let driver = find_driver(drivers, driver_name)?;
@@ -238,6 +261,9 @@ async fn do_run(
     }
     if let Some(p) = prerun {
         run = run.with_prerun(p);
+    }
+    if let Some(id) = run_id {
+        run = run.with_id(id);
     }
     let run_id = driver.add_run(run).map_err(driver_err)?;
     let state = driver
@@ -304,6 +330,7 @@ impl RunnerServer {
             input.rev,
             input.waiton.as_deref(),
             input.prerun.as_deref(),
+            input.run_id.as_deref(),
             &extra,
         )
         .await
@@ -352,6 +379,7 @@ impl RunnerServer {
             Some(planned.rev),
             run.waiton.as_deref(),
             run.prerun.as_deref(),
+            run.run_id.as_deref(),
             &extra,
         )
         .await?;

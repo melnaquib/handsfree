@@ -290,3 +290,82 @@ async fn a_false_post_condition_fails_the_run() {
     assert_eq!(run.ended(), Some(RunEnd::Failure));
     assert!(run.failure().unwrap().message.contains("post-condition 1"));
 }
+
+fn branch(cond: &str) -> Node {
+    Node::Branch(hf_driver::BranchDef {
+        title: "pick".into(),
+        descr: String::new(),
+        cond: cel(cond),
+        then: vec![Node::Step(StepSpec::default())],
+        else_: vec![Node::Step(StepSpec::default())],
+    })
+}
+
+fn driver_with_nodes(nodes: Vec<Node>) -> (A11yDriver, String) {
+    let d =
+        A11yDriver::with_provider(xa11y::mock::build_provider()).with_step_delays(Some(0), Some(0));
+    d.add_plan(Arc::new(SequencePlan::new("p").with_nodes(nodes)))
+        .unwrap();
+    let id = d.add_run(Run::new("p", 1)).unwrap();
+    (d, id)
+}
+
+/// Runs steps 1, a branch node 2 and step 3, calling the step tools for `called` in order.
+async fn run_with_branch(cond: &str, called: &[&str]) -> (A11yDriver, String) {
+    let (d, id) = driver_with_nodes(vec![
+        Node::Step(StepSpec::default()),
+        branch(cond),
+        Node::Step(StepSpec::default()),
+    ]);
+    let mut client = Client::start(&d).await;
+    let running = doing(&d, &id);
+    for (n, step) in called.iter().enumerate() {
+        client.call(i64::try_from(n).unwrap() + 2, &id, step, WINDOW);
+        let reply = client.reply().await;
+        assert!(reply.get("error").is_none(), "{reply}");
+    }
+    assert_eq!(running.await.unwrap(), Ok(()));
+    (d, id)
+}
+
+#[tokio::test]
+async fn a_cel_condition_picks_the_then_branch() {
+    // `cond ? 1 : 2`, or just the bool: both mean branch 1 when true.
+    for cond in ["'1' in steps ? 1 : 2", "size(steps) == 1"] {
+        let (d, id) = run_with_branch(cond, &["1", "2-1.1", "3"]).await;
+        let run = d.get_run(&id).unwrap();
+        assert_eq!(run.ended(), None, "{cond}");
+        assert_eq!(run.branches()["2"], 1, "{cond}");
+        let done: Vec<_> = run.completed().into_keys().collect();
+        assert_eq!(done, ["1", "2-1.1", "3"], "{cond}");
+    }
+}
+
+#[tokio::test]
+async fn a_cel_number_picks_the_else_branch() {
+    for cond in ["'1' in steps ? 2 : 1", "steps['1'] == null"] {
+        let (d, id) = run_with_branch(cond, &["1", "2-2.1", "3"]).await;
+        let run = d.get_run(&id).unwrap();
+        assert_eq!(run.branches()["2"], 2, "{cond}");
+        let done: Vec<_> = run.completed().into_keys().collect();
+        assert_eq!(done, ["1", "2-2.1", "3"], "{cond}");
+    }
+}
+
+#[tokio::test]
+async fn a_number_with_no_branch_skips_the_node_and_the_run_goes_on() {
+    let (d, id) = run_with_branch("size(steps) + 4", &["1", "3"]).await;
+    let run = d.get_run(&id).unwrap();
+    assert!(run.skipped()["2"].contains("does not exist"));
+    assert_eq!(run.ended(), None);
+    assert!(run.completed().contains_key("3"));
+}
+
+#[tokio::test]
+async fn a_branch_condition_that_cannot_be_evaluated_fails_the_run() {
+    let (d, id) = driver_with_nodes(vec![branch("steps['9'] == 1")]);
+    assert_eq!(d.do_run(&id).await, Ok(()));
+    let run = d.get_run(&id).unwrap();
+    assert_eq!(run.ended(), Some(RunEnd::Failure));
+    assert_eq!(run.failure().unwrap().step_id, "1");
+}

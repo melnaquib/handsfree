@@ -14,8 +14,9 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value};
 use thiserror::Error;
 
-/// The pattern a step id text matches: `3`, `3.2.1`, `3#2.1`.
-pub const STEP_ID_PATTERN: &str = r"^[1-9][0-9]*(#[1-9][0-9]*)?(\.[1-9][0-9]*(#[1-9][0-9]*)?)*$";
+/// The pattern a step id text matches: `3`, `3.2.1`, `3#2.1`, `4-1.2`.
+pub const STEP_ID_PATTERN: &str =
+    r"^[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?(\.[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?)*$";
 
 /// Why a text is not a step id.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -32,24 +33,31 @@ pub enum StepIdError {
     /// A number starts with 0: `01`.
     #[error("step id `{0}` has a number with a leading zero")]
     LeadingZero(String),
-    /// A character other than a digit, `.` or `#`.
-    #[error("step id `{0}` has a character that is not a digit, `.` or `#`")]
+    /// A character other than a digit, `.`, `#` or `-`.
+    #[error("step id `{0}` has a character that is not a digit, `.`, `#` or `-`")]
     BadChar(String),
     /// A pass suffix that is empty, zero, has a leading zero or is repeated.
     #[error("step id `{0}` has a bad pass suffix (`#` then a number from 1, once per segment)")]
     BadPass(String),
+    /// A branch suffix that is empty, zero, has a leading zero or is repeated.
+    #[error("step id `{0}` has a bad branch suffix (`-` then a number from 1, once per segment)")]
+    BadBranch(String),
     /// A number does not fit in `u32`.
     #[error("step id `{0}` has a number that is too large")]
     TooLarge(String),
 }
 
-/// One segment of a [`StepId`]: the place among the siblings, and for a loop block the pass.
+/// One segment of a [`StepId`]: the place among the siblings, for a loop block the pass, and for a
+/// branch block the branch the children are in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Segment {
     /// 1-based place among the siblings.
     pub number: u32,
     /// 1-based pass of a loop block this segment names, if any.
     pub pass: Option<u32>,
+    /// 1-based branch of a branch block this segment names, if any: `4-2.1` is the first child
+    /// of the second branch of node 4. Branch 0 is reserved.
+    pub branch: Option<u32>,
 }
 
 #[doc = include_str!("../docs/plan/step_ids.md")]
@@ -59,36 +67,46 @@ pub struct Segment {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct StepId(Vec<Segment>);
 
-fn parse_number(text: &str, whole: &str, pass: bool) -> Result<u32, StepIdError> {
-    let bad = |e: fn(String) -> StepIdError| e(whole.to_string());
+/// What a number in an id text is, for the error it can give.
+#[derive(Clone, Copy)]
+enum Part {
+    Number,
+    Pass,
+    Branch,
+}
+
+fn parse_number(text: &str, whole: &str, part: Part) -> Result<u32, StepIdError> {
+    let bad = |number: fn(String) -> StepIdError, pass: fn(String) -> StepIdError| match part {
+        Part::Number => number(whole.to_string()),
+        Part::Pass => StepIdError::BadPass(whole.to_string()),
+        Part::Branch => {
+            let _ = pass;
+            StepIdError::BadBranch(whole.to_string())
+        }
+    };
     if text.is_empty() {
-        return Err(bad(if pass {
-            StepIdError::BadPass
-        } else {
-            StepIdError::EmptySegment
-        }));
+        return Err(bad(StepIdError::EmptySegment, StepIdError::BadPass));
     }
     if !text.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(bad(if pass && text.contains('#') {
-            StepIdError::BadPass
-        } else {
-            StepIdError::BadChar
-        }));
+        return Err(match part {
+            Part::Number => StepIdError::BadChar(whole.to_string()),
+            Part::Pass if text.contains('#') => StepIdError::BadPass(whole.to_string()),
+            Part::Branch if text.contains('-') => StepIdError::BadBranch(whole.to_string()),
+            Part::Pass | Part::Branch if text.contains(['#', '-']) => {
+                StepIdError::BadChar(whole.to_string())
+            }
+            Part::Pass => StepIdError::BadPass(whole.to_string()),
+            Part::Branch => StepIdError::BadBranch(whole.to_string()),
+        });
     }
     if text.len() > 1 && text.starts_with('0') {
-        return Err(bad(if pass {
-            StepIdError::BadPass
-        } else {
-            StepIdError::LeadingZero
-        }));
+        return Err(bad(StepIdError::LeadingZero, StepIdError::BadPass));
     }
-    let n: u32 = text.parse().map_err(|_| bad(StepIdError::TooLarge))?;
+    let n: u32 = text
+        .parse()
+        .map_err(|_| StepIdError::TooLarge(whole.to_string()))?;
     if n == 0 {
-        return Err(bad(if pass {
-            StepIdError::BadPass
-        } else {
-            StepIdError::Zero
-        }));
+        return Err(bad(StepIdError::Zero, StepIdError::BadPass));
     }
     Ok(n)
 }
@@ -105,6 +123,7 @@ impl StepId {
         Ok(Self(vec![Segment {
             number: n,
             pass: None,
+            branch: None,
         }]))
     }
 
@@ -120,7 +139,24 @@ impl StepId {
         segments.push(Segment {
             number: n,
             pass: None,
+            branch: None,
         });
+        Ok(Self(segments))
+    }
+
+    /// This id with branch `n` (from 1) on its last segment: `4` becomes `4-2`, so that
+    /// `child(1)` of it is `4-2.1`. Replaces a branch already set.
+    ///
+    /// # Errors
+    /// `BadBranch` when `n` is 0 (branch 0 is reserved).
+    pub fn with_branch(&self, n: u32) -> Result<Self, StepIdError> {
+        if n == 0 {
+            return Err(StepIdError::BadBranch(format!("{self}-0")));
+        }
+        let mut segments = self.0.clone();
+        if let Some(last) = segments.last_mut() {
+            last.branch = Some(n);
+        }
         Ok(Self(segments))
     }
 
@@ -168,13 +204,24 @@ impl FromStr for StepId {
         }
         let mut segments = Vec::new();
         for part in s.split('.') {
-            let (number, pass) = match part.split_once('#') {
-                Some((n, p)) => (n, Some(p)),
+            let (rest, branch) = match part.split_once('-') {
+                Some((r, b)) => (r, Some(b)),
                 None => (part, None),
             };
-            let number = parse_number(number, s, false)?;
-            let pass = pass.map(|p| parse_number(p, s, true)).transpose()?;
-            segments.push(Segment { number, pass });
+            let (number, pass) = match rest.split_once('#') {
+                Some((n, p)) => (n, Some(p)),
+                None => (rest, None),
+            };
+            let number = parse_number(number, s, Part::Number)?;
+            let pass = pass.map(|p| parse_number(p, s, Part::Pass)).transpose()?;
+            let branch = branch
+                .map(|b| parse_number(b, s, Part::Branch))
+                .transpose()?;
+            segments.push(Segment {
+                number,
+                pass,
+                branch,
+            });
         }
         Ok(Self(segments))
     }
@@ -189,6 +236,9 @@ impl fmt::Display for StepId {
             write!(f, "{}", s.number)?;
             if let Some(p) = s.pass {
                 write!(f, "#{p}")?;
+            }
+            if let Some(b) = s.branch {
+                write!(f, "-{b}")?;
             }
         }
         Ok(())
@@ -217,7 +267,7 @@ impl JsonSchema for StepId {
         json_schema!({
             "type": "string",
             "pattern": STEP_ID_PATTERN,
-            "description": "Positional outline id: 3, 3.2.1, or 3#2.1 (first child of the second pass of block 3)."
+            "description": "Positional outline id: 3, 3.2.1, 3#2.1 (first child of the second pass of block 3) or 4-2.1 (first child of the second branch of node 4)."
         })
     }
 }
@@ -345,7 +395,7 @@ pub struct LoopDef {
     pub body: Vec<Node>,
 }
 
-/// If the condition holds the `then` nodes go, otherwise the `else` nodes.
+/// The `then` nodes (branch 1) go if the condition holds, otherwise the `else` nodes (branch 2).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct BranchDef {
@@ -355,12 +405,14 @@ pub struct BranchDef {
     /// What the block is for.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub descr: String,
-    /// CEL bool.
+    /// CEL: a bool, or a number that picks the branch. `true` is branch 1 (`then`) and `false`
+    /// is branch 2 (`else`), as if written `cond ? 1 : 2`. A number is the branch itself, from 1
+    /// (0 is reserved); one with no such branch skips the node.
     pub cond: Expr,
-    /// The nodes when the condition holds.
+    /// Branch 1: the nodes when the condition holds.
     #[serde(default)]
     pub then: Vec<Node>,
-    /// The nodes when it does not.
+    /// Branch 2: the nodes when it does not.
     #[serde(default, rename = "else", skip_serializing_if = "Vec::is_empty")]
     pub else_: Vec<Node>,
 }
@@ -383,19 +435,30 @@ impl Node {
     /// The children, in id order: a branch gives `then` and then `else`.
     #[must_use]
     pub fn children(&self) -> Vec<&Node> {
+        self.groups().into_iter().flat_map(|(_, g)| g).collect()
+    }
+
+    /// The children in groups: a branch gives its branches, numbered from 1; any other node
+    /// gives one group with no branch.
+    #[must_use]
+    pub fn groups(&self) -> Vec<(Option<u32>, Vec<&Node>)> {
         match self {
             Node::Step(_) => Vec::new(),
-            Node::Sequence(s) => s.steps.iter().collect(),
-            Node::Loop(l) => l.body.iter().collect(),
-            Node::Branch(b) => b.then.iter().chain(b.else_.iter()).collect(),
+            Node::Sequence(s) => vec![(None, s.steps.iter().collect())],
+            Node::Loop(l) => vec![(None, l.body.iter().collect())],
+            Node::Branch(b) => vec![
+                (Some(1), b.then.iter().collect()),
+                (Some(2), b.else_.iter().collect()),
+            ],
         }
     }
 }
 
 /// Gives every node of the tree its positional id, in document order (a block before its
-/// children). Top-level nodes are `1`, `2`, ..; children of `2` are `2.1`, `2.2`, ..; a branch
-/// numbers its `then` nodes and then its `else` nodes as one run. Pass suffixes are never
-/// assigned: a pass exists only while the plan runs.
+/// children). Top-level nodes are `1`, `2`, ..; children of `2` are `2.1`, `2.2`, ..; the
+/// children of branch `k` of node `4` are `4-k.1`, `4-k.2`, ..: the branch is where the child
+/// stands in the tree, so it is in the id. Pass suffixes are never assigned: a pass exists only
+/// while the plan runs.
 #[must_use]
 pub fn assign_ids(steps: &[Node]) -> Vec<(StepId, &Node)> {
     fn walk<'a>(nodes: &[&'a Node], parent: Option<&StepId>, out: &mut Vec<(StepId, &'a Node)>) {
@@ -408,7 +471,15 @@ pub fn assign_ids(steps: &[Node]) -> Vec<(StepId, &Node)> {
             // n is at least 1, so the id is always built.
             let Ok(id) = id else { continue };
             out.push((id.clone(), node));
-            walk(&node.children(), Some(&id), out);
+            for (branch, group) in node.groups() {
+                let under = match branch {
+                    Some(b) => id.with_branch(b),
+                    None => Ok(id.clone()),
+                };
+                if let Ok(under) = under {
+                    walk(&group, Some(&under), out);
+                }
+            }
         }
     }
     let mut out = Vec::new();

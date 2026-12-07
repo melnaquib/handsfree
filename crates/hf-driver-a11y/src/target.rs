@@ -26,13 +26,12 @@ impl Target {
     /// `BadTarget` when the selector is malformed, matches nothing, or matches several: an act
     /// is never aimed at the first of many.
     pub fn resolve(&self, provider: &Arc<dyn Provider>) -> Result<Element, StepError> {
-        let mut found = Locator::new(Arc::clone(provider), None, &self.0)
-            .elements()
-            .map_err(|e| StepError::BadTarget(format!("selector {:?}: {e}", self.0)))?;
+        let (mut found, skipped) = find_all(provider, &self.0)?;
         match found.len() {
             0 => Err(StepError::BadTarget(format!(
-                "selector {:?} matches nothing",
-                self.0
+                "selector {:?} matches nothing{}",
+                self.0,
+                skipped_note(&skipped)
             ))),
             1 => Ok(found.remove(0)),
             n => Err(StepError::BadTarget(format!(
@@ -40,6 +39,51 @@ impl Target {
                 self.0
             ))),
         }
+    }
+}
+
+/// An application that could not be searched, and why.
+pub(crate) type Skipped = (String, String);
+
+/// What a note on skipped applications says, for an error message; empty if none.
+fn skipped_note(skipped: &[Skipped]) -> String {
+    if skipped.is_empty() {
+        return String::new();
+    }
+    let list: Vec<String> = skipped
+        .iter()
+        .map(|(app, why)| format!("{app}: {why}"))
+        .collect();
+    format!(" (not searched: {})", list.join("; "))
+}
+
+/// The elements `selector` matches in every application. If the search over the whole desktop
+/// fails because one application exposes no accessibility tree (a Chromium browser started without
+/// the flags), each application is searched on its own, and the one that cannot be read is left
+/// out and named in the second value, instead of hiding every other application.
+///
+/// # Errors
+/// `BadTarget` when the selector is malformed or the search fails for another reason.
+pub(crate) fn find_all(
+    provider: &Arc<dyn Provider>,
+    selector: &str,
+) -> Result<(Vec<Element>, Vec<Skipped>), StepError> {
+    let bad = |e: xa11y::Error| StepError::BadTarget(format!("selector {selector:?}: {e}"));
+    match Locator::new(Arc::clone(provider), None, selector).elements() {
+        Ok(found) => Ok((found, Vec::new())),
+        Err(xa11y::Error::AccessibilityNotEnabled { .. }) => {
+            let apps = provider.get_children(None).map_err(bad)?;
+            let (mut found, mut skipped) = (Vec::new(), Vec::new());
+            for app in apps {
+                let name = app.name.clone().unwrap_or_default();
+                match Locator::new_for_app(Arc::clone(provider), app, selector).elements() {
+                    Ok(mut f) => found.append(&mut f),
+                    Err(e) => skipped.push((name, e.to_string())),
+                }
+            }
+            Ok((found, skipped))
+        }
+        Err(e) => Err(bad(e)),
     }
 }
 

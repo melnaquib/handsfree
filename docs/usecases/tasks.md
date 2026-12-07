@@ -56,3 +56,5 @@ Fill in numbers now, not after seeing results.
 2. Stop or pivot if success rate drops below \_\_\_ %.
 3. Stop or pivot if zero-replan completion is below \_\_\_ % on stable tasks.
 4. Stop or pivot if the guarded layer adds more than \_\_\_ s latency per step.
+
+See also: [web search in a private window](web-search-trips-to-spain.md), two prompts for a client (tasks 13 and 14: unstable, accessibility driver on a browser).

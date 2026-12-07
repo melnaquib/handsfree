@@ -34,6 +34,10 @@ where
 
 const DESCRIPTION: &str = "Accessibility driver (xa11y)";
 
+/// How long `step_turn` waits for a run it does not know yet to be added: a client that sends the
+/// run's tool call and its steps' tool calls in one turn may have a step's call arrive first.
+const RUN_APPEARS_WITHIN: Duration = Duration::from_secs(10);
+
 /// A step of a run: plan id, run id, step id.
 type StepKey = (String, String, String);
 
@@ -71,6 +75,8 @@ struct Inner {
     plan_runs: PlanRuns,
     /// The accessibility provider; none means the platform's own, found on first use.
     provider: Option<Arc<dyn Provider>>,
+    /// The keyboard and pointer; none means the platform's own, found on first use.
+    input: Option<xa11y::input::InputSim>,
     clipboard: ClipboardPort,
     /// How a sequence is approved unless a call asks for stricter.
     sequence_approval: ApprovalMode,
@@ -94,6 +100,7 @@ impl Default for Inner {
         Inner {
             plan_runs: PlanRuns::default(),
             provider: None,
+            input: None,
             clipboard: ClipboardPort::default(),
             sequence_approval: ApprovalMode::default(),
             approval_timeout: DEFAULT_APPROVAL_TIMEOUT,
@@ -189,10 +196,27 @@ impl A11yDriver {
         }
     }
 
+    /// A driver whose keys go to `input`, such as one built over a recording backend for tests.
+    #[must_use]
+    pub fn with_input(mut self, input: xa11y::input::InputSim) -> Self {
+        if let Some(inner) = Arc::get_mut(&mut self.inner) {
+            inner.input = Some(input);
+        }
+        self
+    }
+
     /// The plans and runs this driver knows, by id.
     #[must_use]
     pub fn plan_runs(&self) -> &PlanRuns {
         &self.inner.plan_runs
+    }
+
+    /// The keyboard a step sends keys with.
+    pub(crate) fn input(&self) -> Result<xa11y::input::InputSim, StepError> {
+        match &self.inner.input {
+            Some(input) => Ok(input.clone()),
+            None => xa11y::input_sim().map_err(StepError::failed),
+        }
     }
 
     /// The provider a step resolves its target in.
@@ -271,13 +295,21 @@ impl Driver for A11yDriver {
     }
 
     /// Waits until [`Driver::run_step`] released the step the `run_cxt` names (its key in
-    /// `step_start`), however long that takes. Returns at once for a call without a `run_cxt`, with
-    /// one that does not parse, or one of a run this driver does not have.
+    /// `step_start`), however long that takes. Returns at once for a call without a `run_cxt` or
+    /// with one that does not parse. A run this driver does not have yet is waited for, up to
+    /// [`RUN_APPEARS_WITHIN`], then the call goes through uncoordinated.
     async fn step_turn(&self, run_cxt: Option<serde_json::Value>) {
         let Some(key) = step_key(run_cxt.as_ref()) else {
             return;
         };
-        if self.get_run(&key.1).is_none() {
+        if self.get_run(&key.1).is_none()
+            && self
+                .inner
+                .plan_runs
+                .wait_run(&key.1, RUN_APPEARS_WITHIN)
+                .await
+                .is_err()
+        {
             return;
         }
         // `Duration::MAX` never runs out: no deadline can be made from it.

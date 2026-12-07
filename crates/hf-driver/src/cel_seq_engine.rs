@@ -16,9 +16,6 @@ pub type VarMap = serde_json::Map<String, Value>;
 /// The scheme of the expressions this engine evaluates.
 pub const CEL_SCHEME: &str = "cel";
 
-/// The longest expression body, in bytes. A model writes these, so they are capped (ADR 0002).
-pub const MAX_EXPR_LEN: usize = 4096;
-
 /// What the engine holds for the variables: the shared map as the run has it, and the same
 /// converted to CEL once, so an evaluation copies nothing.
 #[derive(Debug, Default)]
@@ -136,12 +133,6 @@ impl CelSeqEngine {
 
     /// The program of `body`, parsed once.
     fn program(&self, body: &str) -> Result<Arc<Program>, StepError> {
-        if body.len() > MAX_EXPR_LEN {
-            return Err(StepError::BadArgs(format!(
-                "expression is {} bytes, more than {MAX_EXPR_LEN}",
-                body.len()
-            )));
-        }
         if let Some(p) = self
             .programs
             .lock()

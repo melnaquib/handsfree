@@ -7,8 +7,15 @@ ask the user when the step is risky.
 
 ## Single steps
 
-Call a step's tool directly, with no `run_cxt`. Targets (windows, nodes) are found with selector
-strings; look first (list or search), act second, and look again to check what happened.
+Call a step's tool directly, with no `run_cxt`. A target (a window or a node) is an xa11y selector
+string that must match exactly one element. Look first: `a11y_list_windows` lists the windows,
+`a11y_search` finds the nodes a selector matches (any number, with a `limit`), `a11y_tree` shows a
+subtree (give it `depth` and `nodes` to keep the answer small), `a11y_node_info` and
+`a11y_window_info` describe one. Act second (`a11y_click`, `a11y_type_text`, `a11y_press_key` for
+keys such as `enter` or `ctrl+l`, `a11y_launch_program` with its arguments), and look again to check
+what happened. There is no tool that waits: if a page or window is not ready, look again. A web
+page's content is in the tree only if the browser exposes it (Chrome with
+`--force-renderer-accessibility`).
 
 ## Plans and runs
 
@@ -16,7 +23,7 @@ A plan is a JSON document: a tree of steps, each naming the tool to call (`metho
 `args`, with optional `pre_conds` and `post_conds` (CEL, kind `bool`), `warn_on_fail`, delays and
 a timeout. Step ids are assigned by position: `1`, `2`, `2.1`.
 
-1. `plan` adds a plan to a driver (`driver`, `plan`); a changed plan is a new `rev`.
+1. `plan` adds a plan to a driver (`driver`, `plan`); a changed plan is a new `rev`. The accessibility driver is `a11y` as the `driver` of these tools and `xa11y` as the `driver_id` of a `run_cxt`; either name works as `driver`.
 2. `run` starts a run of a plan (`driver`, `plan_id`, optional `rev`); `plan_and_run` does both.
 3. The run does not call the step tools. It releases one step at a time, in order, and waits.
    You call that step's tool with `run_cxt` set to
@@ -26,6 +33,12 @@ a timeout. Step ids are assigned by position: `1`, `2`, `2.1`.
    step that finishes. Call the step tools on another request, so use a transport that handles
    requests concurrently (HTTP).
 5. `a11y_run_end` (with `run_cxt`) ends a run early.
+
+A `branch` node picks one of its groups of steps: its `cond` is CEL giving a bool (`true` is branch 1, `false` is branch 2) or a number (the branch, from 1; a number with no such branch skips the node). Only the chosen branch's steps are released, and their ids carry the branch: `2-1.1` is the first step of branch 1 of node 2. Use that id as `step_id` in `run_cxt`.
+
+### Everything in one turn
+
+You do not have to call the steps one turn at a time. Choose a `run_id` yourself (the `run_id` member of `run` or of `plan_and_run`'s `run`), then send `plan_and_run` and the call of every step's tool together, as parallel tool calls in one turn, each step call with its `run_cxt` (`plan_id` is the plan's `id`, `step_id` is `1`, `2`, ...). The server keeps the order whatever order the calls arrive in. Only for plans whose steps do not need an earlier step's result in their arguments and that have no branch, and only if your client runs the calls at the same time (HTTP). If a step fails, the calls still waiting are not released.
 
 A false pre-condition skips the step. A step whose tool fails, or a false post-condition (unless
 the step is `warn_on_fail`), fails the run. A condition reads the results of the steps done so far

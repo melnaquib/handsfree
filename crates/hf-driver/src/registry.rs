@@ -15,6 +15,8 @@ pub trait ErasedDriver: Send + Sync {
     fn coord_hooks(&self) -> Option<DriverHooks>;
     /// Another handle to the same driver (clones share state), for the plan tools to hold.
     fn share(&self) -> Arc<dyn ErasedDriver>;
+    /// See [`Driver::id`]: the id a request names in `run_cxt.driver_id`.
+    fn driver_id(&self) -> String;
     /// See [`Driver::get_plan`].
     fn get_plan(&self, plan_id: &str) -> Option<Arc<dyn Plan>>;
     /// See [`Driver::get_plan_rev`].
@@ -52,6 +54,10 @@ impl<D: Driver + pmcp::McpServer + Clone + Send + Sync + 'static> ErasedDriver f
 
     fn share(&self) -> Arc<dyn ErasedDriver> {
         Arc::new(self.clone())
+    }
+
+    fn driver_id(&self) -> String {
+        Driver::id(self).to_string()
     }
 
     fn get_plan(&self, plan_id: &str) -> Option<Arc<dyn Plan>> {

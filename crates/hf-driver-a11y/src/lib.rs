@@ -6,6 +6,7 @@
 mod clipboard;
 mod driver;
 mod info;
+mod keys;
 mod steps;
 mod steps_act;
 mod steps_read;
@@ -17,6 +18,7 @@ pub use clipboard::{
 };
 pub use driver::A11yDriver;
 pub use info::{Bounds, NodeInfo, WindowInfo, REDACTED};
+pub use keys::{parse_key, KeyPress};
 pub use steps_act::*;
 pub use steps_read::*;
 pub use target::Target;

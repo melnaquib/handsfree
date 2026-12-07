@@ -1,0 +1,1 @@
+Example of one turn: a model sends these four tool calls together. The first is `plan_and_run` with the run id `r1`, the others are the plan's steps, each with the `run_cxt` of its step (`"step_id": "1"`, `"2"`, `"3"`). The second step waits four seconds (`pre_delay_ms`) so that the page can load before it is read.

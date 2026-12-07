@@ -16,8 +16,10 @@ use xa11y::Role;
 
 use crate::driver::{blocking, A11yDriver};
 use crate::info::{NodeInfo, WindowInfo};
+use crate::keys::parse_key;
 use crate::steps_act::*;
 use crate::steps_read::*;
+use crate::target::find_all;
 
 /// The title of a box when the step gives none.
 const DIALOG_TITLE: &str = "handsfree";
@@ -25,6 +27,10 @@ const DIALOG_TITLE: &str = "handsfree";
 /// Tree limits when the caller gives none.
 const DEFAULT_DEPTH: usize = 8;
 const DEFAULT_NODES: usize = 500;
+
+/// Nodes `search` gives back when the caller gives no limit, and the most it ever gives.
+const DEFAULT_SEARCH: usize = 20;
+const MAX_SEARCH: usize = 200;
 
 /// Accessibility actions tried, in order, when a click is requested.
 const CLICK_ACTIONS: [&str; 4] = ["press", "click", "toggle", "activate"];
@@ -65,6 +71,74 @@ impl A11yDriver {
             let el = input.window.resolve(&d.provider()?)?;
             Ok(WindowInfoStepOutput {
                 window: WindowInfo::of(el.data(), el.pid()),
+            })
+        })
+        .await
+    }
+
+    /// Lists the top-level windows of every application: title, process, bounds, focus and state.
+    /// An application that cannot be read (a browser without an accessibility tree) is named in
+    /// `unavailable` with the reason; it does not make the call fail.
+    #[step_read]
+    pub async fn list_windows(
+        &self,
+        input: ListWindowsStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<ListWindowsStepOutput, StepError> {
+        let _ = input;
+        let d = self.clone();
+        blocking(move || {
+            let provider = d.provider()?;
+            let apps = provider.get_children(None).map_err(StepError::failed)?;
+            let mut windows = Vec::new();
+            let mut unavailable = Vec::new();
+            for app in &apps {
+                // One application that cannot be read must not hide the others.
+                match provider.app_windows(app) {
+                    Ok(found) => windows.extend(
+                        found
+                            .iter()
+                            .filter(|w| w.role == Role::Window)
+                            .map(|w| WindowInfo::of(w, w.pid.or(app.pid))),
+                    ),
+                    Err(e) => unavailable.push(UnavailableApp {
+                        app: app.name.clone().unwrap_or_default(),
+                        reason: e.to_string(),
+                    }),
+                }
+            }
+            Ok(ListWindowsStepOutput {
+                windows,
+                unavailable,
+            })
+        })
+        .await
+    }
+
+    /// Finds the nodes an xa11y selector matches, anywhere on the desktop, and describes each
+    /// without its children. Use it to find a node, then aim a step at a selector that matches
+    /// only that node.
+    #[step_read]
+    pub async fn search(
+        &self,
+        input: SearchStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<SearchStepOutput, StepError> {
+        let d = self.clone();
+        blocking(move || {
+            let (found, skipped) = find_all(&d.provider()?, &input.selector)?;
+            let limit = input.limit.unwrap_or(DEFAULT_SEARCH).min(MAX_SEARCH);
+            Ok(SearchStepOutput {
+                total: found.len(),
+                nodes: found
+                    .iter()
+                    .take(limit)
+                    .map(|el| NodeInfo::of(el.data()))
+                    .collect(),
+                unavailable: skipped
+                    .into_iter()
+                    .map(|(app, reason)| UnavailableApp { app, reason })
+                    .collect(),
             })
         })
         .await
@@ -278,6 +352,26 @@ impl A11yDriver {
         .await
     }
 
+    /// Taps a key, or a key with modifiers (`ctrl+l`, `shift+tab`), on the focused element: for
+    /// Enter, Escape, Tab, shortcuts. It types no text: use `type_text` for that.
+    #[step_act]
+    pub async fn press_key(
+        &self,
+        input: PressKeyStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<PressKeyStepOutput, StepError> {
+        let d = self.clone();
+        blocking(move || {
+            let (key, held) = parse_key(&input.key)?;
+            d.input()?
+                .keyboard()
+                .chord(key, &held)
+                .map_err(StepError::failed)?;
+            Ok(PressKeyStepOutput { dispatched: true })
+        })
+        .await
+    }
+
     /// Starts a program directly, with no shell.
     #[step_act]
     pub async fn launch_program(
@@ -288,6 +382,7 @@ impl A11yDriver {
         blocking(move || {
             let mut child = Command::new(input.program)
                 .args(input.args.unwrap_or_default())
+                .envs(input.env.unwrap_or_default())
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
