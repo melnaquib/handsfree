@@ -197,10 +197,8 @@ struct Stored {
     inited: std::sync::Mutex<Vec<String>>,
     /// What every condition evaluates to.
     cond: bool,
-    /// The variables each condition was evaluated over.
-    seen_vars: std::sync::Mutex<Vec<VarMap>>,
-    pre: std::sync::Mutex<Vec<(String, Vec<bool>)>>,
-    post: std::sync::Mutex<Vec<(String, Vec<bool>)>>,
+    /// The variables each stage's conditions were given.
+    seen_vars: std::sync::Mutex<Vec<Arc<VarMap>>>,
 }
 impl Driver for Stored {
     type Run = ();
@@ -225,20 +223,11 @@ impl Driver for Stored {
     fn post_delay_setting(&self) -> Option<u64> {
         self.delays.1
     }
-    fn eval_expr(
-        &self,
-        _run_id: &str,
-        _expr: &hf_core::Expr,
-        vars: &VarMap,
-    ) -> Result<bool, StepError> {
-        self.seen_vars.lock().unwrap().push(vars.clone());
-        Ok(self.cond)
+    fn set_vars(&self, _run_id: &str, results: Arc<VarMap>) {
+        self.seen_vars.lock().unwrap().push(results);
     }
-    fn set_pre_conds(&self, _run: &Run, id: &str, values: Vec<bool>) {
-        self.pre.lock().unwrap().push((id.to_string(), values));
-    }
-    fn set_post_conds(&self, _run: &Run, id: &str, values: Vec<bool>) {
-        self.post.lock().unwrap().push((id.to_string(), values));
+    fn eval_expr(&self, _run_id: &str, _expr: &hf_core::Expr) -> Result<Value, StepError> {
+        Ok(Value::Bool(self.cond))
     }
     /// Stands in for the client's tool call and the middleware: records the result on the run.
     async fn run_step(&self, run: &Run, id: &str) -> Result<ToolResult, StepError> {
@@ -278,8 +267,6 @@ fn stored_with(
         inited: Default::default(),
         cond: true,
         seen_vars: Default::default(),
-        pre: Default::default(),
-        post: Default::default(),
     };
     d.store.add_plan(plan).unwrap();
     let id = d.store.submit_run(Run::new("p", 1)).unwrap();
@@ -327,18 +314,16 @@ async fn the_values_of_the_conditions_are_recorded_in_order_over_the_results_so_
     let plan = SequencePlan::new("p").with_nodes(nodes).with_delays(0, 0);
     let (d, id) = stored_with(None, Arc::new(plan), (None, None));
     assert_eq!(d.do_run(&id).await, Ok(()));
-    assert_eq!(d.pre.lock().unwrap()[0], ("1".to_string(), vec![true]));
-    assert_eq!(
-        d.post.lock().unwrap()[2],
-        ("3".to_string(), vec![true, true])
-    );
-    // The pre-condition of step 2 reads the result of step 1 and not its own; its post-conditions
-    // read both.
+    let run = d.get_run(&id).unwrap();
+    assert_eq!(run.pre_conds("1"), Some(vec![true]));
+    assert_eq!(run.post_conds("3"), Some(vec![true, true]));
+    assert_eq!(run.pre_conds("nope"), None);
+    // Each stage is given the results map as it was: the pre-conditions of step 2 saw step 1 and
+    // not step 2, its post-conditions saw both.
     let seen = d.seen_vars.lock().unwrap();
-    assert!(seen
-        .iter()
-        .any(|v| v.get("1") == Some(&json!("1")) && !v.contains_key("2")));
-    assert!(seen.iter().any(|v| v.get("2") == Some(&json!("2"))));
+    assert_eq!(seen.len(), 6);
+    assert!(seen[2].contains_key("1") && !seen[2].contains_key("2"));
+    assert!(seen[3].contains_key("2"));
 }
 
 #[tokio::test(start_paused = true)]

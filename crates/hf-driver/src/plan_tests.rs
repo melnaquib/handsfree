@@ -380,3 +380,31 @@ fn a_run_keeps_its_own_rev_after_a_newer_one_is_added() {
     assert_eq!(pr.run_plan("r1").unwrap().rev(), 1);
     assert!(pr.run_plan("nope").is_none());
 }
+
+#[test]
+fn results_are_one_shared_map_that_a_completion_replaces() {
+    let run = Run::new("p1", 1);
+    assert!(run.results().is_empty());
+    let now = SystemTime::now();
+    run.complete("1", now, now, json!({"a": 1}));
+    let first = run.results();
+    assert!(
+        std::sync::Arc::ptr_eq(&first, &run.results()),
+        "a read copies nothing"
+    );
+    run.complete("2", now, now, json!(2));
+    // The map a reader holds does not change under it.
+    assert_eq!(first.len(), 1);
+    assert_eq!(run.results().len(), 2);
+    assert_eq!(run.results()["1"], json!({"a": 1}));
+}
+
+#[test]
+fn the_values_of_the_conditions_are_kept_by_step() {
+    let run = Run::new("p1", 1);
+    assert_eq!(run.pre_conds("1"), None);
+    run.set_pre_conds("1", vec![true, false]);
+    run.set_post_conds("1", vec![true]);
+    assert_eq!(run.pre_conds("1"), Some(vec![true, false]));
+    assert_eq!(run.post_conds("1"), Some(vec![true]));
+}

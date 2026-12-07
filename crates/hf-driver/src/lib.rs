@@ -172,8 +172,8 @@ pub trait Driver {
     }
 
     /// Does one step of a run:
-    /// 1. starts the pre-delay and evaluates the pre-conditions ([`Driver::eval_expr`]) while it
-    ///    runs; the values go to [`Driver::set_pre_conds`]. If one is false the step is skipped
+    /// 1. starts the pre-delay and evaluates the pre-conditions ([`Driver::eval_expr`], after
+    ///    [`Driver::set_vars`]) while it runs; the values go to [`Run::set_pre_conds`]. If one is false the step is skipped
     ///    ([`Run::skip`]) without any wait. Else it waits for the pre-delay to end;
     /// 2. [`Driver::run_step`] releases the step and waits for its tool's result (which
     ///    [`Driver::complete_step`] reports and records on the run). A step that fails fails the
@@ -203,11 +203,11 @@ pub trait Driver {
             let wait = |ms: Option<u64>| {
                 tokio::time::sleep(std::time::Duration::from_millis(ms.unwrap_or(0)))
             };
-            let vars = |run: &Run| -> VarMap {
-                run.completed()
-                    .into_iter()
-                    .map(|(id, done)| (id, done.value))
-                    .collect()
+            let cond = |expr: &hf_core::Expr| -> Result<bool, StepError> {
+                let value = self.eval_expr(run_id, expr)?;
+                value.as_bool().ok_or_else(|| {
+                    StepError::BadArgs(format!("condition gave {value}, not a bool"))
+                })
             };
             // A sleep's deadline is set when it is made, so it runs while the conditions do.
             let pre_wait = wait(
@@ -216,14 +216,14 @@ pub trait Driver {
                     .or_else(|| plan.pre_delay_ms()),
             );
             let mut pre = Vec::new();
-            let pre_vars = vars(run);
+            self.set_vars(run_id, run.results());
             for expr in &spec.pre_conds {
-                match self.eval_expr(run_id, expr, &pre_vars) {
+                match cond(expr) {
                     Ok(ok) => pre.push(ok),
                     Err(e) => return run.fail(step_id, e.to_string()),
                 }
             }
-            self.set_pre_conds(run, step_id, pre.clone());
+            run.set_pre_conds(step_id, pre.clone());
             if let Some(i) = pre.iter().position(|ok| !ok) {
                 return run.skip(step_id, format!("pre-condition {} is false", i + 1));
             }
@@ -237,14 +237,14 @@ pub trait Driver {
                     .or_else(|| plan.post_delay_ms()),
             );
             let mut post = Vec::new();
-            let post_vars = vars(run);
+            self.set_vars(run_id, run.results());
             for expr in &spec.post_conds {
-                match self.eval_expr(run_id, expr, &post_vars) {
+                match cond(expr) {
                     Ok(ok) => post.push(ok),
                     Err(e) => return run.fail(step_id, e.to_string()),
                 }
             }
-            self.set_post_conds(run, step_id, post.clone());
+            run.set_post_conds(step_id, post.clone());
             if let Some(i) = post.iter().position(|ok| !ok) {
                 let message = format!("post-condition {} is false", i + 1);
                 if spec.warn_on_fail || plan.warn_on_fail(step_id) {
@@ -269,29 +269,25 @@ pub trait Driver {
         None
     }
 
-    /// Evaluates a condition of the run `run_id` with that run's engine ([`CelSeqEngine::eval`]),
-    /// over `vars`.
+    /// Gives the engine of the run `run_id` the results to read, normally [`Run::results`]: one
+    /// shared map, not a copy. Called by [`Driver::do_run_step`] before the conditions of a stage
+    /// are evaluated. Does nothing by default.
+    fn set_vars(&self, run_id: &str, results: Arc<VarMap>) {
+        let _ = (run_id, results);
+    }
+
+    /// Evaluates `expr` with the run `run_id`'s engine ([`CelSeqEngine::eval`]), over the variables
+    /// [`Driver::set_vars`] gave it, and gives its value as JSON.
     ///
     /// # Errors
-    /// `Unsupported` unless the driver overrides it.
+    /// `Unsupported` unless the driver overrides it; the engine's error.
     fn eval_expr(
         &self,
         run_id: &str,
         expr: &hf_core::Expr,
-        vars: &VarMap,
-    ) -> Result<bool, StepError> {
-        let _ = (run_id, expr, vars);
+    ) -> Result<serde_json::Value, StepError> {
+        let _ = (run_id, expr);
         Err(StepError::Unsupported("eval_expr"))
-    }
-
-    /// Records the values of a step's pre-conditions, in order. Does nothing by default.
-    fn set_pre_conds(&self, run: &Run, step_id: &str, values: Vec<bool>) {
-        let _ = (run, step_id, values);
-    }
-
-    /// Records the values of a step's post-conditions, in order. Does nothing by default.
-    fn set_post_conds(&self, run: &Run, step_id: &str, values: Vec<bool>) {
-        let _ = (run, step_id, values);
     }
 
     /// Releases one step of a run and waits for its tool's result. The step's tool is called from

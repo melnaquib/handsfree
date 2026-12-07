@@ -77,15 +77,12 @@ struct Inner {
     /// How long the host waits for the human to answer an approval request.
     approval_timeout: Duration,
     /// The engine of each run that was started ([`Driver::init_run`]), by run id.
-    engines: DashMap<String, CelSeqEngine>,
+    engines: DashMap<String, Arc<CelSeqEngine>>,
     /// When a step was released ([`Driver::run_step`] adds the key); `step_turn` waits for it.
     step_start: WaitMap<StepKey, SystemTime>,
     /// What a step's tool gave ([`Driver::complete_step`] adds it); `run_step` waits for it.
     tool_results: WaitMap<StepKey, ToolEnd>,
-    /// The values of a step's pre-conditions ([`Driver::set_pre_conds`]).
-    pre_conds_results: WaitMap<StepKey, Vec<bool>>,
-    /// The values of a step's post-conditions ([`Driver::set_post_conds`]).
-    post_conds_results: WaitMap<StepKey, Vec<bool>>,
+
     /// The settings' wait before a step, milliseconds; it beats the step's and the plan's.
     pre_delay_ms: Option<u64>,
     /// The settings' wait after a step's result, milliseconds.
@@ -103,8 +100,6 @@ impl Default for Inner {
             engines: DashMap::new(),
             step_start: WaitMap::new(),
             tool_results: WaitMap::new(),
-            pre_conds_results: WaitMap::new(),
-            post_conds_results: WaitMap::new(),
             pre_delay_ms: None,
             post_delay_ms: None,
         }
@@ -151,32 +146,10 @@ impl A11yDriver {
         self
     }
 
-    /// The values of the pre-conditions of a step of a run, once they were evaluated.
-    #[must_use]
-    pub fn pre_conds_of(&self, run_id: &str, step_id: &str) -> Option<Vec<bool>> {
-        let key = (
-            self.get_run(run_id)?.plan_id().to_string(),
-            run_id.to_string(),
-            step_id.to_string(),
-        );
-        self.inner.pre_conds_results.get(&key)
-    }
-
-    /// The values of the post-conditions of a step of a run, once they were evaluated.
-    #[must_use]
-    pub fn post_conds_of(&self, run_id: &str, step_id: &str) -> Option<Vec<bool>> {
-        let key = (
-            self.get_run(run_id)?.plan_id().to_string(),
-            run_id.to_string(),
-            step_id.to_string(),
-        );
-        self.inner.post_conds_results.get(&key)
-    }
-
     /// The engine of the run `run_id`, once [`Driver::init_run`] made it.
     #[must_use]
-    pub fn engine(&self, run_id: &str) -> Option<CelSeqEngine> {
-        self.inner.engines.get(run_id).map(|e| e.clone())
+    pub fn engine(&self, run_id: &str) -> Option<Arc<CelSeqEngine>> {
+        self.inner.engines.get(run_id).map(|e| Arc::clone(&e))
     }
 
     /// How long the host waits for the human to answer an approval request.
@@ -314,7 +287,7 @@ impl Driver for A11yDriver {
     fn init_run(&self, run_id: &str) {
         self.inner
             .engines
-            .insert(run_id.to_string(), CelSeqEngine::default());
+            .insert(run_id.to_string(), Arc::new(CelSeqEngine::default()));
     }
 
     fn pre_delay_setting(&self) -> Option<u64> {
@@ -325,30 +298,20 @@ impl Driver for A11yDriver {
         self.inner.post_delay_ms
     }
 
+    fn set_vars(&self, run_id: &str, results: Arc<VarMap>) {
+        if let Some(engine) = self.engine(run_id) {
+            engine.set_vars(results);
+        }
+    }
+
     fn eval_expr(
         &self,
         run_id: &str,
         expr: &hf_core::Expr,
-        vars: &VarMap,
-    ) -> Result<bool, StepError> {
-        let engine = self
-            .inner
-            .engines
-            .get(run_id)
-            .ok_or_else(|| StepError::BadArgs(format!("run {run_id} has no engine")))?;
-        engine.eval(expr, vars)
-    }
-
-    fn set_pre_conds(&self, run: &Run, step_id: &str, values: Vec<bool>) {
-        if let Some(key) = run_step_key(run, step_id) {
-            self.inner.pre_conds_results.insert(key, values);
-        }
-    }
-
-    fn set_post_conds(&self, run: &Run, step_id: &str, values: Vec<bool>) {
-        if let Some(key) = run_step_key(run, step_id) {
-            self.inner.post_conds_results.insert(key, values);
-        }
+    ) -> Result<serde_json::Value, StepError> {
+        self.engine(run_id)
+            .ok_or_else(|| StepError::BadArgs(format!("run {run_id} has no engine")))?
+            .eval(expr)
     }
 
     /// Lets the step's tool call through (adds its key to `step_start`, which `step_turn` waits

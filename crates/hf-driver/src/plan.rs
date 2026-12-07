@@ -17,6 +17,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::cel_seq_engine::VarMap;
 use crate::plan_tree::{assign_ids, Node, StepId, StepSpec};
 use crate::utils::{WaitError, WaitMap};
 
@@ -391,6 +392,13 @@ struct RunState {
     /// Steps skipped because a pre-condition failed, with the condition's message.
     skipped: BTreeMap<String, String>,
     warnings: Vec<StepFailure>,
+    /// The result of every completed step by step id, shared as one value: what conditions read
+    /// as `steps[step_id]`. A completion makes a new map, so a reader's copy never changes.
+    results: Arc<VarMap>,
+    /// The values of each step's pre-conditions, in order.
+    pre_conds: BTreeMap<String, Vec<bool>>,
+    /// The values of each step's post-conditions, in order.
+    post_conds: BTreeMap<String, Vec<bool>>,
 }
 
 /// One execution of a plan, found by its id. It keeps in memory which steps completed, when and
@@ -500,10 +508,41 @@ impl Run {
     /// Records that a step finished: when it started, when it ended and what it returned.
     /// Completing a step again replaces what was recorded.
     pub fn complete(&self, step_id: &str, start: SystemTime, end: SystemTime, value: Value) {
-        self.state()
-            .completed
+        let mut st = self.state();
+        Arc::make_mut(&mut st.results).insert(step_id.to_string(), value.clone());
+        st.completed
             .insert(step_id.to_string(), Completed { start, end, value });
+        drop(st);
         self.changed.notify_waiters();
+    }
+
+    /// The results of the steps completed so far by step id, as one shared map (no copy of the
+    /// values): what the engine reads as `steps`.
+    #[must_use]
+    pub fn results(&self) -> Arc<VarMap> {
+        Arc::clone(&self.state().results)
+    }
+
+    /// Records the values of a step's pre-conditions, in order.
+    pub fn set_pre_conds(&self, step_id: &str, values: Vec<bool>) {
+        self.state().pre_conds.insert(step_id.to_string(), values);
+    }
+
+    /// Records the values of a step's post-conditions, in order.
+    pub fn set_post_conds(&self, step_id: &str, values: Vec<bool>) {
+        self.state().post_conds.insert(step_id.to_string(), values);
+    }
+
+    /// The values of a step's pre-conditions, once they were evaluated.
+    #[must_use]
+    pub fn pre_conds(&self, step_id: &str) -> Option<Vec<bool>> {
+        self.state().pre_conds.get(step_id).cloned()
+    }
+
+    /// The values of a step's post-conditions, once they were evaluated.
+    #[must_use]
+    pub fn post_conds(&self, step_id: &str) -> Option<Vec<bool>> {
+        self.state().post_conds.get(step_id).cloned()
     }
 
     /// The steps completed so far, by step id.
