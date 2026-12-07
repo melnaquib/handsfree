@@ -34,7 +34,7 @@ The waits are in milliseconds, the first that is set winning: the settings (`run
 
 ## Conditions
 
-A condition is an `Expr` of scheme `cel`, kind `bool`. `CelSeqEngine` evaluates it with the `cel` crate (standard library and macros: `has`, `exists`, `size`, `in`...). The one variable is `steps`, a map from step id to that step's tool result, so `steps['1'].ok` or `size(steps['3.1']) > 0`. JSON integers are CEL `int`s (a `uint` only past `i64::MAX`), so they add and compare with plain literals. A step that is not done is not in `steps`: reading it is an evaluation error and fails the run; `'2' in steps` asks without one. An expression is at most 4096 bytes and is parsed once per run. Not done yet: a time limit on evaluation, the ADR's other variables (`params`, `obs`, `run`, `state`, `now`) and host functions. ADR 0002 says a guard error counts as false; here an error fails the run.
+A condition is an `Expr` of scheme `cel`, kind `bool`. `CelSeqEngine` evaluates it with the `cel` crate (standard library and macros: `has`, `exists`, `size`, `in`...). The one variable is `steps`, a map from step id to that step's tool result, so `steps['1'].ok` or `size(steps['3.1']) > 0`. JSON integers are CEL `int`s (a `uint` only past `i64::MAX`), so they add and compare with plain literals. A step that is not done is not in `steps`: reading it is an evaluation error and fails the run; `'2' in steps` asks without one. An expression is at most 4096 bytes and is parsed once per run. Not done yet: the ADR's other variables (`params`, `obs`, `run`, `state`, `now`) and host functions. ADR 0002 says a guard error counts as false; here an error fails the run.
 
 ## Nodes
 
