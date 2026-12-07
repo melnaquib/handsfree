@@ -71,7 +71,7 @@ The names do not collide with the driver tools (those carry the driver prefix, s
 
 The `Driver` trait has `add_plan`, `add_run` and `do_run`. `add_plan` puts the plan in the driver's `PlanRuns` (the same id and rev twice is an error; a new rev of a known id is added next to the others). `add_run` checks that the run's plan id and rev exist and that a `prerun` names an existing run, assigns the run id (`run-N`) if the run has none, puts the run in the run `WaitMap` and answers the id. A driver without a `PlanRuns` keeps the trait defaults, which answer "unsupported". `A11yDriver` implements both through `plan_runs()`.
 
-`do_run` calls `init_run(run_id)` (the `A11yDriver` makes an empty `CelSeqEngine` for the run), then for each turn of `step_turns` calls `do_run_step(run, plan, step_id)` and `report_progress`. The tools of the steps are not called by the engine: the client calls them, with `run_cxt {driver_id, plan_id, run_id, step_id}`. See [plan](plan.md#running-a-step).
+`do_run` calls `init_run(run_id)` (the `A11yDriver` makes an empty `CelSeqEngine` for the run), then for each turn of `step_turns` calls `do_run_step(run, plan, step_id)` and `report_progress`. The tools of the steps are not called by the engine: the client calls them, with `run_cxt {driver_id, plan_id, run_id, step_id}`. See [plan](plan.md#running-a-step). The `run` and `plan_and_run` tools wait for `do_run` and, each time the run finishes a step (completed or skipped), send an MCP progress notification (the count of finished steps, no total) if the call carries a progress token.
 
 ## Not built yet
 

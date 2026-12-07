@@ -1,9 +1,10 @@
 //! The planner and runner servers: `plan` on [`PlannerServer`], `run` and `plan_and_run` on
 //! [`RunnerServer`]. A call checks its input, finds the driver by name and has it hold the plan
-//! (`add_plan`) or the run (`add_run`), then asks it to do the run (`do_run`). `do_run` does
-//! nothing yet, so a run is recorded but not executed.
+//! (`add_plan`) or the run (`add_run`), then asks it to do the run (`do_run`) and tells the client,
+//! as progress, how many steps the run has finished each time one does.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::future::Future;
 use std::sync::Arc;
 
 use hf_driver::{assign_ids, ErasedDriver, Plan, Run, SequencePlan, StepId};
@@ -179,6 +180,31 @@ fn do_plan(drivers: &DriverMap, input: &PlanInput) -> pmcp::Result<PlanOutput> {
     })
 }
 
+/// How many steps of the run are over: completed or skipped.
+fn finished(run: &Run) -> usize {
+    run.completed().len() + run.skipped().len()
+}
+
+/// Waits for `doing` and, each time the run finishes another step, tells the client how many
+/// steps are over (`notifications/progress`, if the call carries a progress token; otherwise the
+/// reports go nowhere). The total is not known: a plan can have loops and branches.
+async fn with_progress<F: Future>(run: &Run, extra: &RequestHandlerExtra, doing: F) -> F::Output {
+    let mut doing = std::pin::pin!(doing);
+    let mut told = 0;
+    loop {
+        tokio::select! {
+            out = &mut doing => return out,
+            () = run.wait_until(|r| finished(r) > told) => {
+                told = finished(run);
+                // A client that stopped listening does not stop the run.
+                let _ = extra
+                    .report_progress(told as f64, None, Some(format!("{told} steps done")))
+                    .await;
+            }
+        }
+    }
+}
+
 /// Has the driver hold a run of the plan (the latest rev unless `rev` is given), then asks it to
 /// do the run.
 async fn do_run(
@@ -188,6 +214,7 @@ async fn do_run(
     rev: Option<u64>,
     waiton: Option<&str>,
     prerun: Option<&str>,
+    extra: &RequestHandlerExtra,
 ) -> pmcp::Result<RunOutput> {
     let driver = find_driver(drivers, driver_name)?;
     if plan_id.trim().is_empty() {
@@ -213,7 +240,12 @@ async fn do_run(
         run = run.with_prerun(p);
     }
     let run_id = driver.add_run(run).map_err(driver_err)?;
-    driver.do_run(&run_id).await.map_err(driver_err)?;
+    let state = driver
+        .get_run(&run_id)
+        .ok_or_else(|| invalid(format!("unknown run `{run_id}`")))?;
+    with_progress(&state, extra, driver.do_run(&run_id))
+        .await
+        .map_err(driver_err)?;
     Ok(RunOutput { run_id })
 }
 
@@ -263,7 +295,7 @@ impl RunnerServer {
     pub async fn run(
         &self,
         input: RunInput,
-        _extra: RequestHandlerExtra,
+        extra: RequestHandlerExtra,
     ) -> pmcp::Result<RunOutput> {
         do_run(
             &self.drivers,
@@ -272,6 +304,7 @@ impl RunnerServer {
             input.rev,
             input.waiton.as_deref(),
             input.prerun.as_deref(),
+            &extra,
         )
         .await
     }
@@ -281,7 +314,7 @@ impl RunnerServer {
     pub async fn plan_and_run(
         &self,
         input: PlanAndRunInput,
-        _extra: RequestHandlerExtra,
+        extra: RequestHandlerExtra,
     ) -> pmcp::Result<PlanAndRunOutput> {
         let driver = find_driver(&self.drivers, &input.plan.driver)?;
         check_plan(&input.plan.plan)?;
@@ -319,6 +352,7 @@ impl RunnerServer {
             Some(planned.rev),
             run.waiton.as_deref(),
             run.prerun.as_deref(),
+            &extra,
         )
         .await?;
         Ok(PlanAndRunOutput {
@@ -333,4 +367,62 @@ impl RunnerServer {
 pub fn add_plan_tools(builder: ServerBuilder, drivers: &DriverMap) -> ServerBuilder {
     let builder = PlannerServer::new(Arc::clone(drivers)).register(builder);
     RunnerServer::new(Arc::clone(drivers)).register(builder)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Mutex;
+    use std::time::{Duration, SystemTime};
+
+    use super::*;
+
+    /// Collects what is reported.
+    #[derive(Default)]
+    struct Reports(Mutex<Vec<(f64, Option<String>)>>);
+
+    #[async_trait::async_trait]
+    impl pmcp::server::progress::ProgressReporter for Reports {
+        async fn report_progress(
+            &self,
+            progress: f64,
+            _total: Option<f64>,
+            message: Option<String>,
+        ) -> pmcp::Result<()> {
+            self.0.lock().unwrap().push((progress, message));
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn each_finished_step_is_reported_until_the_run_is_done() {
+        let reports = Arc::new(Reports::default());
+        let extra = RequestHandlerExtra::default().with_progress_reporter(Some(reports.clone()));
+        let run = Arc::new(Run::new("p", 1));
+        let doing = {
+            let run = Arc::clone(&run);
+            async move {
+                let now = SystemTime::now();
+                for id in ["1", "2"] {
+                    tokio::time::sleep(Duration::from_millis(30)).await;
+                    run.complete(id, now, now, serde_json::json!(id));
+                }
+                tokio::time::sleep(Duration::from_millis(30)).await;
+                run.skip("3", "pre-condition 1 is false");
+                tokio::time::sleep(Duration::from_millis(30)).await;
+                "done"
+            }
+        };
+        assert_eq!(with_progress(&run, &extra, doing).await, "done");
+        let told: Vec<f64> = reports.0.lock().unwrap().iter().map(|r| r.0).collect();
+        assert_eq!(told, [1.0, 2.0, 3.0]);
+    }
+
+    #[tokio::test]
+    async fn without_a_progress_token_the_run_just_goes_on() {
+        let run = Run::new("p", 1);
+        let now = SystemTime::now();
+        run.complete("1", now, now, serde_json::json!(1));
+        let out = with_progress(&run, &RequestHandlerExtra::default(), async { 7 }).await;
+        assert_eq!(out, 7);
+    }
 }
