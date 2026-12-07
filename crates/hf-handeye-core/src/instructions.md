@@ -13,7 +13,7 @@ string that must match exactly one element. Look first: `a11y_list_windows` list
 subtree (give it `depth` and `nodes` to keep the answer small), `a11y_node_info` and
 `a11y_window_info` describe one. Act second (`a11y_click`, `a11y_type_text`, `a11y_press_key` for
 keys such as `enter` or `ctrl+l`, `a11y_launch_program` with its arguments), and look again to check
-what happened. There is no tool that waits: if a page or window is not ready, look again. A web
+what happened. Roles in selectors are snake_case (`window`, `toolbar`, `button`, `link`, `heading`, `text_field` for an edit box, `web_area`); a role that does not exist matches nothing, with no error. `a11y_set_value` and `a11y_type_text` need a node that accepts text through accessibility: Chrome's address bar, `text_field[name="Address and search bar"]`, does not ("Text value input not supported for this element"), so there only real key presses reach it, and they go to the window that has the keyboard focus. There is no tool that waits: if a page or window is not ready, look again. A web
 page's content is in the tree only if the browser exposes it (Chrome with
 `--force-renderer-accessibility`).
 

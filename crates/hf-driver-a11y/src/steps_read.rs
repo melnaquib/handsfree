@@ -54,6 +54,9 @@ pub struct ListWindowsStepOutput {
 pub struct SearchStepInput {
     /// An xa11y selector, such as `link` or `link[name*="Spain"]` or
     /// `window[name*="Chrome"] heading`. Unlike a target it may match any number of elements.
+    /// Roles are snake_case names such as `window`, `toolbar`, `button`, `link`, `heading`,
+    /// `text_field` (an edit box: Chrome's address bar is `text_field[name="Address and search bar"]`),
+    /// `group`, `web_area`; a role that does not exist matches nothing, without an error.
     pub selector: String,
     /// The most nodes to give back (default 20, at most 200).
     pub limit: Option<usize>,
