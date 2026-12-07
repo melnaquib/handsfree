@@ -57,6 +57,17 @@ client tools/call a11y_tree {root, depth, run_cxt?}
 - Every step takes one `<Step>StepInput` and returns one `<Step>StepOutput`.
 - The middleware does not parse or check `run_cxt`; the tool schema does.
 
+## Planner and runner servers (shell only)
+
+`hf-handeye-core` (`plan_tools.rs`) has two more pmcp servers, one `#[mcp_server]` impl per type, registered in `build_handeye_server` beside the drivers:
+
+- `PlannerServer`: `plan` takes `{driver, plan}` (`plan` is a `SequencePlan`, its JSON Schema is in the tool's input schema) and will answer `{plan_id, rev}`.
+- `RunnerServer`: `run` takes `{driver, plan_id, rev?, waiton?, prerun?}` (latest rev when `rev` is absent) and will answer `{run_id}`; `run_and_plan` takes `{driver, plan, waiton?, prerun?}` and will answer `{plan_id, rev, run_id}`.
+
+The names do not collide with the driver tools (those carry the driver prefix, such as `a11y_`). The old empty tools `plan`, `run` and `plan_and_run` are replaced; `plan_and_run` is now `run_and_plan`.
+
+The bodies are empty for now. A call checks its input (the driver name must be a registered driver; a plan needs an id and its `warn_on_fail` ids must exist in its tree; empty `plan_id`, `waiton` or `prerun` and `rev` 0 are errors) and then fails with `not built yet: running plans is not implemented`. Nothing is registered with the driver and nothing runs; approvals, the engine and the `Driver` trait are untouched.
+
 ## Not built yet
 
 - `Expr` resolution: target steps return `Unsupported`.

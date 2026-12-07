@@ -69,7 +69,7 @@ mod tests {
     #[tokio::test]
     async fn the_plan_tools_are_registered() {
         let server = build_handeye_server().unwrap();
-        for name in ["plan", "run", "plan_and_run"] {
+        for name in ["plan", "run", "run_and_plan"] {
             assert!(server.get_tool(name).is_some(), "{name}");
         }
     }
