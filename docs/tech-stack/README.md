@@ -56,6 +56,7 @@ Library first: a row's example link is where the code starts and whose shape it 
 | Proc-macros    | [rsmack](https://rsmack.vercel.app/) (parked; [GitHub](https://github.com/elcoosp/rsmack)) | factory for attribute macros; an alternative to the hand-written `hf-driver-macros` (darling): [step macros](../drivers/step-macros.md). License and version unchecked; needs Rust 1.94+ |
 | Registration   | [linkme](https://github.com/dtolnay/linkme) (distributed slices) | drivers register at link time; nothing runs before `main` (`inventory` runs a constructor per entry at load) |
 | Async traits   | [async-trait](https://crates.io/crates/async-trait) | pmcp's `ToolMiddleware` is an async trait: `CoordMiddleware` implements it |
+| Streams        | [async-stream](https://crates.io/crates/async-stream) (`stream!`) with `futures-core` `Stream`; [tokio-stream](https://crates.io/crates/tokio-stream) for adapters (tests, later broadcast channels) | `step_turns` yields the steps whose turn is next as a run goes on; a plain `Stream`, no unstable `gen` blocks |
 | CLI            | clap                                       |                                        |
 | Errors         | thiserror 2 (libraries), anyhow (binaries) | charter                                |
 | MCP testing    | mcp-tester, cargo-pmcp scenarios           | [pmcp ref](pmcp-ref/README.md) |
