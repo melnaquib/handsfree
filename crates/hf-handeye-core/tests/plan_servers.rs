@@ -1,5 +1,6 @@
 //! The planner and runner servers: tool names and schemas, the checks, and what the a11y driver
-//! holds afterwards. `do_run` does nothing yet, so a run is recorded and nothing executes.
+//! holds afterwards. The plans here have no steps: `do_run` waits for a step's tool call, so a plan with
+//! a step would not finish.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 use hf_handeye_core::build_handeye_server;
@@ -39,11 +40,11 @@ async fn ok_on(server: &Server, name: &str, args: Value) -> Value {
 }
 
 fn plan_rev(id: &str, rev: u64) -> Value {
-    json!({"id": id, "rev": rev, "steps": [{"kind": "step", "title": "a"}]})
+    json!({"id": id, "rev": rev, "steps": []})
 }
 
 fn plan() -> Value {
-    json!({"id": "p", "rev": 1, "steps": [{"kind": "step", "title": "a"}]})
+    json!({"id": "p", "rev": 1, "steps": []})
 }
 
 fn props(name: &str) -> Value {

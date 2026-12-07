@@ -187,12 +187,14 @@ fn a_plan_store_checks_runs_and_assigns_ids() {
     );
 }
 
-/// A driver with a plan store whose `run_step` and `complete_step` are filled in, to see the loop.
+/// A driver with a plan store whose `run_step` is filled in, to see the loop.
 struct Stored {
     maps: StepSet<()>,
     store: PlanRuns,
     fail_on: Option<&'static str>,
     done: std::sync::Mutex<Vec<String>>,
+    delays: (Option<u64>, Option<u64>),
+    inited: std::sync::Mutex<Vec<String>>,
 }
 impl Driver for Stored {
     type Run = ();
@@ -208,38 +210,64 @@ impl Driver for Stored {
     fn get_run(&self, id: &str) -> Option<Arc<Run>> {
         self.store.get_run(id)
     }
-    async fn run_step(&self, _run: &Run, id: &str) -> Result<Value, StepError> {
+    fn init_run(&self, run_id: &str) {
+        self.inited.lock().unwrap().push(run_id.to_string());
+    }
+    fn pre_delay_setting(&self) -> Option<u64> {
+        self.delays.0
+    }
+    fn post_delay_setting(&self) -> Option<u64> {
+        self.delays.1
+    }
+    async fn run_step(&self, _run: &Run, id: &str) -> Result<StepOutcome, StepError> {
         if self.fail_on == Some(id) {
             return Err(StepError::BadArgs("boom".into()));
         }
-        Ok(Value::from(id))
-    }
-    fn complete_step(&self, run: &Run, id: &str, result: Value, at: std::time::SystemTime) {
         self.done.lock().unwrap().push(id.to_string());
-        run.complete(id, at, at, result);
+        Ok(StepOutcome::new(
+            Value::from(id),
+            std::time::SystemTime::now(),
+        ))
     }
 }
 
-fn stored(fail_on: Option<&'static str>) -> (Stored, String) {
+fn cond() -> hf_core::Expr {
+    hf_core::Expr {
+        scheme: "cel".into(),
+        kind: "bool".into(),
+        body: "true".into(),
+    }
+}
+
+fn steps3(spec: impl Fn(&str) -> StepSpec) -> Vec<Node> {
+    ["1", "2", "3"].map(|t| Node::Step(spec(t))).to_vec()
+}
+
+fn stored_with(
+    fail_on: Option<&'static str>,
+    plan: Arc<dyn Plan>,
+    delays: (Option<u64>, Option<u64>),
+) -> (Stored, String) {
     let d = Stored {
         maps: two_maps().unwrap(),
         store: PlanRuns::new(),
         fail_on,
         done: Default::default(),
+        delays,
+        inited: Default::default(),
     };
-    let steps = ["1", "2", "3"]
-        .map(|t| {
-            Node::Step(StepSpec {
-                title: t.into(),
-                ..StepSpec::default()
-            })
-        })
-        .to_vec();
-    d.store
-        .add_plan(Arc::new(SequencePlan::new("p").with_nodes(steps)))
-        .unwrap();
+    d.store.add_plan(plan).unwrap();
     let id = d.store.submit_run(Run::new("p", 1)).unwrap();
     (d, id)
+}
+
+fn stored(fail_on: Option<&'static str>) -> (Stored, String) {
+    let nodes = steps3(|t| StepSpec {
+        title: t.into(),
+        ..StepSpec::default()
+    });
+    let plan = SequencePlan::new("p").with_nodes(nodes).with_delays(0, 0);
+    stored_with(fail_on, Arc::new(plan), (None, None))
 }
 
 #[tokio::test]
@@ -247,7 +275,10 @@ async fn do_run_runs_each_step_in_order_and_completes_it() {
     let (d, id) = stored(None);
     assert_eq!(d.do_run(&id).await, Ok(()));
     assert_eq!(*d.done.lock().unwrap(), ["1", "2", "3"]);
-    assert_eq!(d.get_run(&id).unwrap().completed().len(), 3);
+    assert_eq!(*d.inited.lock().unwrap(), std::slice::from_ref(&id));
+    let done = d.get_run(&id).unwrap().completed();
+    assert_eq!(done.len(), 3);
+    assert_eq!(done["2"].value["step_result"], "2");
 }
 
 #[tokio::test]
@@ -258,6 +289,176 @@ async fn do_run_fails_the_run_at_a_failing_step_and_goes_no_further() {
     let run = d.get_run(&id).unwrap();
     assert_eq!(run.ended(), Some(RunEnd::Failure));
     assert_eq!(run.failure().unwrap().step_id, "2");
+}
+
+#[tokio::test]
+async fn the_outcome_holds_the_values_of_the_conditions_in_order() {
+    let nodes = steps3(|t| StepSpec {
+        title: t.into(),
+        pre_conds: vec![cond()],
+        post_conds: vec![cond(), cond()],
+        ..StepSpec::default()
+    });
+    let plan = SequencePlan::new("p").with_nodes(nodes).with_delays(0, 0);
+    let (d, id) = stored_with(None, Arc::new(plan), (None, None));
+    assert_eq!(d.do_run(&id).await, Ok(()));
+    let value = &d.get_run(&id).unwrap().completed()["1"].value;
+    assert_eq!(value["pre_conds"], json!([true]));
+    assert_eq!(value["post_conds"], json!([true, true]));
+}
+
+/// A plan whose conditions are all false.
+struct AllFalse(SequencePlan);
+#[async_trait::async_trait]
+impl Plan for AllFalse {
+    fn id(&self) -> &str {
+        self.0.id()
+    }
+    fn rev(&self) -> u64 {
+        self.0.rev()
+    }
+    fn name(&self) -> &str {
+        self.0.name()
+    }
+    fn descr(&self) -> &str {
+        self.0.descr()
+    }
+    fn kind(&self) -> &str {
+        self.0.kind()
+    }
+    fn next_steps(&self, run: &Run) -> Vec<String> {
+        self.0.next_steps(run)
+    }
+    fn pre_conds(&self, step_id: &str) -> Vec<hf_core::Expr> {
+        self.0.pre_conds(step_id)
+    }
+    fn post_conds(&self, step_id: &str) -> Vec<hf_core::Expr> {
+        self.0.post_conds(step_id)
+    }
+    fn warn_on_fail(&self, step_id: &str) -> bool {
+        self.0.warn_on_fail(step_id)
+    }
+    fn pre_delay_ms(&self, step_id: &str) -> Option<u64> {
+        self.0.pre_delay_ms(step_id)
+    }
+    fn post_delay_ms(&self, step_id: &str) -> Option<u64> {
+        self.0.post_delay_ms(step_id)
+    }
+    async fn step_turn(&self, _run_cxt: Option<Value>) {}
+    async fn eval_expr(&self, _expr: &hf_core::Expr, _run: &Run) -> Result<EvalResult, StepError> {
+        Ok(Value::Bool(false))
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_false_pre_condition_skips_the_step_without_waiting() {
+    let nodes = steps3(|t| StepSpec {
+        title: t.into(),
+        pre_conds: vec![cond()],
+        ..StepSpec::default()
+    });
+    // The plan's default delays are 3 s each.
+    let plan = AllFalse(SequencePlan::new("p").with_nodes(nodes));
+    let (d, id) = stored_with(None, Arc::new(plan), (None, None));
+    let t0 = tokio::time::Instant::now();
+    assert_eq!(d.do_run(&id).await, Ok(()));
+    assert!(t0.elapsed() < std::time::Duration::from_secs(1));
+    let run = d.get_run(&id).unwrap();
+    assert_eq!(run.skipped().len(), 3);
+    assert!(run.completed().is_empty());
+    assert_eq!(run.ended(), None);
+}
+
+#[tokio::test]
+async fn a_false_post_condition_fails_the_run_unless_the_step_warns() {
+    let nodes = |warn| {
+        steps3(move |t| StepSpec {
+            title: t.into(),
+            post_conds: vec![cond()],
+            warn_on_fail: warn,
+            ..StepSpec::default()
+        })
+    };
+    let strict = AllFalse(
+        SequencePlan::new("p")
+            .with_nodes(nodes(false))
+            .with_delays(0, 0),
+    );
+    let (d, id) = stored_with(None, Arc::new(strict), (None, None));
+    assert_eq!(d.do_run(&id).await, Ok(()));
+    let run = d.get_run(&id).unwrap();
+    assert_eq!(run.ended(), Some(RunEnd::Failure));
+    assert_eq!(*d.done.lock().unwrap(), ["1"]);
+    assert_eq!(run.completed().len(), 1);
+
+    let lax = AllFalse(
+        SequencePlan::new("p")
+            .with_nodes(nodes(true))
+            .with_delays(0, 0),
+    );
+    let (d, id) = stored_with(None, Arc::new(lax), (None, None));
+    assert_eq!(d.do_run(&id).await, Ok(()));
+    let run = d.get_run(&id).unwrap();
+    assert_eq!(run.ended(), None);
+    assert_eq!(run.completed().len(), 3);
+    assert_eq!(run.warnings().len(), 3);
+}
+
+/// The virtual time a run of three steps takes.
+async fn run_time(plan: SequencePlan, delays: (Option<u64>, Option<u64>)) -> std::time::Duration {
+    let (d, id) = stored_with(None, Arc::new(plan), delays);
+    let t0 = tokio::time::Instant::now();
+    assert_eq!(d.do_run(&id).await, Ok(()));
+    t0.elapsed()
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_waits_are_settings_then_step_then_plan() {
+    let secs = std::time::Duration::from_secs;
+    let plain = |t: &str| StepSpec {
+        title: t.into(),
+        ..StepSpec::default()
+    };
+    // The plan's default: 3 s before and 3 s after each of three steps.
+    let plan = SequencePlan::new("p").with_nodes(steps3(plain));
+    assert_eq!(run_time(plan.clone(), (None, None)).await, secs(18));
+    // The plan's own values.
+    let plan2 = plan.clone().with_delays(1000, 0);
+    assert_eq!(run_time(plan2, (None, None)).await, secs(3));
+    // A step's own value beats the plan's.
+    let own = steps3(|t| StepSpec {
+        pre_delay_ms: Some(500),
+        post_delay_ms: Some(0),
+        ..plain(t)
+    });
+    let plan3 = SequencePlan::new("p").with_nodes(own);
+    assert_eq!(
+        run_time(plan3.clone(), (None, None)).await,
+        std::time::Duration::from_millis(1500)
+    );
+    // The settings beat both.
+    assert_eq!(
+        run_time(plan3, (Some(100), Some(100))).await,
+        std::time::Duration::from_millis(600)
+    );
+    assert_eq!(run_time(plan, (Some(0), Some(0))).await, secs(0));
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_pre_delay_runs_while_the_conditions_are_evaluated() {
+    // Conditions are instant here, so the run takes the pre-delay once, not more.
+    let nodes = steps3(|t| StepSpec {
+        title: t.into(),
+        pre_conds: vec![cond(), cond()],
+        ..StepSpec::default()
+    });
+    let plan = SequencePlan::new("p")
+        .with_nodes(nodes)
+        .with_delays(2000, 0);
+    assert_eq!(
+        run_time(plan, (None, None)).await,
+        std::time::Duration::from_secs(6)
+    );
 }
 
 #[tokio::test]

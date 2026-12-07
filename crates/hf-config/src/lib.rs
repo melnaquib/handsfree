@@ -254,6 +254,12 @@ pub struct Run {
     /// Delay between steps, milliseconds. Older settings files call it `default_op_delay_ms`.
     #[serde(alias = "default_op_delay_ms")]
     pub default_step_delay_ms: u64,
+    /// Wait before a plan step is released, milliseconds. When set it beats the step's and the
+    /// plan's own `pre_delay_ms`; none leaves it to them.
+    pub pre_step_delay_ms: Option<u64>,
+    /// Wait after a plan step's result came, before its post-conditions are settled, milliseconds.
+    /// When set it beats the step's and the plan's own `post_delay_ms`.
+    pub post_step_delay_ms: Option<u64>,
     /// The longest a plan may wait for anything (a plan, a run, a step's result), seconds.
     pub plan_max_time_secs: u64,
     /// How long the host waits for the human to answer an approval request, seconds. Greater than 0.
@@ -381,6 +387,8 @@ impl Default for Run {
             remember_permissions_across_sessions: false,
             pause_on_user_activity: true,
             default_step_delay_ms: 100,
+            pre_step_delay_ms: None,
+            post_step_delay_ms: None,
             plan_max_time_secs: 15 * 60,
             approval_timeout_secs: 120,
             sequence_approval: SequenceApproval::default(),

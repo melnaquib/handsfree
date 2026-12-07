@@ -21,6 +21,9 @@ pub struct RunConfig {
     pub sequence_approval: SequenceApproval,
     /// How long to wait for the human to answer an approval request (`run.approval_timeout_secs`).
     pub approval_timeout: Duration,
+    /// The wait before / after each plan step, ms, that beats the plan's
+    /// (`run.pre_step_delay_ms`, `run.post_step_delay_ms`).
+    pub step_delays: (Option<u64>, Option<u64>),
 }
 
 impl Default for RunConfig {
@@ -41,6 +44,10 @@ impl RunConfig {
             start_gui: settings.gui.enabled,
             sequence_approval: settings.run.sequence_approval,
             approval_timeout: settings.run.approval_timeout(),
+            step_delays: (
+                settings.run.pre_step_delay_ms,
+                settings.run.post_step_delay_ms,
+            ),
         }
     }
 
@@ -48,6 +55,7 @@ impl RunConfig {
     #[must_use]
     pub fn a11y_driver(&self) -> A11yDriver {
         A11yDriver::with_approval(self.sequence_approval, self.approval_timeout)
+            .with_step_delays(self.step_delays.0, self.step_delays.1)
     }
 
     /// Use another HTTP address (tests use port 0). The loopback rule is

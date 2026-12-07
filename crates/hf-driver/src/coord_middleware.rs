@@ -1,12 +1,14 @@
 //! The middleware that sits in front of the tools of every driver. A request names its driver in
 //! `run_cxt.driver_id`; before that driver's tool runs, the middleware reports progress, waits for
 //! the driver's `step_turn` with the `run_cxt`, reports progress, replaces the args with what the
-//! middleware's own `eval_overrides` returns (empty for now), and reports progress again. A
-//! request that names no known driver is left alone.
+//! middleware's own `eval_overrides` returns (empty for now), and reports progress again. When the
+//! tool has run, it tells the driver's `step_result` what it returned. A request that names no known
+//! driver is left alone.
 
+use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 use pmcp::server::tool_middleware::{ToolContext, ToolMiddleware};
@@ -19,6 +21,10 @@ use crate::StepError;
 pub type StepTurn =
     Arc<dyn Fn(Option<Value>) -> Pin<Box<dyn Future<Output = ()> + Send>> + Send + Sync>;
 
+/// What the middleware calls after a step's tool ran: the driver's [`crate::Driver::step_result`],
+/// with the call's `run_cxt` and the tool's result (its error as text).
+pub type StepResultHook = Arc<dyn Fn(Option<Value>, Result<Value, String>) + Send + Sync>;
+
 /// What the middleware calls to say where a request is: the driver's
 /// [`crate::Driver::report_progress`].
 pub type ReportProgress = Arc<dyn Fn(Option<i8>, Option<String>) + Send + Sync>;
@@ -29,6 +35,7 @@ pub struct DriverHooks {
     id: String,
     step_turn: StepTurn,
     report_progress: Option<ReportProgress>,
+    step_result: Option<StepResultHook>,
 }
 
 impl std::fmt::Debug for DriverHooks {
@@ -46,7 +53,15 @@ impl DriverHooks {
             id: id.into(),
             step_turn,
             report_progress: None,
+            step_result: None,
         }
+    }
+
+    /// Sets what is told after the tool of a step ran.
+    #[must_use]
+    pub fn with_step_result(mut self, step_result: StepResultHook) -> Self {
+        self.step_result = Some(step_result);
+        self
     }
 
     /// Sets what is told where a request is.
@@ -69,11 +84,28 @@ impl DriverHooks {
 #[derive(Debug, Default)]
 pub struct CoordMiddleware {
     drivers: Vec<DriverHooks>,
+    /// The `run_cxt` of the requests in flight, by request id: `on_response` does not get the
+    /// args, so `on_request` leaves it here for it.
+    in_flight: Mutex<HashMap<String, Value>>,
 }
 
 impl CoordMiddleware {
     pub fn new(drivers: Vec<DriverHooks>) -> Self {
-        Self { drivers }
+        Self {
+            drivers,
+            in_flight: Mutex::default(),
+        }
+    }
+
+    fn in_flight(&self) -> std::sync::MutexGuard<'_, HashMap<String, Value>> {
+        self.in_flight
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    fn driver_of(&self, run_cxt: &Value) -> Option<&DriverHooks> {
+        let id = run_cxt.get("driver_id").and_then(Value::as_str)?;
+        self.drivers.iter().find(|d| d.id == id)
     }
 
     /// The args the tool will run with: the ones that came, with the `Expr`s of
@@ -101,23 +133,45 @@ impl ToolMiddleware for CoordMiddleware {
         _tool_name: &str,
         args: &mut Value,
         _extra: &mut RequestHandlerExtra,
-        _context: &ToolContext,
+        context: &ToolContext,
     ) -> pmcp::Result<()> {
         let Some(run_cxt) = args.get("run_cxt").filter(|v| !v.is_null()).cloned() else {
             return Ok(());
         };
-        let Some(driver) = run_cxt
-            .get("driver_id")
-            .and_then(Value::as_str)
-            .and_then(|id| self.drivers.iter().find(|d| d.id == id))
-        else {
+        let Some(driver) = self.driver_of(&run_cxt) else {
             return Ok(());
         };
+        self.in_flight()
+            .insert(context.request_id.clone(), run_cxt.clone());
         driver.progress("step received");
         (driver.step_turn)(Some(run_cxt.clone())).await;
         driver.progress("step turn");
         *args = Self::eval_overrides(driver, args.clone(), &run_cxt).await?;
         driver.progress("step ready");
+        Ok(())
+    }
+
+    /// For a request `on_request` noted: tells the driver the tool's result ([`DriverHooks`]'s
+    /// `step_result`; an error as its text). The result itself is left as it is.
+    async fn on_response(
+        &self,
+        _tool_name: &str,
+        result: &mut pmcp::Result<Value>,
+        context: &ToolContext,
+    ) -> pmcp::Result<()> {
+        let Some(run_cxt) = self.in_flight().remove(&context.request_id) else {
+            return Ok(());
+        };
+        if let Some(hook) = self
+            .driver_of(&run_cxt)
+            .and_then(|d| d.step_result.as_ref())
+        {
+            let told = match result {
+                Ok(v) => Ok(v.clone()),
+                Err(e) => Err(e.to_string()),
+            };
+            hook(Some(run_cxt), told);
+        }
         Ok(())
     }
 }

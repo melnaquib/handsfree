@@ -81,6 +81,22 @@ pub trait Plan: Send + Sync {
     /// Empty for now.
     async fn step_turn(&self, run_cxt: Option<Value>);
 
+    /// The wait before this step is released, in milliseconds, as far as the plan knows: the
+    /// step's own `pre_delay_ms`, else the plan's. The driver's settings come before it. None by
+    /// default (no wait).
+    fn pre_delay_ms(&self, step_id: &str) -> Option<u64> {
+        let _ = step_id;
+        None
+    }
+
+    /// The wait after this step's result came, in milliseconds, as far as the plan knows: the
+    /// step's own `post_delay_ms`, else the plan's. The driver's settings come before it. None by
+    /// default (no wait).
+    fn post_delay_ms(&self, step_id: &str) -> Option<u64> {
+        let _ = step_id;
+        None
+    }
+
     /// Evaluates one `Expr` of this plan, in the state of `run`.
     ///
     /// # Errors
@@ -93,6 +109,17 @@ pub const SEQUENCE_KIND: &str = "sequence";
 
 fn default_kind() -> String {
     SEQUENCE_KIND.to_string()
+}
+
+/// The wait before and after a step when neither the settings nor the step say, in milliseconds.
+pub const DEFAULT_STEP_DELAY_MS: u64 = 3000;
+
+fn default_delay_ms() -> u64 {
+    DEFAULT_STEP_DELAY_MS
+}
+
+fn is_default_delay(v: &u64) -> bool {
+    *v == DEFAULT_STEP_DELAY_MS
 }
 
 /// The JSON document of a plan and the plan that runs, in one type.
@@ -127,6 +154,14 @@ pub struct SequencePlan {
     /// Ids of steps whose failure only warns, besides the steps that say so themselves.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     warn_on_fail: BTreeSet<String>,
+    /// The wait before a step is released, in milliseconds, unless the step has its own
+    /// (`pre_delay_ms`) or the settings say. 3000 when missing.
+    #[serde(default = "default_delay_ms", skip_serializing_if = "is_default_delay")]
+    pre_delay_ms: u64,
+    /// The wait after a step's result came, in milliseconds, unless the step has its own
+    /// (`post_delay_ms`) or the settings say. 3000 when missing.
+    #[serde(default = "default_delay_ms", skip_serializing_if = "is_default_delay")]
+    post_delay_ms: u64,
     /// The top-level nodes, in order.
     #[serde(default)]
     steps: Vec<Node>,
@@ -143,8 +178,18 @@ impl SequencePlan {
             descr: String::new(),
             kind: default_kind(),
             warn_on_fail: BTreeSet::new(),
+            pre_delay_ms: DEFAULT_STEP_DELAY_MS,
+            post_delay_ms: DEFAULT_STEP_DELAY_MS,
             steps: Vec::new(),
         }
+    }
+
+    /// Sets the plan's wait before and after each step, in milliseconds (the default is 3000).
+    #[must_use]
+    pub fn with_delays(mut self, pre_delay_ms: u64, post_delay_ms: u64) -> Self {
+        self.pre_delay_ms = pre_delay_ms;
+        self.post_delay_ms = post_delay_ms;
+        self
     }
 
     /// Sets the revision (the default is 1).
@@ -303,8 +348,52 @@ impl Plan for SequencePlan {
 
     async fn step_turn(&self, _run_cxt: Option<Value>) {}
 
+    fn pre_delay_ms(&self, step_id: &str) -> Option<u64> {
+        Some(
+            self.step(step_id)
+                .and_then(|s| s.pre_delay_ms)
+                .unwrap_or(self.pre_delay_ms),
+        )
+    }
+
+    fn post_delay_ms(&self, step_id: &str) -> Option<u64> {
+        Some(
+            self.step(step_id)
+                .and_then(|s| s.post_delay_ms)
+                .unwrap_or(self.post_delay_ms),
+        )
+    }
+
+    /// Always true for now: conditions are not evaluated yet.
     async fn eval_expr(&self, _expr: &Expr, _run: &Run) -> Result<EvalResult, StepError> {
-        Err(StepError::Unsupported("eval_expr"))
+        Ok(Value::Bool(true))
+    }
+}
+
+/// What one step left behind, as the driver records it: the tool's result, when it ended, and
+/// what the step's pre- and post-conditions came to, in order.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StepOutcome {
+    /// What the step's tool returned.
+    pub step_result: Value,
+    /// When the tool's result came.
+    pub timestamp: SystemTime,
+    /// The pre-conditions' values, in order.
+    pub pre_conds: Vec<bool>,
+    /// The post-conditions' values, in order.
+    pub post_conds: Vec<bool>,
+}
+
+impl StepOutcome {
+    /// The outcome of a tool result that just came, with no conditions evaluated yet.
+    #[must_use]
+    pub fn new(step_result: Value, timestamp: SystemTime) -> Self {
+        Self {
+            step_result,
+            timestamp,
+            pre_conds: Vec::new(),
+            post_conds: Vec::new(),
+        }
     }
 }
 

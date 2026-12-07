@@ -31,17 +31,49 @@ fn a_sequence_plan_has_its_id() {
 }
 
 #[tokio::test]
-async fn a_sequence_plan_does_not_evaluate_exprs_yet() {
+async fn a_sequence_plan_answers_true_to_every_expr_for_now() {
     let plan = SequencePlan::new("p1");
     let expr = Expr {
         scheme: "cel".into(),
         kind: "json".into(),
         body: "1".into(),
     };
-    assert!(matches!(
-        plan.eval_expr(&expr, &Run::new("p1", 1)).await,
-        Err(StepError::Unsupported(_))
-    ));
+    assert_eq!(
+        plan.eval_expr(&expr, &Run::new("p1", 1)).await.unwrap(),
+        json!(true)
+    );
+}
+
+#[test]
+fn the_delays_are_the_steps_own_else_the_plans_3_seconds_by_default() {
+    let plan = SequencePlan::new("p").with_nodes(vec![
+        step("a"),
+        Node::Step(StepSpec {
+            pre_delay_ms: Some(10),
+            post_delay_ms: Some(0),
+            ..StepSpec::default()
+        }),
+    ]);
+    assert_eq!(plan.pre_delay_ms("1"), Some(3000));
+    assert_eq!(plan.post_delay_ms("1"), Some(3000));
+    assert_eq!(plan.pre_delay_ms("2"), Some(10));
+    assert_eq!(plan.post_delay_ms("2"), Some(0));
+    let plan = plan.with_delays(7, 8);
+    assert_eq!(plan.pre_delay_ms("1"), Some(7));
+    assert_eq!(plan.post_delay_ms("1"), Some(8));
+}
+
+#[test]
+fn the_plan_delays_are_in_the_json_only_when_they_are_not_the_default() {
+    let doc = serde_json::to_value(SequencePlan::new("p")).unwrap();
+    assert!(doc.get("pre_delay_ms").is_none());
+    let doc = serde_json::to_value(SequencePlan::new("p").with_delays(1, 2)).unwrap();
+    assert_eq!(
+        (doc["pre_delay_ms"].clone(), doc["post_delay_ms"].clone()),
+        (json!(1), json!(2))
+    );
+    let plan: SequencePlan = serde_json::from_value(json!({"id": "p", "rev": 1})).unwrap();
+    assert_eq!(plan.pre_delay_ms("x"), Some(3000));
 }
 
 #[tokio::test]

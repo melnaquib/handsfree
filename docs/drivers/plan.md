@@ -4,18 +4,29 @@ Status: draft
 
 `SequencePlan` (in `hf-driver`, `plan.rs`) is both the JSON document of a plan and the plan that runs: `Plan` is a trait, `SequencePlan` a plain struct that derives serde and a JSON Schema (`schemars::schema_for!(SequencePlan)`). There is no separate definition type and no conversion. The body types (nodes, step spec, step ids) are in `plan_tree.rs`.
 
-The `plan` (on `PlannerServer`), `run` and `plan_and_run` (on `RunnerServer`) MCP tools load a plan document into the driver (`add_plan`, every revision kept) and record a run of it (`add_run`); `do_run` is empty, so nothing executes yet (see [architecture](architecture.md#planner-and-runner-servers)). A step's `method` and `args` are reference only.
+The `plan` (on `PlannerServer`), `run` and `plan_and_run` (on `RunnerServer`) MCP tools load a plan document into the driver (`add_plan`, every revision kept) and record a run of it (`add_run`) and run it (`do_run`, see [Running a step](#running-a-step) and [architecture](architecture.md#planner-and-runner-servers)). A step's `method` and `args` are reference only: the client calls the step's tool.
 
 ## `SequencePlan`
 
-`{id, rev, name, descr, kind, warn_on_fail, steps}`. `rev` is a number that grows each time the document changes; `steps` is the tree, a list of nodes. Unknown members are errors.
+`{id, rev, name, descr, kind, warn_on_fail, pre_delay_ms, post_delay_ms, steps}`. `rev` is a number that grows each time the document changes; `steps` is the tree, a list of nodes. Unknown members are errors.
 
 - `kind` is a string, `"sequence"` when left out (`Plan::kind()`). It is not an enum and nothing checks it against a registry.
 - `warn_on_fail` (optional) is a list of step ids whose failure only warns, besides steps that set `warn_on_fail` themselves.
+- `pre_delay_ms` and `post_delay_ms` (optional, 3000 each) are the wait before a step is released and after its result came, unless a step or the settings say otherwise (see [Running a step](#running-a-step)).
 
 Running: `next_steps` walks the tree and gives the first plain step, in tree order, that the run has neither completed nor skipped. A step's `pre_conds` (failure skips the step), `post_conds` (failure ends the run unless `warn_on_fail`) come from its spec. The run ends with `run_end`.
 
 **Unsupported for now: `branch` and `loop`.** Choosing `then`/`else` or repeating a body needs `eval_expr` to evaluate the CEL `cond`, and that is unimplemented. When a run reaches one of these nodes, `next_steps` fails the run (`Run::fail`) with a message naming the node (for example `branch node 2 is not supported yet`) and gives no step. Plain steps and sequences work fully. The planned semantics: a branch takes `then` or `else` by its cond; a loop repeats its body while the cond holds, up to `max_passes`, with pass suffix ids such as `3#2.1`.
+
+## Running a step
+
+`Driver::do_run` calls `init_run`, then `do_run_step` for each step the plan gives. `do_run_step`:
+
+1. Starts the pre-delay and evaluates the `pre_conds` (`Plan::eval_expr`; it answers true for now). A false one skips the step (`Run::skip`) without any wait. Else it waits for the pre-delay to end, so the conditions run during it.
+2. `Driver::run_step` releases the step and waits for its result. The engine does not call the tool; the client does, with a `run_cxt`. In `A11yDriver`, `run_step` adds the key `(plan_id, run_id, step_id)` to the `step_start` map, which `step_turn` (run by the `CoordMiddleware` before the tool) waits for. When the tool returns, the middleware's `on_response` calls `Driver::step_result`, which adds the tool's result to the `step_end` map, and `run_step` returns it as a `StepOutcome`. A tool that fails fails the run. There is no timeout yet.
+3. Starts the post-delay and evaluates the `post_conds`, then waits for the post-delay. The outcome `{step_result, timestamp, pre_conds, post_conds}` (the two lists of bools) goes to `Driver::complete_step`, which records it as JSON on the run (`Run::complete`). A false post-condition fails the run, or only warns (`Run::warn`) when the step is `warn_on_fail`.
+
+The waits are in milliseconds, the first that is set winning: the settings (`run.pre_step_delay_ms`, `run.post_step_delay_ms`), the step's own, the plan's (3000 by default). `approval` and `danger` are not applied yet (epic hf-k3q.9).
 
 ## Nodes
 
@@ -30,7 +41,7 @@ A node is a JSON object tagged by `kind`:
 
 ## Step spec
 
-`title`, `descr`, `notes`, `pre_conds` and `post_conds` (lists of `Expr`s of kind `bool`, scheme `cel`), `method` (the tool name) and `args` (a JSON object), `approval`, `danger`, `warn_on_fail`, `timeout_ms`, `args_overrides` (argument name to `Expr`), `next` and `on_fail` (step ids; not checked against the tree). Every member may be left out; `approval` then is `inherit`, `danger` is `safe` and `warn_on_fail` is `false`. Steps have no names of their own: the id is the only handle.
+`title`, `descr`, `notes`, `pre_conds` and `post_conds` (lists of `Expr`s of kind `bool`, scheme `cel`), `method` (the tool name) and `args` (a JSON object), `approval`, `danger`, `warn_on_fail`, `timeout_ms`, `pre_delay_ms`, `post_delay_ms`, `args_overrides` (argument name to `Expr`), `next` and `on_fail` (step ids; not checked against the tree). Every member may be left out; `approval` then is `inherit`, `danger` is `safe` and `warn_on_fail` is `false`. Steps have no names of their own: the id is the only handle.
 
 - `approval`: `inherit` or `ask`. A plan may only tighten it.
 - `danger`: `safe`, `caution`, `dangerous`, `critical`, lowest first. A plan may only raise it.
