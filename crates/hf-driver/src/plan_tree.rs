@@ -1,9 +1,8 @@
-//! The JSON form of a plan: [`PlanDef`], its body nodes, [`StepSpec`] and the positional
-//! [`StepId`].
+//! The body of a [`crate::SequencePlan`]: the tree of [`Node`]s, [`StepSpec`] and the positional
+//! [`StepId`]. The plan itself, the JSON document and the runnable plan in one, is in `plan.rs`.
 //!
-//! These are data types only. A definition is **not loadable** into a [`crate::Plan`] yet: there
-//! is no conversion, and nothing in the plan, run or MCP code reads these types. The method name
-//! and arguments of a step ([`StepSpec::method`], [`StepSpec::args`]) are reference only.
+//! The method name and arguments of a step ([`StepSpec::method`], [`StepSpec::args`]) are
+//! reference only: nothing here runs a step.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -389,39 +388,12 @@ impl Node {
     }
 }
 
-/// A plan as stored: not loadable into a [`crate::Plan`] yet.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct PlanDef {
-    /// The plan's id.
-    pub id: String,
-    /// The revision, growing each time the definition changes.
-    pub rev: u64,
-    /// A short human label.
-    #[serde(default)]
-    pub name: String,
-    /// What the plan is for.
-    #[serde(default)]
-    pub descr: String,
-    /// The top-level nodes, in order.
-    #[serde(default)]
-    pub steps: Vec<Node>,
-}
-
-impl PlanDef {
-    /// Every node with its id, see [`assign_ids`].
-    #[must_use]
-    pub fn step_ids(&self) -> Vec<(StepId, &Node)> {
-        assign_ids(self)
-    }
-}
-
-/// Gives every node of the plan its positional id, in document order (a block before its
+/// Gives every node of the tree its positional id, in document order (a block before its
 /// children). Top-level nodes are `1`, `2`, ..; children of `2` are `2.1`, `2.2`, ..; a branch
 /// numbers its `then` nodes and then its `else` nodes as one run. Pass suffixes are never
 /// assigned: a pass exists only while the plan runs.
 #[must_use]
-pub fn assign_ids(plan: &PlanDef) -> Vec<(StepId, &Node)> {
+pub fn assign_ids(steps: &[Node]) -> Vec<(StepId, &Node)> {
     fn walk<'a>(nodes: &[&'a Node], parent: Option<&StepId>, out: &mut Vec<(StepId, &'a Node)>) {
         for (i, node) in nodes.iter().enumerate() {
             let n = u32::try_from(i + 1).unwrap_or(u32::MAX);
@@ -436,11 +408,11 @@ pub fn assign_ids(plan: &PlanDef) -> Vec<(StepId, &Node)> {
         }
     }
     let mut out = Vec::new();
-    let top: Vec<&Node> = plan.steps.iter().collect();
+    let top: Vec<&Node> = steps.iter().collect();
     walk(&top, None, &mut out);
     out
 }
 
 #[cfg(test)]
-#[path = "plan_def_tests.rs"]
+#[path = "plan_tree_tests.rs"]
 mod tests;

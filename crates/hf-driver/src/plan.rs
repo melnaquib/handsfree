@@ -13,8 +13,11 @@ use std::time::{Duration, SystemTime};
 
 use async_trait::async_trait;
 use hf_core::Expr;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::plan_tree::{assign_ids, Node, StepId, StepSpec};
 use crate::utils::{WaitError, WaitMap};
 use crate::StepError;
 
@@ -43,6 +46,9 @@ pub trait Plan: Send + Sync {
 
     /// What the plan is for.
     fn descr(&self) -> &str;
+
+    /// What kind of plan this is, a string: `"sequence"` for [`SequencePlan`].
+    fn kind(&self) -> &str;
 
     /// The step ids that may go now, given what the run has done. With a run that has done
     /// nothing, the entry steps. Empty when there is nothing left to do.
@@ -81,15 +87,48 @@ pub trait Plan: Send + Sync {
     async fn eval_expr(&self, expr: &Expr, run: &Run) -> Result<EvalResult, StepError>;
 }
 
-/// A plan that runs its steps one after the other, in the order given. Evaluates nothing yet.
-#[derive(Debug, Clone)]
+/// The `kind` a [`SequencePlan`] has.
+pub const SEQUENCE_KIND: &str = "sequence";
+
+fn default_kind() -> String {
+    SEQUENCE_KIND.to_string()
+}
+
+/// The JSON document of a plan and the plan that runs, in one type.
+///
+/// The body is a tree of [`Node`]s (`steps` in JSON): plain steps, sequences, loops and
+/// branches. Steps go in tree order, each with the positional id [`assign_ids`] gives it.
+/// A step's `pre_conds`, `post_conds` and `warn_on_fail` are the step's own members.
+///
+/// `kind` is a string, `"sequence"` when missing; it documents what runs the plan and is not
+/// checked here.
+///
+/// Not supported yet: `branch` and `loop` nodes. They need [`Plan::eval_expr`] to evaluate
+/// their CEL `cond`, which is unimplemented. When a run reaches one, [`Plan::next_steps`] ends
+/// the run with [`Run::fail`], naming the node, and gives no step. Sequences and plain steps
+/// work fully.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct SequencePlan {
+    /// The plan's id.
     id: String,
+    /// The revision, growing each time the definition changes.
     rev: u64,
+    /// A short human label.
+    #[serde(default)]
     name: String,
+    /// What the plan is for.
+    #[serde(default)]
     descr: String,
-    steps: Vec<String>,
+    /// What runs the plan; `"sequence"` when missing.
+    #[serde(default = "default_kind")]
+    kind: String,
+    /// Ids of steps whose failure only warns, besides the steps that say so themselves.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     warn_on_fail: BTreeSet<String>,
+    /// The top-level nodes, in order.
+    #[serde(default)]
+    steps: Vec<Node>,
 }
 
 impl SequencePlan {
@@ -101,8 +140,9 @@ impl SequencePlan {
             id,
             rev: 1,
             descr: String::new(),
-            steps: Vec::new(),
+            kind: default_kind(),
             warn_on_fail: BTreeSet::new(),
+            steps: Vec::new(),
         }
     }
 
@@ -125,23 +165,81 @@ impl SequencePlan {
         self
     }
 
-    /// The step ids, in the order they go.
+    /// Sets the tree: the top-level nodes, in order.
     #[must_use]
-    pub fn with_steps<I, S>(mut self, steps: I) -> Self
-    where
-        I: IntoIterator<Item = S>,
-        S: Into<String>,
-    {
-        self.steps = steps.into_iter().map(Into::into).collect();
+    pub fn with_nodes(mut self, nodes: Vec<Node>) -> Self {
+        self.steps = nodes;
         self
     }
 
-    /// Marks a step whose failure only warns.
+    /// Marks a step id whose failure only warns.
     #[must_use]
     pub fn with_warn_on_fail(mut self, step_id: impl Into<String>) -> Self {
         self.warn_on_fail.insert(step_id.into());
         self
     }
+
+    /// The top-level nodes.
+    #[must_use]
+    pub fn steps(&self) -> &[Node] {
+        &self.steps
+    }
+
+    /// Every node with its id, see [`assign_ids`].
+    #[must_use]
+    pub fn step_ids(&self) -> Vec<(StepId, &Node)> {
+        assign_ids(&self.steps)
+    }
+
+    /// The plain step with this id.
+    fn step(&self, step_id: &str) -> Option<&StepSpec> {
+        let id: StepId = step_id.parse().ok()?;
+        self.step_ids().into_iter().find_map(|(i, n)| match n {
+            Node::Step(s) if i == id => Some(s),
+            _ => None,
+        })
+    }
+}
+
+/// Where a walk of the tree got to.
+enum Walk {
+    /// The step that goes next.
+    Step(String),
+    /// A node that cannot be run yet: its id and what it is.
+    Unsupported(String, &'static str),
+    /// Nothing left in these nodes.
+    Done,
+}
+
+fn walk(
+    nodes: &[Node],
+    parent: Option<&StepId>,
+    done: &BTreeMap<String, Completed>,
+    skipped: &BTreeMap<String, String>,
+) -> Walk {
+    for (i, node) in nodes.iter().enumerate() {
+        let n = u32::try_from(i + 1).unwrap_or(u32::MAX);
+        let id = match parent {
+            Some(p) => p.child(n),
+            None => StepId::top(n),
+        };
+        let Ok(id) = id else { continue };
+        let text = id.to_string();
+        match node {
+            Node::Step(_) => {
+                if !done.contains_key(&text) && !skipped.contains_key(&text) {
+                    return Walk::Step(text);
+                }
+            }
+            Node::Sequence(s) => match walk(&s.steps, Some(&id), done, skipped) {
+                Walk::Done => {}
+                other => return other,
+            },
+            Node::Loop(_) => return Walk::Unsupported(text, "loop"),
+            Node::Branch(_) => return Walk::Unsupported(text, "branch"),
+        }
+    }
+    Walk::Done
 }
 
 #[async_trait]
@@ -162,23 +260,44 @@ impl Plan for SequencePlan {
         &self.descr
     }
 
-    /// The first step the run has not completed, none once the run has ended.
+    fn kind(&self) -> &str {
+        &self.kind
+    }
+
+    /// The first step in tree order the run has neither completed nor skipped, none once the
+    /// run has ended. At a `branch` or `loop` node the run is failed (`Run::fail`, naming the
+    /// node), because evaluating their conditions is not supported yet, and none goes.
     fn next_steps(&self, run: &Run) -> Vec<String> {
         if run.ended().is_some() {
             return Vec::new();
         }
-        let done = run.completed();
-        let skipped = run.skipped();
-        self.steps
-            .iter()
-            .find(|s| !done.contains_key(s.as_str()) && !skipped.contains_key(s.as_str()))
-            .cloned()
-            .into_iter()
-            .collect()
+        match walk(&self.steps, None, &run.completed(), &run.skipped()) {
+            Walk::Step(id) => vec![id],
+            Walk::Unsupported(id, what) => {
+                run.fail(
+                    &id,
+                    format!("{what} node {id} is not supported yet: conditions are not evaluated"),
+                );
+                Vec::new()
+            }
+            Walk::Done => Vec::new(),
+        }
+    }
+
+    fn pre_conds(&self, step_id: &str) -> Vec<Expr> {
+        self.step(step_id)
+            .map(|s| s.pre_conds.clone())
+            .unwrap_or_default()
+    }
+
+    fn post_conds(&self, step_id: &str) -> Vec<Expr> {
+        self.step(step_id)
+            .map(|s| s.post_conds.clone())
+            .unwrap_or_default()
     }
 
     fn warn_on_fail(&self, step_id: &str) -> bool {
-        self.warn_on_fail.contains(step_id)
+        self.warn_on_fail.contains(step_id) || self.step(step_id).is_some_and(|s| s.warn_on_fail)
     }
 
     async fn step_turn(&self, _run_cxt: Option<Value>) {}

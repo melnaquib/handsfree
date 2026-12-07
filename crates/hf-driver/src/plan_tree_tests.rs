@@ -1,6 +1,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 use super::*;
+use crate::{Plan, SequencePlan};
 use serde_json::json;
+use serde_json::Value;
 
 fn id(s: &str) -> StepId {
     s.parse().unwrap()
@@ -90,6 +92,7 @@ fn sample() -> Value {
         "rev": 3,
         "name": "Demo",
         "descr": "all four kinds",
+        "kind": "sequence",
         "steps": [
             { "kind": "step", "title": "open", "method": "launch_program", "args": { "program": "gedit" },
               "approval": "ask", "danger": "caution", "warn_on_fail": true, "timeout_ms": 5000,
@@ -110,12 +113,12 @@ fn sample() -> Value {
 #[test]
 fn a_plan_with_all_four_kinds_round_trips() {
     let value = sample();
-    let plan: PlanDef = serde_json::from_value(value.clone()).unwrap();
-    assert_eq!(plan.rev, 3);
-    assert_eq!(plan.steps.len(), 4);
+    let plan: SequencePlan = serde_json::from_value(value.clone()).unwrap();
+    assert_eq!((plan.rev(), plan.kind()), (3, "sequence"));
+    assert_eq!(plan.steps().len(), 4);
     assert_eq!(serde_json::to_value(&plan).unwrap(), value);
     let text = serde_json::to_string(&plan).unwrap();
-    assert_eq!(serde_json::from_str::<PlanDef>(&text).unwrap(), plan);
+    assert_eq!(serde_json::from_str::<SequencePlan>(&text).unwrap(), plan);
 }
 
 #[test]
@@ -147,15 +150,17 @@ fn danger_is_ordered_and_unknown_input_is_rejected() {
     for v in bad {
         assert!(serde_json::from_value::<Node>(v.clone()).is_err(), "{v}");
     }
-    assert!(serde_json::from_value::<PlanDef>(json!({ "id": "a", "rev": -1 })).is_err());
-    assert!(serde_json::from_value::<PlanDef>(json!({ "id": "a", "rev": 1.5 })).is_err());
-    assert!(serde_json::from_value::<PlanDef>(json!({ "id": "a", "rev": 1, "extra": 1 })).is_err());
+    assert!(serde_json::from_value::<SequencePlan>(json!({ "id": "a", "rev": -1 })).is_err());
+    assert!(serde_json::from_value::<SequencePlan>(json!({ "id": "a", "rev": 1.5 })).is_err());
+    assert!(
+        serde_json::from_value::<SequencePlan>(json!({ "id": "a", "rev": 1, "extra": 1 })).is_err()
+    );
 }
 
 #[test]
 fn ids_are_assigned_in_outline_order() {
-    let plan: PlanDef = serde_json::from_value(sample()).unwrap();
-    let ids: Vec<String> = assign_ids(&plan)
+    let plan: SequencePlan = serde_json::from_value(sample()).unwrap();
+    let ids: Vec<String> = assign_ids(plan.steps())
         .iter()
         .map(|(i, _)| i.to_string())
         .collect();
@@ -168,12 +173,12 @@ fn ids_are_assigned_in_outline_order() {
     assert!(matches!(pairs[1].1, Node::Sequence(_)));
     assert!(matches!(pairs[6].1, Node::Branch(_)));
     assert!(matches!(pairs[8].1, Node::Step(s) if s.title == "no"));
-    assert!(assign_ids(&PlanDef::default()).is_empty());
+    assert!(assign_ids(&[]).is_empty());
 }
 
 #[test]
 fn the_schema_is_generated_and_has_the_id_pattern() {
-    let schema = schemars::schema_for!(PlanDef);
+    let schema = schemars::schema_for!(SequencePlan);
     let text = serde_json::to_string(&schema).unwrap();
     assert!(text.contains("StepId"));
     let value = serde_json::to_value(&schema).unwrap();
