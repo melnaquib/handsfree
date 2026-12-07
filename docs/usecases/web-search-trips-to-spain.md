@@ -108,6 +108,16 @@ supported for this element": Chrome's address bar takes keys, not accessibility 
 Typing is `a11y_type_keys` now (xa11y's keyboard types into the focused element); what is still
 missing is a way to give a window focus on Wayland.
 
+## Second run of prompt A (2026-12-08)
+
+With the fixes of the first runs (own profile, `ACCESSIBILITY_ENABLED=1`, unreadable apps skipped,
+`&hl=en` in the URL): 15 turns, 38 s, $0.19 as Claude Code reported it; it rejected the consent box
+(now in English: "Before you continue to Google", "Reject all"; the results stay in the account's
+language, Swedish here), skipped the "Sponsored Results" and returned the first organic result
+(TUI.se). Closing the window failed again: `a11y_close_window` is unsupported by the compositor and
+`a11y_focus` is refused. The GNOME Shell extension that fixes both is installed but is only loaded at
+the next login.
+
 ## Notes
 
 - **Not verified on a real desktop yet.** What needs checking first: that the browser exposes the
