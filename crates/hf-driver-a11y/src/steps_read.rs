@@ -24,6 +24,39 @@ pub struct WindowInfoStepOutput {
     pub window: WindowInfo,
 }
 
+/// Input of `list_windows`: none.
+#[step_read_input]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct ListWindowsStepInput {}
+
+/// Output of `list_windows`: every top-level window of every application.
+#[step_read_output]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
+pub struct ListWindowsStepOutput {
+    pub windows: Vec<WindowInfo>,
+}
+
+/// Input of `search`.
+#[step_read_input]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct SearchStepInput {
+    /// An xa11y selector, such as `link` or `link[name*="Spain"]` or
+    /// `window[name*="Chrome"] heading`. Unlike a target it may match any number of elements.
+    pub selector: String,
+    /// The most nodes to give back (default 20, at most 200).
+    pub limit: Option<usize>,
+}
+
+/// Output of `search`: the nodes the selector matches, with no children.
+#[step_read_output]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
+pub struct SearchStepOutput {
+    /// How many elements match.
+    pub total: usize,
+    /// The first `limit` of them, in document order.
+    pub nodes: Vec<NodeInfo>,
+}
+
 /// Input of `node_info`.
 #[step_read_input]
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

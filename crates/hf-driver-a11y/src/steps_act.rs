@@ -103,6 +103,24 @@ pub struct TypeTextStepOutput {
     pub dispatched: bool,
 }
 
+/// Input of `press_key`.
+#[step_act_input]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct PressKeyStepInput {
+    /// The key to tap, with any modifiers before it, joined by `+`: `enter`, `escape`, `tab`,
+    /// `ctrl+l`, `shift+tab`, `alt+left`, `f5`, `a`. Names: enter, escape, backspace, tab, space,
+    /// delete, insert, up, down, left, right, home, end, pageup, pagedown, f1 to f24; any other
+    /// key is one character. The focused element gets it.
+    pub key: String,
+}
+
+/// Output of `press_key`: the key was sent.
+#[step_act_output]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct PressKeyStepOutput {
+    pub dispatched: bool,
+}
+
 /// Input of `launch_program`.
 #[step_act_input]
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

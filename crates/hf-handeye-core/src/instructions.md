@@ -8,11 +8,14 @@ ask the user when the step is risky.
 ## Single steps
 
 Call a step's tool directly, with no `run_cxt`. A target (a window or a node) is an xa11y selector
-string that must match exactly one element. There is no tool yet that lists windows or searches,
-so look with `a11y_tree` (give it `depth` and `nodes` to keep the answer small) and
-`a11y_node_info` / `a11y_window_info`, act second, and look again to check what happened. There is
-no tool for pressing a key or for waiting: pass a program its arguments (`a11y_launch_program`),
-and use a step's `pre_delay_ms` in a plan to wait.
+string that must match exactly one element. Look first: `a11y_list_windows` lists the windows,
+`a11y_search` finds the nodes a selector matches (any number, with a `limit`), `a11y_tree` shows a
+subtree (give it `depth` and `nodes` to keep the answer small), `a11y_node_info` and
+`a11y_window_info` describe one. Act second (`a11y_click`, `a11y_type_text`, `a11y_press_key` for
+keys such as `enter` or `ctrl+l`, `a11y_launch_program` with its arguments), and look again to check
+what happened. There is no tool that waits: if a page or window is not ready, look again. A web
+page's content is in the tree only if the browser exposes it (Chrome with
+`--force-renderer-accessibility`).
 
 ## Plans and runs
 

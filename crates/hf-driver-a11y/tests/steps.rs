@@ -123,3 +123,49 @@ async fn acts_reach_the_element() {
         )
         .await;
 }
+
+#[tokio::test]
+async fn the_windows_are_listed() {
+    let d = A11yDriver::with_provider(provider());
+    let out = d
+        .list_windows(
+            hf_driver_a11y::ListWindowsStepInput { run_cxt: None },
+            RequestHandlerExtra::default(),
+        )
+        .await
+        .unwrap();
+    assert!(
+        out.windows.iter().any(|w| w.title == "Main Window"),
+        "{out:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_search_gives_every_match_up_to_the_limit_without_children() {
+    let d = A11yDriver::with_provider(provider());
+    let search = async |selector: &str, limit| {
+        d.search(
+            hf_driver_a11y::SearchStepInput {
+                run_cxt: None,
+                selector: selector.into(),
+                limit,
+            },
+            RequestHandlerExtra::default(),
+        )
+        .await
+    };
+    // A target must match one element; a search may match many.
+    let all = search("button", None).await.unwrap();
+    assert!(all.total >= 1 && all.nodes.len() == all.total, "{all:?}");
+    assert!(all
+        .nodes
+        .iter()
+        .all(|n| n.role == "button" && n.children.is_empty()));
+    let one = search("button", Some(1)).await.unwrap();
+    assert_eq!((one.nodes.len(), one.total), (1, all.total));
+    let none = search(r#"button[name="no such button"]"#, None)
+        .await
+        .unwrap();
+    assert_eq!((none.total, none.nodes.len()), (0, 0));
+    assert!(search("[[[", None).await.is_err());
+}

@@ -71,6 +71,8 @@ struct Inner {
     plan_runs: PlanRuns,
     /// The accessibility provider; none means the platform's own, found on first use.
     provider: Option<Arc<dyn Provider>>,
+    /// The keyboard and pointer; none means the platform's own, found on first use.
+    input: Option<xa11y::input::InputSim>,
     clipboard: ClipboardPort,
     /// How a sequence is approved unless a call asks for stricter.
     sequence_approval: ApprovalMode,
@@ -94,6 +96,7 @@ impl Default for Inner {
         Inner {
             plan_runs: PlanRuns::default(),
             provider: None,
+            input: None,
             clipboard: ClipboardPort::default(),
             sequence_approval: ApprovalMode::default(),
             approval_timeout: DEFAULT_APPROVAL_TIMEOUT,
@@ -189,10 +192,27 @@ impl A11yDriver {
         }
     }
 
+    /// A driver whose keys go to `input`, such as one built over a recording backend for tests.
+    #[must_use]
+    pub fn with_input(mut self, input: xa11y::input::InputSim) -> Self {
+        if let Some(inner) = Arc::get_mut(&mut self.inner) {
+            inner.input = Some(input);
+        }
+        self
+    }
+
     /// The plans and runs this driver knows, by id.
     #[must_use]
     pub fn plan_runs(&self) -> &PlanRuns {
         &self.inner.plan_runs
+    }
+
+    /// The keyboard a step sends keys with.
+    pub(crate) fn input(&self) -> Result<xa11y::input::InputSim, StepError> {
+        match &self.inner.input {
+            Some(input) => Ok(input.clone()),
+            None => xa11y::input_sim().map_err(StepError::failed),
+        }
     }
 
     /// The provider a step resolves its target in.
