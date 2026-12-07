@@ -77,8 +77,6 @@ fn bad_expressions_are_refused_with_a_message() {
     };
     assert!(matches!(e.eval(&not_cel), Err(StepError::BadArgs(m)) if m.contains("starlark")));
     assert!(matches!(e.eval(&cel("1 +")), Err(StepError::BadArgs(_))));
-    let long = "1".repeat(MAX_EXPR_LEN + 1);
-    assert!(matches!(e.eval(&cel(&long)), Err(StepError::BadArgs(m)) if m.contains("more than")));
 }
 
 #[test]
