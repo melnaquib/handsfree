@@ -9,6 +9,7 @@ use hf_driver_a11y as _;
 use pmcp::types::capabilities::ServerCapabilities;
 use pmcp::{Server, TypedTool};
 use serde_json::json;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use types::*;
 use validator::Validate;
@@ -42,14 +43,17 @@ pub fn build_handeye_server() -> pmcp::Result<Server> {
             })
             .with_description("Add two numbers together with range validation"),
         );
-    builder = plan_tools::add_plan_tools(builder);
     let mut hooks = Vec::new();
+    let mut by_name = BTreeMap::new();
     for entry in hf_driver::drivers() {
         let driver = (entry.make)();
         driver.init();
         hooks.extend(driver.coord_hooks());
+        by_name.insert(entry.name.to_string(), driver.share());
         builder = driver.register(builder);
     }
+    // The plan tools find a driver by its name; they share its state with the driver's own tools.
+    builder = plan_tools::add_plan_tools(builder, &Arc::new(by_name));
     // One middleware for all the drivers: a request names its driver in `run_cxt.driver_id`.
     builder
         .tool_middleware(Arc::new(hf_driver::CoordMiddleware::new(hooks)))
@@ -69,7 +73,7 @@ mod tests {
     #[tokio::test]
     async fn the_plan_tools_are_registered() {
         let server = build_handeye_server().unwrap();
-        for name in ["plan", "run", "run_and_plan"] {
+        for name in ["plan", "run", "plan_and_run"] {
             assert!(server.get_tool(name).is_some(), "{name}");
         }
     }

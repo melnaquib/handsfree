@@ -6,8 +6,8 @@ use std::time::Duration;
 
 use crate::clipboard::ClipboardPort;
 use hf_driver::{
-    human, ApprovalMode, Call, Driver, DriverHooks, DriverRunContext, Plan, PlanRuns,
-    ReportProgress, Run, StepError, StepSet, StepTurn,
+    human, ApprovalMode, Call, Driver, DriverHooks, DriverPlanError, DriverRunContext, Plan,
+    PlanRuns, ReportProgress, Run, StepError, StepSet, StepTurn,
 };
 use xa11y::Provider;
 
@@ -187,6 +187,14 @@ impl Driver for A11yDriver {
 
     fn get_run(&self, run_id: &str) -> Option<Arc<Run>> {
         self.inner.plan_runs.get_run(run_id)
+    }
+
+    fn add_plan(&self, plan: Arc<dyn Plan>) -> Result<(), DriverPlanError> {
+        Ok(self.inner.plan_runs.add_plan(plan)?)
+    }
+
+    fn add_run(&self, run: Run) -> Result<String, DriverPlanError> {
+        self.inner.plan_runs.submit_run(run)
     }
 
     fn id(&self) -> &str {

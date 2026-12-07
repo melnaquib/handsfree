@@ -31,7 +31,8 @@ pub use hf_driver_macros::{
 };
 pub use linkme;
 pub use plan::{
-    Completed, DuplicateRev, EvalResult, Plan, PlanRuns, Run, RunEnd, SequencePlan, StepFailure,
+    Completed, DriverPlanError, DuplicateRev, EvalResult, Plan, PlanRuns, Run, RunEnd,
+    SequencePlan, StepFailure,
 };
 pub use plan_tree::{
     assign_ids, Approval, BranchDef, Danger, LoopDef, Node, Segment, SequenceDef, StepId,
@@ -102,6 +103,35 @@ pub trait Driver {
     fn plan_revs(&self, plan_id: &str) -> Vec<u64> {
         let _ = plan_id;
         Vec::new()
+    }
+
+    /// Adds a plan to this driver, next to the other revisions of its id. The default has no
+    /// store and says so.
+    ///
+    /// # Errors
+    /// `Unsupported` unless the driver overrides it; the same id and rev twice is an error.
+    fn add_plan(&self, plan: Arc<dyn Plan>) -> Result<(), DriverPlanError> {
+        let _ = plan;
+        Err(DriverPlanError::Unsupported("plans"))
+    }
+
+    /// Adds a run of a plan this driver has; assigns its id if the run has none and answers it. A
+    /// `prerun` must name a run the driver has. The default has no store and says so.
+    ///
+    /// # Errors
+    /// `Unsupported` unless the driver overrides it; the plan or the prerun is unknown.
+    fn add_run(&self, run: Run) -> Result<String, DriverPlanError> {
+        let _ = run;
+        Err(DriverPlanError::Unsupported("runs"))
+    }
+
+    /// Does the run `run_id` names. Empty for now: it does nothing and succeeds.
+    ///
+    /// # Errors
+    /// None for now.
+    fn do_run(&self, run_id: &str) -> impl Future<Output = Result<(), DriverPlanError>> + Send {
+        let _ = run_id;
+        async { Ok(()) }
     }
 
     /// The plan a run follows: the exact id and rev the run names, not the latest.

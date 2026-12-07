@@ -8,6 +8,7 @@
 //! Compiles only for now: the questions marked OPEN are the owner's.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
@@ -362,6 +363,8 @@ struct RunState {
 /// stored somewhere else, the storage becomes the trait, not the run.
 #[derive(Debug)]
 pub struct Run {
+    /// The run's id; none until the run is given one (by [`Run::with_id`] or when it is added).
+    id: Option<String>,
     plan_id: String,
     plan_rev: u64,
     /// A run that has to be over before this one starts, if any.
@@ -376,12 +379,26 @@ impl Run {
     /// A run of revision `plan_rev` of the plan `plan_id`.
     pub fn new(plan_id: impl Into<String>, plan_rev: u64) -> Self {
         Self {
+            id: None,
             plan_id: plan_id.into(),
             plan_rev,
             prerun: None,
             waiton: None,
             state: Mutex::default(),
         }
+    }
+
+    /// Gives the run its id. Without one, the driver assigns it when the run is added.
+    #[must_use]
+    pub fn with_id(mut self, id: impl Into<String>) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+
+    /// The run's id, none until it has one.
+    #[must_use]
+    pub fn id(&self) -> Option<&str> {
+        self.id.as_deref()
     }
 
     /// Names a run that comes before this one.
@@ -533,6 +550,29 @@ impl std::fmt::Display for DuplicateRev {
 
 impl std::error::Error for DuplicateRev {}
 
+/// Why a driver refused a plan or a run.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum DriverPlanError {
+    /// The driver has no store for plans and runs.
+    #[error("this driver does not support {0}")]
+    Unsupported(&'static str),
+    /// The plan id and rev already exist.
+    #[error("{0}")]
+    DuplicatePlan(#[from] DuplicateRev),
+    /// A run names a plan id and rev the driver does not have.
+    #[error("unknown plan {plan_id} revision {rev}")]
+    UnknownPlan { plan_id: String, rev: u64 },
+    /// A run names a `prerun` the driver does not have.
+    #[error("unknown prerun run `{0}`")]
+    UnknownPrerun(String),
+    /// A run id is already taken.
+    #[error("run `{0}` already exists")]
+    DuplicateRun(String),
+    /// A run id is empty.
+    #[error("run id is empty")]
+    EmptyRunId,
+}
+
 /// The plans and the runs a driver knows. Every revision of a plan is kept, keyed by (plan id,
 /// rev); a revision never changes. Runs are in a [`WaitMap`] by id. A lookup may wait for the
 /// plan or run to be added; the caller says for how long (it takes the time from the setting
@@ -546,6 +586,8 @@ pub struct PlanRuns {
     /// The revisions of each id, sorted. Also the lock that makes an add atomic.
     revs: Mutex<BTreeMap<String, BTreeSet<u64>>>,
     runs: WaitMap<String, Arc<Run>>,
+    /// Counts the ids given to runs that came without one.
+    next_run: AtomicU64,
 }
 
 impl PlanRuns {
@@ -575,6 +617,44 @@ impl PlanRuns {
             self.latest.insert(id, plan);
         }
         Ok(())
+    }
+
+    /// Adds a run after checking it: its plan id and rev must exist here, a `prerun` must name a
+    /// run that exists, and its id must be free. A run without an id gets one (`run-1`, `run-2`...).
+    /// Answers the run's id.
+    ///
+    /// # Errors
+    /// [`DriverPlanError::UnknownPlan`], [`DriverPlanError::UnknownPrerun`],
+    /// [`DriverPlanError::DuplicateRun`] or [`DriverPlanError::EmptyRunId`].
+    pub fn submit_run(&self, mut run: Run) -> Result<String, DriverPlanError> {
+        if self.get_plan_rev(run.plan_id(), run.plan_rev()).is_none() {
+            return Err(DriverPlanError::UnknownPlan {
+                plan_id: run.plan_id.clone(),
+                rev: run.plan_rev,
+            });
+        }
+        if let Some(pre) = run.prerun() {
+            if self.get_run(pre).is_none() {
+                return Err(DriverPlanError::UnknownPrerun(pre.to_string()));
+            }
+        }
+        let id = match run.id.clone() {
+            Some(id) if id.trim().is_empty() => return Err(DriverPlanError::EmptyRunId),
+            Some(id) if self.get_run(&id).is_some() => {
+                return Err(DriverPlanError::DuplicateRun(id))
+            }
+            Some(id) => id,
+            None => loop {
+                let n = self.next_run.fetch_add(1, Ordering::Relaxed) + 1;
+                let id = format!("run-{n}");
+                if self.get_run(&id).is_none() {
+                    break id;
+                }
+            },
+        };
+        run.id = Some(id.clone());
+        self.runs.insert(id.clone(), Arc::new(run));
+        Ok(id)
     }
 
     /// The revisions known for `plan_id`, sorted. Empty if the plan is unknown.

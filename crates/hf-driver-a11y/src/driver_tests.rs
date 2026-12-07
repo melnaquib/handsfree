@@ -49,3 +49,17 @@ async fn begin_plan_keeps_the_timeout_and_asks_nothing_without_registered_steps(
         .await
         .unwrap();
 }
+
+#[tokio::test]
+async fn add_plan_and_add_run_use_the_plan_store_and_do_run_is_empty() {
+    let d = A11yDriver::default();
+    d.add_plan(Arc::new(hf_driver::SequencePlan::new("p")))
+        .unwrap();
+    assert!(d
+        .add_plan(Arc::new(hf_driver::SequencePlan::new("p")))
+        .is_err());
+    let id = d.add_run(Run::new("p", 1)).unwrap();
+    assert!(d.get_run(&id).is_some());
+    assert!(d.add_run(Run::new("q", 1)).is_err());
+    assert_eq!(d.do_run(&id).await, Ok(()));
+}
