@@ -76,7 +76,7 @@ fn completing_a_step_again_replaces_it() {
 #[test]
 fn plan_runs_keeps_plans_and_runs_by_id() {
     let pr = PlanRuns::new();
-    pr.add_plan(Arc::new(SequencePlan::new("p1")));
+    pr.add_plan(Arc::new(SequencePlan::new("p1"))).unwrap();
     pr.add_run("r1", Arc::new(Run::new("p1", 1)));
     assert_eq!(pr.get_plan("p1").unwrap().id(), "p1");
     assert_eq!(pr.get_run("r1").unwrap().plan_id(), "p1");
@@ -107,7 +107,7 @@ async fn wait_plan_returns_a_plan_added_later() {
         })
     };
     tokio::task::yield_now().await;
-    pr.add_plan(Arc::new(SequencePlan::new("p1")));
+    pr.add_plan(Arc::new(SequencePlan::new("p1"))).unwrap();
     assert_eq!(waiter.await.unwrap().unwrap(), "p1");
 }
 
@@ -279,4 +279,69 @@ fn a_plan_has_a_revision_and_a_run_names_it() {
     assert_eq!(p.rev(), 4);
     let run = Run::new(p.id(), p.rev());
     assert_eq!((run.plan_id(), run.plan_rev()), ("p1", 4));
+}
+
+fn rev_plan(rev: u64) -> Arc<dyn Plan> {
+    Arc::new(SequencePlan::new("p1").with_rev(rev))
+}
+
+#[test]
+fn two_revs_of_a_plan_coexist() {
+    let pr = PlanRuns::new();
+    pr.add_plan(rev_plan(2)).unwrap();
+    pr.add_plan(rev_plan(1)).unwrap();
+    pr.add_plan(rev_plan(3)).unwrap();
+    assert_eq!(pr.plan_revs("p1"), vec![1, 2, 3]);
+    assert!(pr.plan_revs("nope").is_empty());
+    assert_eq!(pr.get_plan_rev("p1", 1).unwrap().rev(), 1);
+    assert_eq!(pr.get_plan_rev("p1", 2).unwrap().rev(), 2);
+}
+
+#[test]
+fn the_same_id_and_rev_twice_is_an_error() {
+    let pr = PlanRuns::new();
+    pr.add_plan(rev_plan(1)).unwrap();
+    let err = pr.add_plan(rev_plan(1)).unwrap_err();
+    assert_eq!(
+        err,
+        DuplicateRev {
+            plan_id: "p1".into(),
+            rev: 1
+        }
+    );
+    assert_eq!(pr.plan_revs("p1"), vec![1]);
+}
+
+#[test]
+fn the_latest_rev_wins_for_get_by_id() {
+    let pr = PlanRuns::new();
+    pr.add_plan(rev_plan(1)).unwrap();
+    pr.add_plan(rev_plan(3)).unwrap();
+    pr.add_plan(rev_plan(2)).unwrap();
+    assert_eq!(pr.get_plan("p1").unwrap().rev(), 3);
+}
+
+#[tokio::test]
+async fn wait_by_id_gives_the_latest_and_wait_rev_the_exact() {
+    let pr = PlanRuns::new();
+    pr.add_plan(rev_plan(1)).unwrap();
+    pr.add_plan(rev_plan(2)).unwrap();
+    let max = Duration::from_millis(50);
+    assert_eq!(pr.wait_plan("p1", max).await.unwrap().rev(), 2);
+    assert_eq!(pr.wait_plan_rev("p1", 1, max).await.unwrap().rev(), 1);
+    assert!(matches!(
+        pr.wait_plan_rev("p1", 9, max).await,
+        Err(WaitError::Timeout)
+    ));
+}
+
+#[test]
+fn a_run_keeps_its_own_rev_after_a_newer_one_is_added() {
+    let pr = PlanRuns::new();
+    pr.add_plan(rev_plan(1)).unwrap();
+    pr.add_run("r1", Arc::new(Run::new("p1", 1)));
+    pr.add_plan(rev_plan(2)).unwrap();
+    assert_eq!(pr.get_plan("p1").unwrap().rev(), 2);
+    assert_eq!(pr.run_plan("r1").unwrap().rev(), 1);
+    assert!(pr.run_plan("nope").is_none());
 }

@@ -514,12 +514,37 @@ impl Run {
     }
 }
 
-/// The plans and the runs a driver knows, each in a [`WaitMap`] by id. A lookup may wait for the
+/// A plan revision that was added twice: a revision never changes, so the second add is refused.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DuplicateRev {
+    pub plan_id: String,
+    pub rev: u64,
+}
+
+impl std::fmt::Display for DuplicateRev {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "plan {} revision {} already exists; a revision is immutable",
+            self.plan_id, self.rev
+        )
+    }
+}
+
+impl std::error::Error for DuplicateRev {}
+
+/// The plans and the runs a driver knows. Every revision of a plan is kept, keyed by (plan id,
+/// rev); a revision never changes. Runs are in a [`WaitMap`] by id. A lookup may wait for the
 /// plan or run to be added; the caller says for how long (it takes the time from the setting
 /// `run.plan_max_time_secs`).
 #[derive(Debug, Default)]
 pub struct PlanRuns {
-    plans: WaitMap<String, Arc<dyn Plan>>,
+    /// Every revision, by (id, rev), for exact lookups and waits.
+    plans: WaitMap<(String, u64), Arc<dyn Plan>>,
+    /// The latest revision of each id, for lookups and waits by id.
+    latest: WaitMap<String, Arc<dyn Plan>>,
+    /// The revisions of each id, sorted. Also the lock that makes an add atomic.
+    revs: Mutex<BTreeMap<String, BTreeSet<u64>>>,
     runs: WaitMap<String, Arc<Run>>,
 }
 
@@ -529,9 +554,38 @@ impl PlanRuns {
         Self::default()
     }
 
-    /// Adds a plan under its own id, replacing one with that id.
-    pub fn add_plan(&self, plan: Arc<dyn Plan>) {
-        self.plans.insert(plan.id().to_string(), plan);
+    /// Adds a plan under its id and rev. A new rev of a known id is added next to the others.
+    ///
+    /// # Errors
+    /// [`DuplicateRev`] if that id and rev already exist: a revision is immutable.
+    pub fn add_plan(&self, plan: Arc<dyn Plan>) -> Result<(), DuplicateRev> {
+        let id = plan.id().to_string();
+        let rev = plan.rev();
+        let mut revs = self
+            .revs
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let set = revs.entry(id.clone()).or_default();
+        if !set.insert(rev) {
+            return Err(DuplicateRev { plan_id: id, rev });
+        }
+        let is_latest = set.last() == Some(&rev);
+        self.plans.insert((id.clone(), rev), Arc::clone(&plan));
+        if is_latest {
+            self.latest.insert(id, plan);
+        }
+        Ok(())
+    }
+
+    /// The revisions known for `plan_id`, sorted. Empty if the plan is unknown.
+    #[must_use]
+    pub fn plan_revs(&self, plan_id: &str) -> Vec<u64> {
+        self.revs
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(plan_id)
+            .map(|s| s.iter().copied().collect())
+            .unwrap_or_default()
     }
 
     /// Adds a run under `run_id`, replacing one with that id.
@@ -539,10 +593,23 @@ impl PlanRuns {
         self.runs.insert(run_id.into(), run);
     }
 
-    /// The plan now, if it was added.
+    /// The latest revision of the plan now, if it was added.
     #[must_use]
     pub fn get_plan(&self, plan_id: &str) -> Option<Arc<dyn Plan>> {
-        self.plans.get(&plan_id.to_string())
+        self.latest.get(&plan_id.to_string())
+    }
+
+    /// The exact revision of the plan now, if it was added.
+    #[must_use]
+    pub fn get_plan_rev(&self, plan_id: &str, rev: u64) -> Option<Arc<dyn Plan>> {
+        self.plans.get(&(plan_id.to_string(), rev))
+    }
+
+    /// The plan a run follows: the exact (id, rev) the run names, not the latest.
+    #[must_use]
+    pub fn run_plan(&self, run_id: &str) -> Option<Arc<dyn Plan>> {
+        let run = self.get_run(run_id)?;
+        self.get_plan_rev(run.plan_id(), run.plan_rev())
     }
 
     /// The run now, if it was added.
@@ -551,7 +618,7 @@ impl PlanRuns {
         self.runs.get(&run_id.to_string())
     }
 
-    /// The plan, waiting up to `max_wait` for it to be added.
+    /// The latest revision of the plan, waiting up to `max_wait` for the plan to be added.
     ///
     /// # Errors
     /// [`WaitError::Timeout`] if it was not added in time.
@@ -560,7 +627,20 @@ impl PlanRuns {
         plan_id: &str,
         max_wait: Duration,
     ) -> Result<Arc<dyn Plan>, WaitError> {
-        self.plans.wait(&plan_id.to_string(), max_wait).await
+        self.latest.wait(&plan_id.to_string(), max_wait).await
+    }
+
+    /// The exact revision of the plan, waiting up to `max_wait` for it to be added.
+    ///
+    /// # Errors
+    /// [`WaitError::Timeout`] if it was not added in time.
+    pub async fn wait_plan_rev(
+        &self,
+        plan_id: &str,
+        rev: u64,
+        max_wait: Duration,
+    ) -> Result<Arc<dyn Plan>, WaitError> {
+        self.plans.wait(&(plan_id.to_string(), rev), max_wait).await
     }
 
     /// The run, waiting up to `max_wait` for it to be added.

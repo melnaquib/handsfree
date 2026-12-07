@@ -30,7 +30,9 @@ pub use hf_driver_macros::{
     driver, step_act, step_act_input, step_act_output, step_read, step_read_input, step_read_output,
 };
 pub use linkme;
-pub use plan::{Completed, EvalResult, Plan, PlanRuns, Run, RunEnd, SequencePlan, StepFailure};
+pub use plan::{
+    Completed, DuplicateRev, EvalResult, Plan, PlanRuns, Run, RunEnd, SequencePlan, StepFailure,
+};
 pub use plan_tree::{
     assign_ids, Approval, BranchDef, Danger, LoopDef, Node, Segment, SequenceDef, StepId,
     StepIdError, StepSpec, STEP_ID_PATTERN,
@@ -84,10 +86,28 @@ pub trait Driver {
         None
     }
 
-    /// The plan with this id, if this driver has it. The default has none.
+    /// The latest revision of the plan with this id, if this driver has it. The default has none.
     fn get_plan(&self, plan_id: &str) -> Option<Arc<dyn Plan>> {
         let _ = plan_id;
         None
+    }
+
+    /// The exact revision of the plan, if this driver has it. The default has none.
+    fn get_plan_rev(&self, plan_id: &str, rev: u64) -> Option<Arc<dyn Plan>> {
+        let _ = (plan_id, rev);
+        None
+    }
+
+    /// The revisions this driver has of the plan, sorted. The default has none.
+    fn plan_revs(&self, plan_id: &str) -> Vec<u64> {
+        let _ = plan_id;
+        Vec::new()
+    }
+
+    /// The plan a run follows: the exact id and rev the run names, not the latest.
+    fn run_plan(&self, run_id: &str) -> Option<Arc<dyn Plan>> {
+        let run = self.get_run(run_id)?;
+        self.get_plan_rev(run.plan_id(), run.plan_rev())
     }
 
     /// The run with this id, if this driver has it. The default has none.
