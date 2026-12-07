@@ -4,6 +4,8 @@ Status: draft
 
 `SequencePlan` (in `hf-driver`, `plan.rs`) is both the JSON document of a plan and the plan that runs: `Plan` is a trait, `SequencePlan` a plain struct that derives serde and a JSON Schema (`schemars::schema_for!(SequencePlan)`). There is no separate definition type and no conversion. The body types (nodes, step spec, step ids) are in `plan_tree.rs`.
 
+The paragraphs on what a plan is, how it connects to the step tools, running a step, the step spec, step ids and the example are files in `crates/hf-driver/docs/plan/` (included into the rustdoc, so also into the JSON schema of the `plan` and `plan_and_run` tools); the example is `example_seq.json`, parsed by a test. This page has the rest.
+
 The `plan` (on `PlannerServer`), `run` and `plan_and_run` (on `RunnerServer`) MCP tools load a plan document into the driver (`add_plan`, every revision kept) and record a run of it (`add_run`) and run it (`do_run`, see [Running a step](#running-a-step) and [architecture](architecture.md#planner-and-runner-servers)). A step's `method` and `args` are reference only: the client calls the step's tool.
 
 ## `SequencePlan`

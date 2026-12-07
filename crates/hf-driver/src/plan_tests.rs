@@ -408,3 +408,31 @@ fn the_values_of_the_conditions_are_kept_by_step() {
     assert_eq!(run.pre_conds("1"), Some(vec![true, false]));
     assert_eq!(run.post_conds("1"), Some(vec![true]));
 }
+
+#[test]
+fn the_example_in_the_docs_is_a_plan_that_parses_and_gives_its_steps_in_order() {
+    let text = include_str!("../docs/plan/example_seq.json");
+    let plan: SequencePlan = serde_json::from_str(text).unwrap();
+    assert_eq!(plan.id(), "open-and-type");
+    let run = Run::new("open-and-type", 1);
+    assert_eq!(plan.next_steps(&run), ["1"]);
+    let spec = plan.step_spec("3").unwrap();
+    assert_eq!(spec.method.as_deref(), Some("a11y_type_text"));
+    assert_eq!((spec.pre_conds.len(), spec.post_conds.len()), (1, 1));
+    // The same plan, written out again, is the same plan.
+    let again: SequencePlan = serde_json::from_value(serde_json::to_value(&plan).unwrap()).unwrap();
+    assert_eq!(again, plan);
+}
+
+#[test]
+fn the_plan_schema_carries_the_doc_paragraphs() {
+    let schema = serde_json::to_value(schemars::schema_for!(SequencePlan)).unwrap();
+    let text = schema["description"].as_str().unwrap();
+    for needle in [
+        "How a plan connects to the step tools",
+        "Running a step",
+        "open-and-type",
+    ] {
+        assert!(text.contains(needle), "missing {needle}: {text}");
+    }
+}
