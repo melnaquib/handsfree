@@ -38,8 +38,10 @@ first search result that is not an ad.
 > `chromium`) and the arguments `--incognito` and `--force-renderer-accessibility`. Find its
 > window with `a11y_list_windows` and bring it to the front with `a11y_focus`.
 >
-> Focus the address bar with `a11y_press_key` and `ctrl+l`, type `trips to spain` into the
-> address bar with `a11y_type_text` (find the address bar node with `a11y_search`: it is a `text_field` named "Address and search bar"), and send it with `a11y_press_key` and `enter`. If a consent
+> Focus the address bar with `a11y_press_key` and `ctrl+l`, type `trips to spain` with
+> `a11y_type_keys` (the address bar takes keys, not accessibility text input; it is a `text_field`
+> named "Address and search bar" if you want to read its value back with `a11y_node_info`), and
+> send it with `a11y_press_key` and `enter`. If a consent
 > box is in the way, close it.
 >
 > Then read the results page as in prompt A, ignoring every result marked "Ad" or "Sponsored", and
@@ -103,8 +105,8 @@ its role is `text_field`, named "Address and search bar", and it is already `foc
 in a fresh window. But `a11y_set_value` and `a11y_type_text` both fail on it ("Text value input not
 supported for this element": Chrome's address bar takes keys, not accessibility text input), and
 `a11y_focus` is refused on Wayland, so keys go to whichever window the compositor has focused.
-Prompt B needs a step that types into the focused element (xa11y's keyboard can) and a way to give
-a window focus.
+Typing is `a11y_type_keys` now (xa11y's keyboard types into the focused element); what is still
+missing is a way to give a window focus on Wayland.
 
 ## Notes
 

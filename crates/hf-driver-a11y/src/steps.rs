@@ -372,6 +372,28 @@ impl A11yDriver {
         .await
     }
 
+    /// Types text with the keyboard into whatever has the focus, one key press per character, as
+    /// the user would. Use it where a node takes no text through accessibility (`set_value` and
+    /// `type_text` fail on Chrome's address bar): press `ctrl+l` with `press_key`, then type, then
+    /// press `enter`. The keys go to the window that has the keyboard focus, which may not be the
+    /// one you mean on a desktop that refuses to move the focus (Wayland): check the focus first.
+    #[step_act]
+    pub async fn type_keys(
+        &self,
+        input: TypeKeysStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<TypeKeysStepOutput, StepError> {
+        let d = self.clone();
+        blocking(move || {
+            d.input()?
+                .keyboard()
+                .type_text(&input.text)
+                .map_err(StepError::failed)?;
+            Ok(TypeKeysStepOutput { dispatched: true })
+        })
+        .await
+    }
+
     /// Starts a program directly, with no shell.
     #[step_act]
     pub async fn launch_program(
