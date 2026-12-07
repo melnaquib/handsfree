@@ -1,0 +1,77 @@
+//! A plan run over the real HTTP transport, which handles requests concurrently: the `run` call
+//! stays open while the client calls the step's tool, and finishes when the run does. The step is
+//! `a11y_run_end`, which needs no display.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use handsfree::{start_mcp_http, RunConfig};
+use serde_json::{json, Value};
+use std::net::SocketAddr;
+use std::time::Duration;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpStream;
+
+async fn post(addr: SocketAddr, body: Value) -> Value {
+    let body = body.to_string();
+    let mut s = TcpStream::connect(addr).await.unwrap();
+    let req = format!(
+        "POST / HTTP/1.1\r\nHost: {addr}\r\nContent-Type: application/json\r\n\
+         Accept: application/json, text/event-stream\r\nConnection: close\r\n\
+         Content-Length: {}\r\n\r\n{body}",
+        body.len()
+    );
+    s.write_all(req.as_bytes()).await.unwrap();
+    let mut out = String::new();
+    s.read_to_string(&mut out).await.unwrap();
+    let json = out.split("\r\n\r\n").nth(1).unwrap_or_default();
+    serde_json::from_str(json.trim()).unwrap_or_else(|e| panic!("{e}: {out}"))
+}
+
+fn call(id: u64, tool: &str, args: Value) -> Value {
+    json!({"jsonrpc": "2.0", "id": id, "method": "tools/call",
+           "params": {"name": tool, "arguments": args}})
+}
+
+/// The text of a tool result, which is the JSON the tool answered.
+fn answer(reply: &Value) -> Value {
+    assert!(reply.get("error").is_none(), "{reply}");
+    assert_ne!(reply["result"]["isError"], json!(true), "{reply}");
+    let text = reply["result"]["content"][0]["text"].as_str().expect("text");
+    serde_json::from_str(text).unwrap_or(Value::String(text.into()))
+}
+
+#[tokio::test]
+async fn a_run_waits_for_the_steps_tool_call_and_ends_with_it() {
+    let cfg = RunConfig::default().with_http_addr(SocketAddr::from(([127, 0, 0, 1], 0)));
+    let h = start_mcp_http(&cfg).await.unwrap();
+    let addr = h.addr();
+    let plan = json!({"id": "p", "rev": 1, "pre_delay_ms": 0, "post_delay_ms": 0, "steps": [
+        {"kind": "step", "title": "end", "method": "a11y_run_end"},
+        {"kind": "step", "title": "never"}]});
+    let planned = post(addr, call(1, "plan", json!({"driver": "a11y", "plan": plan}))).await;
+    assert_eq!(answer(&planned)["plan_id"], "p");
+
+    // The run call stays open: it waits for the step's tool call.
+    let running = tokio::spawn(post(
+        addr,
+        call(2, "run", json!({"driver": "a11y", "plan_id": "p"})),
+    ));
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(!running.is_finished(), "the run did not wait for its step");
+
+    // The first run of a driver is `run-1`.
+    let cxt = json!({"driver_id": "xa11y", "plan_id": "p", "run_id": "run-1", "step_id": "1"});
+    let ended = post(
+        addr,
+        call(3, "a11y_run_end", json!({"success": true, "run_cxt": cxt})),
+    )
+    .await;
+    assert_eq!(answer(&ended)["ended"], true);
+
+    // The run ended at its first step, so the second never goes and `run` answers.
+    let reply = tokio::time::timeout(Duration::from_secs(10), running)
+        .await
+        .expect("the run did not finish")
+        .unwrap();
+    assert_eq!(answer(&reply)["run_id"], "run-1");
+    h.stop().await;
+}

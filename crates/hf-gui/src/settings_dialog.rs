@@ -206,6 +206,16 @@ impl SettingsDialog {
                     row(ui, "Default step delay (ms)", |ui| {
                         ui.add(egui::DragValue::new(&mut d.run.default_step_delay_ms))
                     });
+                    optional_ms(
+                        ui,
+                        "Pre step delay (ms), beats the plan's",
+                        &mut d.run.pre_step_delay_ms,
+                    );
+                    optional_ms(
+                        ui,
+                        "Post step delay (ms), beats the plan's",
+                        &mut d.run.post_step_delay_ms,
+                    );
                     row(ui, "Plan max time (s)", |ui| {
                         ui.add(
                             egui::DragValue::new(&mut d.run.plan_max_time_secs).range(1..=86_400),
@@ -303,6 +313,23 @@ fn row(ui: &mut egui::Ui, label: &str, control: impl FnOnce(&mut egui::Ui) -> eg
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             control(ui).labelled_by(name.id);
         });
+    });
+}
+
+/// A setting that may be unset: a switch that sets it, and its value when set.
+fn optional_ms(ui: &mut egui::Ui, label: &str, value: &mut Option<u64>) {
+    row(ui, label, |ui| {
+        let mut set = value.is_some();
+        let switch = toggle(ui, &mut set);
+        match (set, value.is_some()) {
+            (true, false) => *value = Some(0),
+            (false, true) => *value = None,
+            _ => {}
+        }
+        if let Some(ms) = value {
+            ui.add(egui::DragValue::new(ms));
+        }
+        switch
     });
 }
 
