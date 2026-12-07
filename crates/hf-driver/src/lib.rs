@@ -40,7 +40,7 @@ pub use plan_tree::{
     StepIdError, StepSpec, STEP_ID_PATTERN,
 };
 pub use registry::{drivers, DriverEntry, ErasedDriver, DRIVERS};
-pub use run_steps::step_turns;
+pub use run_steps::{run_steps, step_turns};
 pub use sequence::{run_sequence, ApprovalMode, Call, SequenceError};
 pub use step_set::{
     Discovery, DriverCaps, IntoStep, StepFn, StepKind, StepSet, WithCtx, WithoutCtx,
@@ -134,28 +134,6 @@ pub trait Driver {
     fn do_run(&self, run_id: &str) -> impl Future<Output = Result<(), DriverPlanError>> + Send {
         let _ = run_id;
         async { Ok(()) }
-    }
-
-    /// The steps whose turn is next in the run `run_id` names, one `Vec` of step ids per turn (see
-    /// [`step_turns`]). The default uses [`Driver::get_run`] and [`Driver::get_plan_rev`].
-    ///
-    /// # Errors
-    /// `UnknownRun` if the driver has no such run; `UnknownPlan` if it lacks the run's plan.
-    fn run_steps(
-        &self,
-        run_id: &str,
-    ) -> Result<impl futures_core::Stream<Item = Vec<String>> + Send + 'static, DriverPlanError>
-    {
-        let run = self
-            .get_run(run_id)
-            .ok_or_else(|| DriverPlanError::UnknownRun(run_id.to_string()))?;
-        let plan = self
-            .get_plan_rev(run.plan_id(), run.plan_rev())
-            .ok_or_else(|| DriverPlanError::UnknownPlan {
-                plan_id: run.plan_id().to_string(),
-                rev: run.plan_rev(),
-            })?;
-        Ok(step_turns(run, plan))
     }
 
     /// The plan a run follows: the exact id and rev the run names, not the latest.

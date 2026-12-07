@@ -36,18 +36,10 @@ pub trait ErasedDriver: Send + Sync {
         &'a self,
         run_id: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<(), DriverPlanError>> + Send + 'a>>;
-    /// See [`Driver::run_steps`].
-    ///
-    /// # Errors
-    /// As [`Driver::run_steps`].
-    fn run_steps(&self, run_id: &str) -> Result<StepStream, DriverPlanError>;
     /// Adds the driver's tools to the server being built. pmcp's `McpServer::register` takes the
     /// driver by value, so this consumes it: take the hooks first.
     fn register(self: Box<Self>, builder: pmcp::ServerBuilder) -> pmcp::ServerBuilder;
 }
-
-/// The stream [`ErasedDriver::steps`] answers.
-pub type StepStream = Pin<Box<dyn futures_core::Stream<Item = Vec<String>> + Send>>;
 
 impl<D: Driver + pmcp::McpServer + Clone + Send + Sync + 'static> ErasedDriver for D {
     fn init(&self) {
@@ -87,10 +79,6 @@ impl<D: Driver + pmcp::McpServer + Clone + Send + Sync + 'static> ErasedDriver f
         run_id: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<(), DriverPlanError>> + Send + 'a>> {
         Box::pin(Driver::do_run(self, run_id))
-    }
-
-    fn run_steps(&self, run_id: &str) -> Result<StepStream, DriverPlanError> {
-        Ok(Box::pin(Driver::run_steps(self, run_id)?))
     }
 
     fn register(self: Box<Self>, builder: pmcp::ServerBuilder) -> pmcp::ServerBuilder {

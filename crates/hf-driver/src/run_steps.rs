@@ -5,7 +5,7 @@ use std::sync::Arc;
 use async_stream::stream;
 use futures_core::Stream;
 
-use crate::{Plan, Run};
+use crate::{DriverPlanError, ErasedDriver, Plan, Run};
 
 /// The steps whose turn is next, one `Vec` of step ids per turn, as the run goes on.
 ///
@@ -33,4 +33,26 @@ pub fn step_turns(run: Arc<Run>, plan: Arc<dyn Plan>) -> impl Stream<Item = Vec<
             .await;
         }
     }
+}
+
+/// The steps whose turn is next in the run `run_id` of `driver`: finds the run and its plan
+/// through the driver's `get_run` and `get_plan_rev`, then [`step_turns`]. The run lives in the
+/// driver; this only looks it up.
+///
+/// # Errors
+/// `UnknownRun` if the driver has no such run; `UnknownPlan` if it lacks the run's plan.
+pub fn run_steps(
+    driver: &dyn ErasedDriver,
+    run_id: &str,
+) -> Result<impl Stream<Item = Vec<String>> + Send, DriverPlanError> {
+    let run = driver
+        .get_run(run_id)
+        .ok_or_else(|| DriverPlanError::UnknownRun(run_id.to_string()))?;
+    let plan = driver
+        .get_plan_rev(run.plan_id(), run.plan_rev())
+        .ok_or_else(|| DriverPlanError::UnknownPlan {
+            plan_id: run.plan_id().to_string(),
+            rev: run.plan_rev(),
+        })?;
+    Ok(step_turns(run, plan))
 }
