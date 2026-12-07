@@ -73,6 +73,30 @@ cannot be sent this way, because the address bar has to be found before the text
 The exact calls of such a batch are the example in the plan's documentation
 (`crates/hf-driver/docs/plan/example_one_turn.json`).
 
+## What running them showed (2026-12-07, Claude Code against handsfree over HTTP, Ubuntu 26.04, GNOME on Wayland, Swedish locale)
+
+- **Prompt A works for reading.** It rejected Google's consent box, skipped the sponsored blocks
+  and returned the first organic result, in 16 turns (about 51 s, $0.12 as Claude Code reported it).
+  It could not close the window (see below).
+- **Chrome needs more than `--force-renderer-accessibility`.** Start it with the environment
+  variable `ACCESSIBILITY_ENABLED=1` (the `env` argument of `a11y_launch_program`) and its own
+  `--user-data-dir`: a new window of a Chrome that is already running joins it and ignores the
+  flags. The prompts above are the older form; use the arguments in the prompts of the test runs
+  (`--user-data-dir=/tmp/hf-chrome-profile --no-first-run --no-default-browser-check --incognito
+  --force-renderer-accessibility`, plus the `env`).
+- **Prompt B fails on Wayland.** `a11y_press_key` needs `/dev/uinput` (root only; the user would
+  have to be in the `input` group or have a udev rule), and `a11y_focus` was refused by the
+  compositor. It would work on X11.
+- **`a11y_close_window` is unsupported on Wayland** (no window management). Clicking the window's
+  own Close button is the other way, but two windows with the same title make the selector match
+  several.
+- **Prompt C goes out in one turn.** Claude Code sent all the calls together and ran them
+  concurrently. The first try failed on the driver name (`a11y` for the plan tools, `xa11y` in a
+  `run_cxt`; both are accepted now). The page's content was below the 150 nodes of the tree read:
+  root the read at the page (`web_area`) or search for links.
+- **Language.** Google answers in the locale (here Swedish: "Sponsrade Resultat", "Avvisa alla"),
+  so the prompts name the labels in several languages; `&hl=en` in the URL may give English.
+
 ## Notes
 
 - **Not verified on a real desktop yet.** What needs checking first: that the browser exposes the
