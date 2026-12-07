@@ -62,13 +62,42 @@ fn helpers_build_depth_parent_and_pass() {
         id("3#2.1").segments()[0],
         Segment {
             number: 3,
-            pass: Some(2)
+            pass: Some(2),
+            branch: None
         }
     );
     assert!(id("3").child(0).is_err());
     assert!(id("3").with_pass(0).is_err());
     assert!(StepId::top(0).is_err());
     assert_eq!(StepId::top(4).unwrap(), id("4"));
+}
+
+#[test]
+fn a_branch_suffix_names_the_branch_the_children_are_in() {
+    for text in ["4-1", "4-2.1", "4-1.2-2.3", "3#2-1.1", "1.2-3"] {
+        assert_eq!(id(text).to_string(), text);
+    }
+    assert_eq!(id("4").with_branch(2).unwrap(), id("4-2"));
+    assert_eq!(
+        id("4").with_branch(2).unwrap().child(1).unwrap(),
+        id("4-2.1")
+    );
+    assert_eq!(id("4-1").with_branch(2).unwrap(), id("4-2"));
+    assert_eq!(id("4-2.1").segments()[0].branch, Some(2));
+    assert_eq!(id("4-2.1").segments()[1].branch, None);
+    // Branch 0 is reserved.
+    assert!(id("4").with_branch(0).is_err());
+    for text in ["4-0", "4-", "-2", "4-01", "4-1-2", "4-a", "4-#1"] {
+        assert!(text.parse::<StepId>().is_err(), "{text}");
+    }
+    assert_eq!(
+        "4-0".parse::<StepId>(),
+        Err(StepIdError::BadBranch("4-0".into()))
+    );
+    assert_eq!(
+        "4-1-2".parse::<StepId>(),
+        Err(StepIdError::BadBranch("4-1-2".into()))
+    );
 }
 
 #[test]
@@ -166,13 +195,15 @@ fn ids_are_assigned_in_outline_order() {
         .collect();
     assert_eq!(
         ids,
-        ["1", "2", "2.1", "2.2", "3", "3.1", "4", "4.1", "4.2", "4.3"]
+        ["1", "2", "2.1", "2.2", "3", "3.1", "4", "4-1.1", "4-2.1", "4-2.2"]
     );
     let pairs = plan.step_ids();
     assert!(matches!(pairs[0].1, Node::Step(s) if s.title == "open"));
     assert!(matches!(pairs[1].1, Node::Sequence(_)));
     assert!(matches!(pairs[6].1, Node::Branch(_)));
     assert!(matches!(pairs[8].1, Node::Step(s) if s.title == "no"));
+    // The then node is in branch 1, the else nodes in branch 2.
+    assert!(matches!(pairs[7].1, Node::Step(s) if s.title == "yes"));
     assert!(assign_ids(&[]).is_empty());
 }
 
@@ -190,8 +221,8 @@ fn the_schema_is_generated_and_has_the_id_pattern() {
 
 #[test]
 fn the_pattern_accepts_what_parse_accepts() {
-    let ok = ["1", "3.2.1", "3#2.1"];
-    let no = ["", "0", "01", "1..2", "1#0", "a"];
+    let ok = ["1", "3.2.1", "3#2.1", "4-1.2", "4-2"];
+    let no = ["", "0", "01", "1..2", "1#0", "a", "4-0", "4-"];
     // A tiny matcher for the one shape, without a regex dependency.
     for t in ok {
         assert!(t.parse::<StepId>().is_ok());

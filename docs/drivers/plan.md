@@ -18,7 +18,7 @@ The `plan` (on `PlannerServer`), `run` and `plan_and_run` (on `RunnerServer`) MC
 
 Running: `next_steps` walks the tree and gives the first plain step, in tree order, that the run has neither completed nor skipped. A step's `pre_conds` (failure skips the step), `post_conds` (failure ends the run unless `warn_on_fail`) come from its spec. The run ends with `run_end`.
 
-**Unsupported for now: `branch` and `loop`.** Choosing `then`/`else` or repeating a body needs the engine's `eval` to evaluate the CEL `cond`, and that is unimplemented. When a run reaches one of these nodes, `next_steps` fails the run (`Run::fail`) with a message naming the node (for example `branch node 2 is not supported yet`) and gives no step. Plain steps and sequences work fully. The planned semantics: a branch takes `then` or `else` by its cond; a loop repeats its body while the cond holds, up to `max_passes`, with pass suffix ids such as `3#2.1`.
+**`loop` is not built yet.** A run that reaches a `loop` node fails (`Run::fail`) with a message naming the node (`loop node 2 is not supported yet`). The planned semantics: a loop repeats its body while the `cond` holds, up to `max_passes`, with pass suffix ids such as `3#2.1`. Plain steps, sequences and `branch` nodes work ([Branch](#branch)).
 
 ## Running a step
 
@@ -45,7 +45,7 @@ A node is a JSON object tagged by `kind`:
 | `step` | the [step spec](#step-spec) members |
 | `sequence` | `steps`: nodes, one after the other |
 | `loop` | `body`: nodes of one pass; `cond` (a CEL bool `Expr`, go on while true); `max_passes` |
-| `branch` | `cond` (CEL bool `Expr`); `then`: nodes; `else`: nodes |
+| `branch` | `cond` (CEL: a bool, or a number that picks the branch); `then`: nodes (branch 1); `else`: nodes (branch 2) |
 
 ## Step spec
 
@@ -58,9 +58,9 @@ A node is a JSON object tagged by `kind`:
 
 `StepId` is an outline id the system assigns by position: `3.2.1` is the first child of the second child of the third node. Numbers start at 1 without leading zeros; the depth is the number of segments; the plan id is not part of it. A loop pass is a suffix on the block's segment: `3#2.1` is the first child of the second pass of block 3.
 
-`assign_ids(plan.steps())` (also `SequencePlan::step_ids()`) returns `(StepId, &Node)` pairs in document order, a block before its children. A branch numbers its `then` nodes and then its `else` nodes as one run of children. Pass suffixes are never assigned by it, they belong to a run (`StepId::with_pass`).
+`assign_ids(plan.steps())` (also `SequencePlan::step_ids()`) returns `(StepId, &Node)` pairs in document order, a block before its children. The children of a branch carry the branch: `4-1.1` is the first step of branch 1 (`then`) of node 4 and `4-2.1` the first of branch 2 (`else`); numbers start at 1 and branch 0 is reserved. It is a static fact, so `assign_ids` gives it, unlike a pass. Pass suffixes are never assigned by it, they belong to a run (`StepId::with_pass`).
 
-A `StepId` is a string in JSON; its schema is a string with the pattern `^[1-9][0-9]*(#[1-9][0-9]*)?(\.[1-9][0-9]*(#[1-9][0-9]*)?)*$`. Helpers: `child(n)`, `with_pass(n)`, `depth()`, `parent()`, `segments()`. An empty text, an empty segment, a zero, a leading zero, a bad pass or a character other than digits, `.` and `#` is a `StepIdError`.
+A `StepId` is a string in JSON; its schema is a string with the pattern `^[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?(\.[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?)*$` (`STEP_ID_PATTERN`). Helpers: `child(n)`, `with_pass(n)`, `with_branch(n)`, `depth()`, `parent()`, `segments()`. An empty text, an empty segment, a zero, a leading zero, a bad pass or branch or a character other than digits, `.`, `#` and `-` is a `StepIdError`.
 
 ## Example
 
@@ -76,9 +76,17 @@ A `StepId` is a string in JSON; its schema is a string with the pattern `^[1-9][
 }
 ```
 
-The ids are `1`, `2`, `2.1` and `2.2`.
+The ids are `1`, `2`, `2-1.1` and `2-2.1`.
 
 ## Decisions
 
 1. Revisions. The driver keeps every revision of its plans, keyed by plan id and rev. A revision never changes: adding an id and rev that already exist is an error, and a changed plan is a new rev. A lookup by id gives the latest rev; a lookup by id and rev gives exactly that one. A run names the exact rev it follows (`plan_id`, `plan_rev`) and keeps it when newer revs are added.
 2. Approval. A plan can ask for approval itself: `user_confirm` and the like are ordinary steps. A run also has an approval policy, the settings mode (`none`, `at_start`, `per_step_act`, `per_step`). Both exist. The engine applies the policy on the plan and run path, reusing `approve_plan`. This is design only; it is not built yet.
+
+## Branch
+
+A node `{"kind": "branch", "cond": Expr, "then": nodes, "else": nodes}`. The `cond` is a CEL expression that gives a bool or a number: the number is the branch, from 1 (0 is reserved), and a bool is `cond ? 1 : 2` (`then` is branch 1, `else` branch 2). A number with no such branch skips the node (`Run::skip`); a value that is not a whole number or a bool fails the run.
+
+How it runs: `next_steps` gives an undecided branch node as its own id. `do_run` sees `Plan::branch(id)` is set and calls `do_run_branch`: `set_vars` with the results so far, `eval_expr` on the `cond`, then `Run::choose(id, branch)`. From then on the walk goes through the chosen branch only (`Run::is_finished` counts a decided node as done, so the step stream moves on). A branch node has no delays and no result of its own.
+
+Ids carry the branch: `4-1.1` is the first step of branch 1 of node 4 and `4-2.1` the first of branch 2. `Segment` has `branch`, `StepId::with_branch(n)` builds it, and the pattern is `3`, `3.2.1`, `3#2.1`, `4-1.2`.

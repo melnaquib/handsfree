@@ -197,6 +197,8 @@ struct Stored {
     inited: std::sync::Mutex<Vec<String>>,
     /// What every condition evaluates to.
     cond: bool,
+    /// What every expression evaluates to, when set (it beats `cond`).
+    value: Option<Value>,
     /// The variables each stage's conditions were given.
     seen_vars: std::sync::Mutex<Vec<Arc<VarMap>>>,
 }
@@ -227,7 +229,7 @@ impl Driver for Stored {
         self.seen_vars.lock().unwrap().push(results);
     }
     fn eval_expr(&self, _run_id: &str, _expr: &hf_core::Expr) -> Result<Value, StepError> {
-        Ok(Value::Bool(self.cond))
+        Ok(self.value.clone().unwrap_or(Value::Bool(self.cond)))
     }
     /// Stands in for the client's tool call and the middleware: records the result on the run.
     async fn run_step(&self, run: &Run, id: &str) -> Result<ToolResult, StepError> {
@@ -266,6 +268,7 @@ fn stored_with(
         delays,
         inited: Default::default(),
         cond: true,
+        value: None,
         seen_vars: Default::default(),
     };
     d.store.add_plan(plan).unwrap();
@@ -377,6 +380,86 @@ async fn a_false_post_condition_fails_the_run_unless_the_step_warns() {
     assert_eq!(run.ended(), None);
     assert_eq!(run.completed().len(), 3);
     assert_eq!(run.warnings().len(), 3);
+}
+
+/// Steps 1 and 3 around a branch node 2: branch 1 has step `2-1.1`, branch 2 has `2-2.1`.
+fn branch_plan(delays: bool) -> SequencePlan {
+    let step = |t: &str| {
+        Node::Step(StepSpec {
+            title: t.into(),
+            ..StepSpec::default()
+        })
+    };
+    let branch = Node::Branch(crate::BranchDef {
+        title: String::new(),
+        descr: String::new(),
+        cond: cond(),
+        then: vec![step("then")],
+        else_: vec![step("else")],
+    });
+    let plan = SequencePlan::new("p").with_nodes(vec![step("before"), branch, step("after")]);
+    if delays {
+        plan
+    } else {
+        plan.with_delays(0, 0)
+    }
+}
+
+async fn run_branch(value: Value) -> (Stored, String) {
+    let (mut d, id) = stored_with(None, Arc::new(branch_plan(false)), (None, None));
+    d.value = Some(value);
+    assert_eq!(d.do_run(&id).await, Ok(()));
+    (d, id)
+}
+
+#[tokio::test]
+async fn a_branch_value_picks_its_branch_and_a_bool_is_cond_1_2() {
+    for (value, taken) in [
+        (json!(true), "2-1.1"),
+        (json!(1), "2-1.1"),
+        (json!(false), "2-2.1"),
+        (json!(2), "2-2.1"),
+    ] {
+        let (d, id) = run_branch(value.clone()).await;
+        assert_eq!(*d.done.lock().unwrap(), ["1", taken, "3"], "{value}");
+        let run = d.get_run(&id).unwrap();
+        assert_eq!(run.ended(), None);
+        assert_eq!(run.branches()["2"], if taken == "2-1.1" { 1 } else { 2 });
+    }
+}
+
+#[tokio::test]
+async fn a_branch_that_does_not_exist_skips_the_node() {
+    for value in [json!(3), json!(0), json!(-1), json!(99999999999u64)] {
+        let (d, id) = run_branch(value.clone()).await;
+        assert_eq!(*d.done.lock().unwrap(), ["1", "3"], "{value}");
+        let run = d.get_run(&id).unwrap();
+        assert!(run.skipped()["2"].contains("does not exist"), "{value}");
+        assert_eq!(run.ended(), None);
+    }
+}
+
+#[tokio::test]
+async fn a_branch_value_that_is_not_a_whole_number_or_a_bool_fails_the_run() {
+    for value in [json!("then"), json!(1.5), json!(null), json!([1])] {
+        let (d, id) = run_branch(value.clone()).await;
+        assert_eq!(*d.done.lock().unwrap(), ["1"], "{value}");
+        let run = d.get_run(&id).unwrap();
+        assert_eq!(run.ended(), Some(RunEnd::Failure), "{value}");
+        assert_eq!(run.failure().unwrap().step_id, "2");
+    }
+}
+
+#[tokio::test]
+async fn a_branch_node_takes_no_delay_and_sees_the_results_so_far() {
+    let (mut d, id) = stored_with(None, Arc::new(branch_plan(true)), (Some(0), Some(0)));
+    d.value = Some(json!(1));
+    assert_eq!(d.do_run(&id).await, Ok(()));
+    // The engine was given the results before the branch was evaluated.
+    let seen = d.seen_vars.lock().unwrap();
+    assert!(seen
+        .iter()
+        .any(|v| v.contains_key("1") && !v.contains_key("2-1.1")));
 }
 
 /// The virtual time a run of three steps takes.

@@ -27,6 +27,8 @@ a timeout. Step ids are assigned by position: `1`, `2`, `2.1`.
    requests concurrently (HTTP).
 5. `a11y_run_end` (with `run_cxt`) ends a run early.
 
+A `branch` node picks one of its groups of steps: its `cond` is CEL giving a bool (`true` is branch 1, `false` is branch 2) or a number (the branch, from 1; a number with no such branch skips the node). Only the chosen branch's steps are released, and their ids carry the branch: `2-1.1` is the first step of branch 1 of node 2. Use that id as `step_id` in `run_cxt`.
+
 A false pre-condition skips the step. A step whose tool fails, or a false post-condition (unless
 the step is `warn_on_fail`), fails the run. A condition reads the results of the steps done so far
 as `steps['1']`; a step that is not done is not in `steps`, so test with `'2' in steps`.

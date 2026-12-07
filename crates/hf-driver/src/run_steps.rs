@@ -10,7 +10,8 @@ use crate::{DriverPlanError, ErasedDriver, Plan, Run};
 /// The steps whose turn is next, one `Vec` of step ids per turn, as the run goes on.
 ///
 /// Each turn asks the plan ([`Plan::next_steps`]) what may go now and yields it. The stream then
-/// waits until the caller has finished those steps (completed or skipped them in the run), or the
+/// waits until the caller has finished those steps (completed or skipped them in the run, or decided a
+/// branch node: [`Run::is_finished`]), or the
 /// run has ended, and asks again. It ends when the plan has nothing more or the run is over.
 /// Loops and branches are the plan's business: a plan that cannot go on ends the run.
 pub fn step_turns(run: Arc<Run>, plan: Arc<dyn Plan>) -> impl Stream<Item = Vec<String>> + Send {
@@ -25,10 +26,7 @@ pub fn step_turns(run: Arc<Run>, plan: Arc<dyn Plan>) -> impl Stream<Item = Vec<
             }
             yield ids.clone();
             run.wait_until(|r| {
-                r.ended().is_some() || {
-                    let (done, skipped) = (r.completed(), r.skipped());
-                    ids.iter().all(|id| done.contains_key(id) || skipped.contains_key(id))
-                }
+                r.ended().is_some() || ids.iter().all(|id| r.is_finished(id))
             })
             .await;
         }
