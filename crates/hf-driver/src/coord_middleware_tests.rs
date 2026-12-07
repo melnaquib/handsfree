@@ -129,12 +129,12 @@ async fn hooks_without_progress_leave_the_args_and_say_nothing() {
 }
 
 #[tokio::test]
-async fn the_tools_result_goes_to_the_drivers_step_result_hook() {
+async fn the_tools_result_goes_to_the_drivers_complete_step_hook() {
     let told = Arc::new(Mutex::new(Vec::new()));
     let log = Arc::clone(&told);
     let turn: StepTurn = Arc::new(|_| Box::pin(async {}));
-    let result: StepResultHook = Arc::new(move |cxt, res| log.lock().unwrap().push((cxt, res)));
-    let m = CoordMiddleware::new(vec![DriverHooks::new("a", turn).with_step_result(result)]);
+    let result: CompleteStepHook = Arc::new(move |cxt, res| log.lock().unwrap().push((cxt, res)));
+    let m = CoordMiddleware::new(vec![DriverHooks::new("a", turn).with_complete_step(result)]);
     let context = ToolContext::new("t", "req-1");
     let mut extra = RequestHandlerExtra::default();
     let mut args = json!({"run_cxt": cxt("a")});
@@ -166,8 +166,8 @@ async fn a_response_for_a_request_the_middleware_did_not_note_is_not_told() {
     let told = Arc::new(Mutex::new(0));
     let n = Arc::clone(&told);
     let turn: StepTurn = Arc::new(|_| Box::pin(async {}));
-    let result: StepResultHook = Arc::new(move |_, _| *n.lock().unwrap() += 1);
-    let m = CoordMiddleware::new(vec![DriverHooks::new("a", turn).with_step_result(result)]);
+    let result: CompleteStepHook = Arc::new(move |_, _| *n.lock().unwrap() += 1);
+    let m = CoordMiddleware::new(vec![DriverHooks::new("a", turn).with_complete_step(result)]);
     m.on_response("t", &mut Ok(json!(1)), &ToolContext::new("t", "x"))
         .await
         .unwrap();

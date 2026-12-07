@@ -195,6 +195,12 @@ struct Stored {
     done: std::sync::Mutex<Vec<String>>,
     delays: (Option<u64>, Option<u64>),
     inited: std::sync::Mutex<Vec<String>>,
+    /// What every condition evaluates to.
+    cond: bool,
+    /// The variables each condition was evaluated over.
+    seen_vars: std::sync::Mutex<Vec<VarMap>>,
+    pre: std::sync::Mutex<Vec<(String, Vec<bool>)>>,
+    post: std::sync::Mutex<Vec<(String, Vec<bool>)>>,
 }
 impl Driver for Stored {
     type Run = ();
@@ -219,15 +225,30 @@ impl Driver for Stored {
     fn post_delay_setting(&self) -> Option<u64> {
         self.delays.1
     }
-    async fn run_step(&self, _run: &Run, id: &str) -> Result<StepOutcome, StepError> {
+    fn eval_expr(
+        &self,
+        _run_id: &str,
+        _expr: &hf_core::Expr,
+        vars: &VarMap,
+    ) -> Result<bool, StepError> {
+        self.seen_vars.lock().unwrap().push(vars.clone());
+        Ok(self.cond)
+    }
+    fn set_pre_conds(&self, _run: &Run, id: &str, values: Vec<bool>) {
+        self.pre.lock().unwrap().push((id.to_string(), values));
+    }
+    fn set_post_conds(&self, _run: &Run, id: &str, values: Vec<bool>) {
+        self.post.lock().unwrap().push((id.to_string(), values));
+    }
+    /// Stands in for the client's tool call and the middleware: records the result on the run.
+    async fn run_step(&self, run: &Run, id: &str) -> Result<ToolResult, StepError> {
         if self.fail_on == Some(id) {
             return Err(StepError::BadArgs("boom".into()));
         }
         self.done.lock().unwrap().push(id.to_string());
-        Ok(StepOutcome::new(
-            Value::from(id),
-            std::time::SystemTime::now(),
-        ))
+        let now = std::time::SystemTime::now();
+        run.complete(id, now, now, Value::from(id));
+        Ok(ToolResult::new(Value::from(id), now))
     }
 }
 
@@ -255,6 +276,10 @@ fn stored_with(
         done: Default::default(),
         delays,
         inited: Default::default(),
+        cond: true,
+        seen_vars: Default::default(),
+        pre: Default::default(),
+        post: Default::default(),
     };
     d.store.add_plan(plan).unwrap();
     let id = d.store.submit_run(Run::new("p", 1)).unwrap();
@@ -278,7 +303,7 @@ async fn do_run_runs_each_step_in_order_and_completes_it() {
     assert_eq!(*d.inited.lock().unwrap(), std::slice::from_ref(&id));
     let done = d.get_run(&id).unwrap().completed();
     assert_eq!(done.len(), 3);
-    assert_eq!(done["2"].value["step_result"], "2");
+    assert_eq!(done["2"].value, "2");
 }
 
 #[tokio::test]
@@ -292,7 +317,7 @@ async fn do_run_fails_the_run_at_a_failing_step_and_goes_no_further() {
 }
 
 #[tokio::test]
-async fn the_outcome_holds_the_values_of_the_conditions_in_order() {
+async fn the_values_of_the_conditions_are_recorded_in_order_over_the_results_so_far() {
     let nodes = steps3(|t| StepSpec {
         title: t.into(),
         pre_conds: vec![cond()],
@@ -302,52 +327,18 @@ async fn the_outcome_holds_the_values_of_the_conditions_in_order() {
     let plan = SequencePlan::new("p").with_nodes(nodes).with_delays(0, 0);
     let (d, id) = stored_with(None, Arc::new(plan), (None, None));
     assert_eq!(d.do_run(&id).await, Ok(()));
-    let value = &d.get_run(&id).unwrap().completed()["1"].value;
-    assert_eq!(value["pre_conds"], json!([true]));
-    assert_eq!(value["post_conds"], json!([true, true]));
-}
-
-/// A plan whose conditions are all false.
-struct AllFalse(SequencePlan);
-#[async_trait::async_trait]
-impl Plan for AllFalse {
-    fn id(&self) -> &str {
-        self.0.id()
-    }
-    fn rev(&self) -> u64 {
-        self.0.rev()
-    }
-    fn name(&self) -> &str {
-        self.0.name()
-    }
-    fn descr(&self) -> &str {
-        self.0.descr()
-    }
-    fn kind(&self) -> &str {
-        self.0.kind()
-    }
-    fn next_steps(&self, run: &Run) -> Vec<String> {
-        self.0.next_steps(run)
-    }
-    fn pre_conds(&self, step_id: &str) -> Vec<hf_core::Expr> {
-        self.0.pre_conds(step_id)
-    }
-    fn post_conds(&self, step_id: &str) -> Vec<hf_core::Expr> {
-        self.0.post_conds(step_id)
-    }
-    fn warn_on_fail(&self, step_id: &str) -> bool {
-        self.0.warn_on_fail(step_id)
-    }
-    fn pre_delay_ms(&self, step_id: &str) -> Option<u64> {
-        self.0.pre_delay_ms(step_id)
-    }
-    fn post_delay_ms(&self, step_id: &str) -> Option<u64> {
-        self.0.post_delay_ms(step_id)
-    }
-    async fn step_turn(&self, _run_cxt: Option<Value>) {}
-    async fn eval_expr(&self, _expr: &hf_core::Expr, _run: &Run) -> Result<EvalResult, StepError> {
-        Ok(Value::Bool(false))
-    }
+    assert_eq!(d.pre.lock().unwrap()[0], ("1".to_string(), vec![true]));
+    assert_eq!(
+        d.post.lock().unwrap()[2],
+        ("3".to_string(), vec![true, true])
+    );
+    // The pre-condition of step 2 reads the result of step 1 and not its own; its post-conditions
+    // read both.
+    let seen = d.seen_vars.lock().unwrap();
+    assert!(seen
+        .iter()
+        .any(|v| v.get("1") == Some(&json!("1")) && !v.contains_key("2")));
+    assert!(seen.iter().any(|v| v.get("2") == Some(&json!("2"))));
 }
 
 #[tokio::test(start_paused = true)]
@@ -358,8 +349,9 @@ async fn a_false_pre_condition_skips_the_step_without_waiting() {
         ..StepSpec::default()
     });
     // The plan's default delays are 3 s each.
-    let plan = AllFalse(SequencePlan::new("p").with_nodes(nodes));
-    let (d, id) = stored_with(None, Arc::new(plan), (None, None));
+    let plan = SequencePlan::new("p").with_nodes(nodes);
+    let (mut d, id) = stored_with(None, Arc::new(plan), (None, None));
+    d.cond = false;
     let t0 = tokio::time::Instant::now();
     assert_eq!(d.do_run(&id).await, Ok(()));
     assert!(t0.elapsed() < std::time::Duration::from_secs(1));
@@ -379,24 +371,22 @@ async fn a_false_post_condition_fails_the_run_unless_the_step_warns() {
             ..StepSpec::default()
         })
     };
-    let strict = AllFalse(
-        SequencePlan::new("p")
-            .with_nodes(nodes(false))
-            .with_delays(0, 0),
-    );
-    let (d, id) = stored_with(None, Arc::new(strict), (None, None));
+    let strict = SequencePlan::new("p")
+        .with_nodes(nodes(false))
+        .with_delays(0, 0);
+    let (mut d, id) = stored_with(None, Arc::new(strict), (None, None));
+    d.cond = false;
     assert_eq!(d.do_run(&id).await, Ok(()));
     let run = d.get_run(&id).unwrap();
     assert_eq!(run.ended(), Some(RunEnd::Failure));
     assert_eq!(*d.done.lock().unwrap(), ["1"]);
     assert_eq!(run.completed().len(), 1);
 
-    let lax = AllFalse(
-        SequencePlan::new("p")
-            .with_nodes(nodes(true))
-            .with_delays(0, 0),
-    );
-    let (d, id) = stored_with(None, Arc::new(lax), (None, None));
+    let lax = SequencePlan::new("p")
+        .with_nodes(nodes(true))
+        .with_delays(0, 0);
+    let (mut d, id) = stored_with(None, Arc::new(lax), (None, None));
+    d.cond = false;
     assert_eq!(d.do_run(&id).await, Ok(()));
     let run = d.get_run(&id).unwrap();
     assert_eq!(run.ended(), None);

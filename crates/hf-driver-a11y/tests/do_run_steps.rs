@@ -1,6 +1,6 @@
 //! A run of a plan through the whole path: `do_run` releases a step (`run_step` adds its key),
 //! the client's tool call passes the middleware's `step_turn`, and the middleware reports the
-//! tool's result (`step_result`), which `run_step` hands on.
+//! tool's result to `complete_step`, which records it and unlocks `run_step`.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 use std::sync::Arc;
 use std::time::Duration;
@@ -158,10 +158,9 @@ async fn the_steps_go_in_order_and_their_tool_results_are_recorded() {
     assert_eq!(run.ended(), None);
     let done = run.completed();
     assert_eq!(done.len(), 2, "{done:?}");
-    assert!(
-        done["1"].value["step_result"].is_object() || done["1"].value["step_result"].is_array()
-    );
-    assert_eq!(done["1"].value["pre_conds"], json!([]));
+    assert!(done["1"].value.is_object() || done["1"].value.is_array());
+    assert_eq!(d.pre_conds_of(&id, "1"), Some(vec![]));
+    assert_eq!(d.post_conds_of(&id, "2"), Some(vec![]));
     assert!(done["1"].end <= done["2"].end);
     assert!(d.engine(&id).is_some());
 }

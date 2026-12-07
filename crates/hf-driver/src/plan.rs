@@ -1,7 +1,7 @@
 //! Plans and runs, as the driver's middleware sees them.
 //!
 //! A [`Plan`] is what a plan id names: it decides when a step may go ([`Plan::step_turn`]) and
-//! evaluates the [`Expr`]s of a call ([`Plan::eval_expr`]). A [`Run`] is one execution of a plan:
+//! gives its steps. A [`Run`] is one execution of a plan:
 //! it remembers which steps completed, when, and with what value. A driver hands them out by id,
 //! see [`crate::Driver::get_plan`] and [`crate::Driver::get_run`].
 //!
@@ -13,21 +13,12 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use async_trait::async_trait;
-use hf_core::Expr;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::plan_tree::{assign_ids, Node, StepId, StepSpec};
 use crate::utils::{WaitError, WaitMap};
-use crate::StepError;
-
-/// What [`Plan::eval_expr`] gives back: the value that takes the place of an argument.
-///
-/// OPEN: for now it is the JSON value the argument will be deserialized from (a string for the
-/// kinds `element` and `window`, a boolean for `bool`, anything for `json`). It may become its
-/// own type that also carries the `kind`.
-pub type EvalResult = Value;
 
 /// A plan, found by its id: the static definition. What has happened is in the [`Run`], so a
 /// plan is a function of the run it is asked about, and one plan can have many runs.
@@ -55,23 +46,17 @@ pub trait Plan: Send + Sync {
     /// nothing, the entry steps. Empty when there is nothing left to do.
     fn next_steps(&self, run: &Run) -> Vec<String>;
 
-    /// Conditions that must hold before the step goes: `Expr`s of kind `bool`, scheme `cel`.
-    /// If one fails the step is skipped ([`Run::skip`]) and the run goes on. None by default.
-    fn pre_conds(&self, step_id: &str) -> Vec<Expr> {
+    /// The step's own settings as the plan document has them: its conditions, `warn_on_fail`,
+    /// delays, `timeout_ms` and the rest, not merged with anything. What goes when a member is
+    /// missing (the plan's values, the driver's settings) is [`crate::Driver::do_run_step`]'s to
+    /// decide. None by default, and for an id that is not a plain step.
+    fn step_spec(&self, step_id: &str) -> Option<StepSpec> {
         let _ = step_id;
-        Vec::new()
+        None
     }
 
-    /// Conditions that must hold on what the step gave back: `Expr`s of kind `bool`, scheme `cel`.
-    /// If one fails the run ends ([`Run::fail`]), unless [`Plan::warn_on_fail`] ([`Run::warn`]).
-    /// None by default.
-    fn post_conds(&self, step_id: &str) -> Vec<Expr> {
-        let _ = step_id;
-        Vec::new()
-    }
-
-    /// Whether a failure of this step only warns and the run goes on. By default a failure
-    /// stops the run.
+    /// Whether the plan itself says a failure of this step only warns, besides what the step's own
+    /// `warn_on_fail` says. By default it does not.
     fn warn_on_fail(&self, step_id: &str) -> bool {
         let _ = step_id;
         false
@@ -81,27 +66,17 @@ pub trait Plan: Send + Sync {
     /// Empty for now.
     async fn step_turn(&self, run_cxt: Option<Value>);
 
-    /// The wait before this step is released, in milliseconds, as far as the plan knows: the
-    /// step's own `pre_delay_ms`, else the plan's. The driver's settings come before it. None by
-    /// default (no wait).
-    fn pre_delay_ms(&self, step_id: &str) -> Option<u64> {
-        let _ = step_id;
+    /// The plan's own wait before a step is released, in milliseconds, for a step that has none of
+    /// its own. None by default (no wait).
+    fn pre_delay_ms(&self) -> Option<u64> {
         None
     }
 
-    /// The wait after this step's result came, in milliseconds, as far as the plan knows: the
-    /// step's own `post_delay_ms`, else the plan's. The driver's settings come before it. None by
-    /// default (no wait).
-    fn post_delay_ms(&self, step_id: &str) -> Option<u64> {
-        let _ = step_id;
+    /// The plan's own wait after a step's result came, in milliseconds, for a step that has none
+    /// of its own. None by default (no wait).
+    fn post_delay_ms(&self) -> Option<u64> {
         None
     }
-
-    /// Evaluates one `Expr` of this plan, in the state of `run`.
-    ///
-    /// # Errors
-    /// `Unsupported` unless the plan evaluates that scheme.
-    async fn eval_expr(&self, expr: &Expr, run: &Run) -> Result<EvalResult, StepError>;
 }
 
 /// The `kind` a [`SequencePlan`] has.
@@ -131,7 +106,7 @@ fn is_default_delay(v: &u64) -> bool {
 /// `kind` is a string, `"sequence"` when missing; it documents what runs the plan and is not
 /// checked here.
 ///
-/// Not supported yet: `branch` and `loop` nodes. They need [`Plan::eval_expr`] to evaluate
+/// Not supported yet: `branch` and `loop` nodes. They need the engine's `eval` to evaluate
 /// their CEL `cond`, which is unimplemented. When a run reaches one, [`Plan::next_steps`] ends
 /// the run with [`Run::fail`], naming the node, and gives no step. Sequences and plain steps
 /// work fully.
@@ -330,69 +305,40 @@ impl Plan for SequencePlan {
         }
     }
 
-    fn pre_conds(&self, step_id: &str) -> Vec<Expr> {
-        self.step(step_id)
-            .map(|s| s.pre_conds.clone())
-            .unwrap_or_default()
-    }
-
-    fn post_conds(&self, step_id: &str) -> Vec<Expr> {
-        self.step(step_id)
-            .map(|s| s.post_conds.clone())
-            .unwrap_or_default()
+    fn step_spec(&self, step_id: &str) -> Option<StepSpec> {
+        self.step(step_id).cloned()
     }
 
     fn warn_on_fail(&self, step_id: &str) -> bool {
-        self.warn_on_fail.contains(step_id) || self.step(step_id).is_some_and(|s| s.warn_on_fail)
+        self.warn_on_fail.contains(step_id)
     }
 
     async fn step_turn(&self, _run_cxt: Option<Value>) {}
 
-    fn pre_delay_ms(&self, step_id: &str) -> Option<u64> {
-        Some(
-            self.step(step_id)
-                .and_then(|s| s.pre_delay_ms)
-                .unwrap_or(self.pre_delay_ms),
-        )
+    fn pre_delay_ms(&self) -> Option<u64> {
+        Some(self.pre_delay_ms)
     }
 
-    fn post_delay_ms(&self, step_id: &str) -> Option<u64> {
-        Some(
-            self.step(step_id)
-                .and_then(|s| s.post_delay_ms)
-                .unwrap_or(self.post_delay_ms),
-        )
-    }
-
-    /// Always true for now: conditions are not evaluated yet.
-    async fn eval_expr(&self, _expr: &Expr, _run: &Run) -> Result<EvalResult, StepError> {
-        Ok(Value::Bool(true))
+    fn post_delay_ms(&self) -> Option<u64> {
+        Some(self.post_delay_ms)
     }
 }
 
-/// What one step left behind, as the driver records it: the tool's result, when it ended, and
-/// what the step's pre- and post-conditions came to, in order.
+/// What a step's tool gave back, and when: what [`crate::Driver::complete_step`] is told.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct StepOutcome {
-    /// What the step's tool returned.
+pub struct ToolResult {
+    /// What the tool returned.
     pub step_result: Value,
     /// When the tool's result came.
     pub timestamp: SystemTime,
-    /// The pre-conditions' values, in order.
-    pub pre_conds: Vec<bool>,
-    /// The post-conditions' values, in order.
-    pub post_conds: Vec<bool>,
 }
 
-impl StepOutcome {
-    /// The outcome of a tool result that just came, with no conditions evaluated yet.
+impl ToolResult {
     #[must_use]
     pub fn new(step_result: Value, timestamp: SystemTime) -> Self {
         Self {
             step_result,
             timestamp,
-            pre_conds: Vec::new(),
-            post_conds: Vec::new(),
         }
     }
 }

@@ -2,7 +2,7 @@
 //! `run_cxt.driver_id`; before that driver's tool runs, the middleware reports progress, waits for
 //! the driver's `step_turn` with the `run_cxt`, reports progress, replaces the args with what the
 //! middleware's own `eval_overrides` returns (empty for now), and reports progress again. When the
-//! tool has run, it tells the driver's `step_result` what it returned. A request that names no known
+//! tool has run, it tells the driver's `complete_step` what it returned. A request that names no known
 //! driver is left alone.
 
 use std::collections::HashMap;
@@ -21,9 +21,9 @@ use crate::StepError;
 pub type StepTurn =
     Arc<dyn Fn(Option<Value>) -> Pin<Box<dyn Future<Output = ()> + Send>> + Send + Sync>;
 
-/// What the middleware calls after a step's tool ran: the driver's [`crate::Driver::step_result`],
+/// What the middleware calls after a step's tool ran: the driver's [`crate::Driver::complete_step`],
 /// with the call's `run_cxt` and the tool's result (its error as text).
-pub type StepResultHook = Arc<dyn Fn(Option<Value>, Result<Value, String>) + Send + Sync>;
+pub type CompleteStepHook = Arc<dyn Fn(Option<Value>, Result<Value, String>) + Send + Sync>;
 
 /// What the middleware calls to say where a request is: the driver's
 /// [`crate::Driver::report_progress`].
@@ -35,7 +35,7 @@ pub struct DriverHooks {
     id: String,
     step_turn: StepTurn,
     report_progress: Option<ReportProgress>,
-    step_result: Option<StepResultHook>,
+    complete_step: Option<CompleteStepHook>,
 }
 
 impl std::fmt::Debug for DriverHooks {
@@ -53,14 +53,14 @@ impl DriverHooks {
             id: id.into(),
             step_turn,
             report_progress: None,
-            step_result: None,
+            complete_step: None,
         }
     }
 
     /// Sets what is told after the tool of a step ran.
     #[must_use]
-    pub fn with_step_result(mut self, step_result: StepResultHook) -> Self {
-        self.step_result = Some(step_result);
+    pub fn with_complete_step(mut self, complete_step: CompleteStepHook) -> Self {
+        self.complete_step = Some(complete_step);
         self
     }
 
@@ -152,7 +152,7 @@ impl ToolMiddleware for CoordMiddleware {
     }
 
     /// For a request `on_request` noted: tells the driver the tool's result ([`DriverHooks`]'s
-    /// `step_result`; an error as its text). The result itself is left as it is.
+    /// `complete_step`; an error as its text). The result itself is left as it is.
     async fn on_response(
         &self,
         _tool_name: &str,
@@ -164,7 +164,7 @@ impl ToolMiddleware for CoordMiddleware {
         };
         if let Some(hook) = self
             .driver_of(&run_cxt)
-            .and_then(|d| d.step_result.as_ref())
+            .and_then(|d| d.complete_step.as_ref())
         {
             let told = match result {
                 Ok(v) => Ok(v.clone()),
