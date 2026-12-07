@@ -98,19 +98,21 @@ fn is_default_delay(v: &u64) -> bool {
     *v == DEFAULT_STEP_DELAY_MS
 }
 
-/// The JSON document of a plan and the plan that runs, in one type.
-///
-/// The body is a tree of [`Node`]s (`steps` in JSON): plain steps, sequences, loops and
-/// branches. Steps go in tree order, each with the positional id [`assign_ids`] gives it.
-/// A step's `pre_conds`, `post_conds` and `warn_on_fail` are the step's own members.
-///
-/// `kind` is a string, `"sequence"` when missing; it documents what runs the plan and is not
-/// checked here.
-///
-/// Not supported yet: `branch` and `loop` nodes. They need the engine's `eval` to evaluate
-/// their CEL `cond`, which is unimplemented. When a run reaches one, [`Plan::next_steps`] ends
-/// the run with [`Run::fail`], naming the node, and gives no step. Sequences and plain steps
-/// work fully.
+#[doc = include_str!("../docs/plan/overview.md")]
+#[doc = ""]
+#[doc = include_str!("../docs/plan/plan_and_step_tools.md")]
+#[doc = ""]
+#[doc = include_str!("../docs/plan/running_a_step.md")]
+#[doc = ""]
+#[doc = include_str!("../docs/plan/example_seq.md")]
+#[doc = ""]
+#[doc = "```json"]
+#[doc = include_str!("../docs/plan/example_seq.json")]
+#[doc = "```"]
+#[doc = ""]
+#[doc = include_str!("../docs/plan/example_with_if.md")]
+#[doc = ""]
+#[doc = include_str!("../docs/plan/example_with_loop.md")]
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SequencePlan {

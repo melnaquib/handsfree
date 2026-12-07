@@ -52,10 +52,8 @@ pub struct Segment {
     pub pass: Option<u32>,
 }
 
-/// A positional, outline-style id assigned by the system: `3.2.1` is the first child of the
-/// second child of the third node. The depth is the number of segments; the plan id is not part
-/// of it. `3#2.1` is the first child of the second pass of block 3.
-///
+#[doc = include_str!("../docs/plan/step_ids.md")]
+#[doc = ""]
 /// Text, JSON (a string) and [`FromStr`]/[`Display`](fmt::Display) agree; the JSON Schema is a
 /// string with [`STEP_ID_PATTERN`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -257,7 +255,7 @@ fn is_default<T: Default + PartialEq>(v: &T) -> bool {
     *v == T::default()
 }
 
-/// The settings of one plain step.
+#[doc = include_str!("../docs/plan/step_spec.md")]
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct StepSpec {
