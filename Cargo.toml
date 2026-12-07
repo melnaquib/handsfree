@@ -48,6 +48,9 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 async-trait = "0.1"
 linkme = "0.3"
+async-stream = "0.3"
+futures-core = "0.3"
+tokio-stream = "0.1"
 
 # Expressions (CEL): exact pin, `json` feature for `Value::json()` (tech stack, ADR 0002)
 cel = { version = "=0.15.0", features = ["json"] }

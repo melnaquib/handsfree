@@ -373,6 +373,8 @@ pub struct Run {
     /// mark.
     waiton: Option<String>,
     state: Mutex<RunState>,
+    /// Woken whenever the run's state changes, so [`Run::wait_until`] can wait without polling.
+    changed: tokio::sync::Notify,
 }
 
 impl Run {
@@ -385,6 +387,7 @@ impl Run {
             prerun: None,
             waiton: None,
             state: Mutex::default(),
+            changed: tokio::sync::Notify::new(),
         }
     }
 
@@ -432,6 +435,7 @@ impl Run {
         self.state()
             .skipped
             .insert(step_id.to_string(), message.into());
+        self.changed.notify_waiters();
     }
 
     /// The skipped steps, by step id, with why.
@@ -464,6 +468,7 @@ impl Run {
         self.state()
             .completed
             .insert(step_id.to_string(), Completed { start, end, value });
+        self.changed.notify_waiters();
     }
 
     /// The steps completed so far, by step id.
@@ -481,6 +486,8 @@ impl Run {
         }
         st.end_step_id = Some(step_id.to_string());
         st.ended = Some(RunEnd::from_success(success));
+        drop(st);
+        self.changed.notify_waiters();
         true
     }
 
@@ -496,6 +503,8 @@ impl Run {
             st.end_step_id = Some(step_id.to_string());
             st.ended = Some(RunEnd::Failure);
         }
+        drop(st);
+        self.changed.notify_waiters();
     }
 
     /// A step failed and the plan says to go on (`warn_on_fail`): records a warning only.
@@ -522,6 +531,21 @@ impl Run {
     #[must_use]
     pub fn failure(&self) -> Option<StepFailure> {
         self.state().failure.clone()
+    }
+
+    /// Waits until `done(self)` is true, checking again each time the run changes. Returns at once
+    /// if it is already true.
+    pub async fn wait_until(&self, done: impl Fn(&Run) -> bool) {
+        loop {
+            let notified = self.changed.notified();
+            tokio::pin!(notified);
+            // Register before checking, so a change between the check and the wait is not lost.
+            notified.as_mut().enable();
+            if done(self) {
+                return;
+            }
+            notified.await;
+        }
     }
 
     /// The failures that only warned.
@@ -565,6 +589,9 @@ pub enum DriverPlanError {
     /// A run names a `prerun` the driver does not have.
     #[error("unknown prerun run `{0}`")]
     UnknownPrerun(String),
+    /// The driver has no run with this id.
+    #[error("unknown run `{0}`")]
+    UnknownRun(String),
     /// A run id is already taken.
     #[error("run `{0}` already exists")]
     DuplicateRun(String),

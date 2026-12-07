@@ -141,9 +141,12 @@ fn targets_are_parsed_once() {
 }
 
 #[tokio::test]
-async fn do_run_is_empty_and_a_driver_without_a_store_says_unsupported() {
+async fn a_driver_without_a_store_says_unsupported_and_has_no_runs() {
     let d = Bare(two_maps().unwrap());
-    assert_eq!(d.do_run("anything").await, Ok(()));
+    assert_eq!(
+        d.do_run("anything").await,
+        Err(DriverPlanError::UnknownRun("anything".into()))
+    );
     let plan: Arc<dyn Plan> = Arc::new(SequencePlan::new("p"));
     assert_eq!(d.add_plan(plan), Err(DriverPlanError::Unsupported("plans")));
     assert_eq!(
@@ -182,4 +185,86 @@ fn a_plan_store_checks_runs_and_assigns_ids() {
         store.submit_run(Run::new("p", 1).with_id(" ")),
         Err(DriverPlanError::EmptyRunId)
     );
+}
+
+/// A driver with a plan store whose `run_step` and `complete_step` are filled in, to see the loop.
+struct Stored {
+    maps: StepSet<()>,
+    store: PlanRuns,
+    fail_on: Option<&'static str>,
+    done: std::sync::Mutex<Vec<String>>,
+}
+impl Driver for Stored {
+    type Run = ();
+    fn steps(&self) -> &StepSet<()> {
+        &self.maps
+    }
+    fn start_run(&self) -> DriverRunContext<()> {
+        DriverRunContext::empty()
+    }
+    fn get_plan_rev(&self, id: &str, rev: u64) -> Option<Arc<dyn Plan>> {
+        self.store.get_plan_rev(id, rev)
+    }
+    fn get_run(&self, id: &str) -> Option<Arc<Run>> {
+        self.store.get_run(id)
+    }
+    async fn run_step(&self, _run: &Run, id: &str) -> Result<Value, StepError> {
+        if self.fail_on == Some(id) {
+            return Err(StepError::BadArgs("boom".into()));
+        }
+        Ok(Value::from(id))
+    }
+    fn complete_step(&self, run: &Run, id: &str, result: Value, at: std::time::SystemTime) {
+        self.done.lock().unwrap().push(id.to_string());
+        run.complete(id, at, at, result);
+    }
+}
+
+fn stored(fail_on: Option<&'static str>) -> (Stored, String) {
+    let d = Stored {
+        maps: two_maps().unwrap(),
+        store: PlanRuns::new(),
+        fail_on,
+        done: Default::default(),
+    };
+    let steps = ["1", "2", "3"]
+        .map(|t| {
+            Node::Step(StepSpec {
+                title: t.into(),
+                ..StepSpec::default()
+            })
+        })
+        .to_vec();
+    d.store
+        .add_plan(Arc::new(SequencePlan::new("p").with_nodes(steps)))
+        .unwrap();
+    let id = d.store.submit_run(Run::new("p", 1)).unwrap();
+    (d, id)
+}
+
+#[tokio::test]
+async fn do_run_runs_each_step_in_order_and_completes_it() {
+    let (d, id) = stored(None);
+    assert_eq!(d.do_run(&id).await, Ok(()));
+    assert_eq!(*d.done.lock().unwrap(), ["1", "2", "3"]);
+    assert_eq!(d.get_run(&id).unwrap().completed().len(), 3);
+}
+
+#[tokio::test]
+async fn do_run_fails_the_run_at_a_failing_step_and_goes_no_further() {
+    let (d, id) = stored(Some("2"));
+    assert_eq!(d.do_run(&id).await, Ok(()));
+    assert_eq!(*d.done.lock().unwrap(), ["1"]);
+    let run = d.get_run(&id).unwrap();
+    assert_eq!(run.ended(), Some(RunEnd::Failure));
+    assert_eq!(run.failure().unwrap().step_id, "2");
+}
+
+#[tokio::test]
+async fn the_default_run_step_answers_unsupported() {
+    let bare = Bare(two_maps().unwrap());
+    assert!(matches!(
+        bare.run_step(&Run::new("p", 1), "1").await,
+        Err(StepError::Unsupported("run_step"))
+    ));
 }

@@ -12,6 +12,7 @@ pub mod human;
 mod plan;
 mod plan_tree;
 mod registry;
+mod run_steps;
 mod sequence;
 mod step_set;
 pub mod utils;
@@ -39,6 +40,7 @@ pub use plan_tree::{
     StepIdError, StepSpec, STEP_ID_PATTERN,
 };
 pub use registry::{drivers, DriverEntry, ErasedDriver, DRIVERS};
+pub use run_steps::{run_steps, step_turns};
 pub use sequence::{run_sequence, ApprovalMode, Call, SequenceError};
 pub use step_set::{
     Discovery, DriverCaps, IntoStep, StepFn, StepKind, StepSet, WithCtx, WithoutCtx,
@@ -125,13 +127,68 @@ pub trait Driver {
         Err(DriverPlanError::Unsupported("runs"))
     }
 
-    /// Does the run `run_id` names. Empty for now: it does nothing and succeeds.
+    /// Does the run `run_id` names: for each turn of its steps ([`step_turns`]), runs each step
+    /// ([`Driver::run_step`]), records its result ([`Driver::complete_step`]) and reports progress
+    /// ([`Driver::report_progress`]). A step that fails fails the run ([`Run::fail`]). Loops, branches,
+    /// conditions and `warn_on_fail` come later.
     ///
     /// # Errors
-    /// None for now.
-    fn do_run(&self, run_id: &str) -> impl Future<Output = Result<(), DriverPlanError>> + Send {
-        let _ = run_id;
-        async { Ok(()) }
+    /// `UnknownRun` if the driver has no such run; `UnknownPlan` if it lacks the run's plan.
+    fn do_run(&self, run_id: &str) -> impl Future<Output = Result<(), DriverPlanError>> + Send
+    where
+        Self: Sync,
+    {
+        async move {
+            let run = self
+                .get_run(run_id)
+                .ok_or_else(|| DriverPlanError::UnknownRun(run_id.to_string()))?;
+            let plan = self
+                .get_plan_rev(run.plan_id(), run.plan_rev())
+                .ok_or_else(|| DriverPlanError::UnknownPlan {
+                    plan_id: run.plan_id().to_string(),
+                    rev: run.plan_rev(),
+                })?;
+            let mut turns = std::pin::pin!(step_turns(Arc::clone(&run), plan));
+            while let Some(ids) =
+                std::future::poll_fn(|cx| futures_core::Stream::poll_next(turns.as_mut(), cx)).await
+            {
+                for id in ids {
+                    match self.run_step(&run, &id).await {
+                        Ok(result) => {
+                            self.complete_step(&run, &id, result, std::time::SystemTime::now());
+                        }
+                        Err(e) => run.fail(&id, e.to_string()),
+                    }
+                    self.report_progress(None, Some(format!("step {id}")));
+                }
+            }
+            Ok(())
+        }
+    }
+
+    /// Runs one step of a run and gives its result. Empty for now: it answers `Unsupported`, so
+    /// `do_run` fails the run.
+    ///
+    /// # Errors
+    /// `Unsupported` until a driver builds it.
+    fn run_step(
+        &self,
+        run: &Run,
+        step_id: &str,
+    ) -> impl Future<Output = Result<serde_json::Value, StepError>> + Send {
+        let _ = (run, step_id);
+        async { Err(StepError::Unsupported("run_step")) }
+    }
+
+    /// Records the result of a step and when it finished. Empty for now.
+    fn complete_step(
+        &self,
+        run: &Run,
+        step_id: &str,
+        result: serde_json::Value,
+        timestamp: std::time::SystemTime,
+    ) {
+        let _ = (run, step_id, result, timestamp);
     }
 
     /// The plan a run follows: the exact id and rev the run names, not the latest.
