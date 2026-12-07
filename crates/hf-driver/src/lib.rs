@@ -10,7 +10,7 @@ mod coord_middleware;
 mod error;
 pub mod human;
 mod plan;
-mod plan_def;
+mod plan_tree;
 mod registry;
 mod sequence;
 mod step_set;
@@ -31,8 +31,8 @@ pub use hf_driver_macros::{
 };
 pub use linkme;
 pub use plan::{Completed, EvalResult, Plan, PlanRuns, Run, RunEnd, SequencePlan, StepFailure};
-pub use plan_def::{
-    assign_ids, Approval, BranchDef, Danger, LoopDef, Node, PlanDef, Segment, SequenceDef, StepId,
+pub use plan_tree::{
+    assign_ids, Approval, BranchDef, Danger, LoopDef, Node, Segment, SequenceDef, StepId,
     StepIdError, StepSpec, STEP_ID_PATTERN,
 };
 pub use registry::{drivers, DriverEntry, ErasedDriver, DRIVERS};

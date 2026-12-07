@@ -4,6 +4,26 @@ use std::time::{Duration, SystemTime};
 use serde_json::json;
 
 use super::*;
+use crate::plan_tree::{BranchDef, LoopDef, SequenceDef};
+
+fn step(title: &str) -> Node {
+    Node::Step(StepSpec {
+        title: title.into(),
+        ..StepSpec::default()
+    })
+}
+
+fn flat(n: usize) -> SequencePlan {
+    SequencePlan::new("p1").with_nodes((1..=n).map(|i| step(&i.to_string())).collect())
+}
+
+fn cond() -> Expr {
+    Expr {
+        scheme: "cel".into(),
+        kind: "bool".into(),
+        body: "true".into(),
+    }
+}
 
 #[test]
 fn a_sequence_plan_has_its_id() {
@@ -101,23 +121,91 @@ fn a_plan_has_id_name_and_descr() {
 
 #[test]
 fn a_sequence_gives_the_first_step_not_yet_completed() {
-    let p = SequencePlan::new("p1").with_steps(["a", "b", "c"]);
+    let p = flat(3);
     let run = Run::new("p1", 1);
-    assert_eq!(p.next_steps(&run), ["a"]);
+    assert_eq!(p.next_steps(&run), ["1"]);
     let t = SystemTime::UNIX_EPOCH;
-    run.complete("a", t, t, json!(null));
-    assert_eq!(p.next_steps(&run), ["b"]);
-    run.complete("b", t, t, json!(null));
-    run.complete("c", t, t, json!(null));
+    run.complete("1", t, t, json!(null));
+    assert_eq!(p.next_steps(&run), ["2"]);
+    run.complete("2", t, t, json!(null));
+    run.complete("3", t, t, json!(null));
     assert!(p.next_steps(&run).is_empty());
+    assert_eq!(run.ended(), None);
+}
+
+#[test]
+fn steps_go_in_tree_order_through_nested_sequences() {
+    let inner = Node::Sequence(SequenceDef {
+        steps: vec![step("a"), step("b")],
+        ..SequenceDef::default()
+    });
+    let p = SequencePlan::new("p1").with_nodes(vec![step("x"), inner, step("y")]);
+    let run = Run::new("p1", 1);
+    let t = SystemTime::UNIX_EPOCH;
+    let mut order = Vec::new();
+    while let Some(id) = p.next_steps(&run).pop() {
+        order.push(id.clone());
+        run.complete(&id, t, t, json!(null));
+    }
+    assert_eq!(order, ["1", "2.1", "2.2", "3"]);
 }
 
 #[test]
 fn no_steps_go_once_the_run_has_ended() {
-    let p = SequencePlan::new("p1").with_steps(["a", "b"]);
+    let p = flat(2);
     let run = Run::new("p1", 1);
     run.end("s9", Some(true));
     assert!(p.next_steps(&run).is_empty());
+}
+
+#[test]
+fn a_branch_or_loop_fails_the_run_naming_the_node() {
+    let branch = Node::Branch(BranchDef {
+        title: String::new(),
+        descr: String::new(),
+        cond: cond(),
+        then: vec![step("a")],
+        else_: vec![],
+    });
+    let p = SequencePlan::new("p1").with_nodes(vec![step("x"), branch]);
+    let run = Run::new("p1", 1);
+    let t = SystemTime::UNIX_EPOCH;
+    run.complete("1", t, t, json!(null));
+    assert!(p.next_steps(&run).is_empty());
+    assert_eq!(run.ended(), Some(RunEnd::Failure));
+    let f = run.failure().unwrap();
+    assert_eq!(f.step_id, "2");
+    assert!(f.message.contains("branch node 2"), "{}", f.message);
+
+    let p = SequencePlan::new("p1").with_nodes(vec![Node::Loop(LoopDef::default())]);
+    let run = Run::new("p1", 1);
+    assert!(p.next_steps(&run).is_empty());
+    assert!(run.failure().unwrap().message.contains("loop node 1"));
+}
+
+#[test]
+fn a_steps_conditions_and_warn_flag_come_from_the_tree() {
+    let spec = StepSpec {
+        pre_conds: vec![cond()],
+        post_conds: vec![cond(), cond()],
+        warn_on_fail: true,
+        ..StepSpec::default()
+    };
+    let p = SequencePlan::new("p1").with_nodes(vec![step("a"), Node::Step(spec)]);
+    assert!(p.pre_conds("1").is_empty());
+    assert_eq!((p.pre_conds("2").len(), p.post_conds("2").len()), (1, 2));
+    assert!(p.pre_conds("nope").is_empty());
+    assert!(!p.warn_on_fail("1") && p.warn_on_fail("2"));
+}
+
+#[test]
+fn kind_is_a_string_defaulting_to_sequence() {
+    assert_eq!(SequencePlan::new("p1").kind(), "sequence");
+    let p: SequencePlan = serde_json::from_value(json!({"id": "a", "rev": 1})).unwrap();
+    assert_eq!(p.kind(), "sequence");
+    let p: SequencePlan =
+        serde_json::from_value(json!({"id": "a", "rev": 1, "kind": "fsm"})).unwrap();
+    assert_eq!(p.kind(), "fsm");
 }
 
 #[test]
@@ -128,11 +216,9 @@ fn conditions_are_empty_by_default() {
 
 #[test]
 fn a_failure_stops_the_run_unless_the_plan_says_warn() {
-    let p = SequencePlan::new("p1")
-        .with_steps(["a", "b"])
-        .with_warn_on_fail("b");
-    assert!(!p.warn_on_fail("a"));
-    assert!(p.warn_on_fail("b"));
+    let p = flat(2).with_warn_on_fail("2");
+    assert!(!p.warn_on_fail("1"));
+    assert!(p.warn_on_fail("2"));
 
     let run = Run::new("p1", 1);
     run.warn("b", "slow");
@@ -165,11 +251,11 @@ fn run_end_maps_its_success_flag_and_the_first_end_stays() {
 
 #[test]
 fn a_skipped_step_is_passed_over_and_the_run_goes_on() {
-    let p = SequencePlan::new("p1").with_steps(["a", "b"]);
+    let p = flat(2);
     let run = Run::new("p1", 1);
-    run.skip("a", "pre-condition false");
-    assert_eq!(p.next_steps(&run), ["b"]);
-    assert_eq!(run.skipped()["a"], "pre-condition false");
+    run.skip("1", "pre-condition false");
+    assert_eq!(p.next_steps(&run), ["2"]);
+    assert_eq!(run.skipped()["1"], "pre-condition false");
     assert_eq!(run.ended(), None);
 }
 
