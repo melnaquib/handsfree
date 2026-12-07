@@ -6,6 +6,7 @@ mod plan_tools;
 mod types;
 
 use hf_driver_a11y as _;
+use pmcp::server::simple_resources::{ResourceCollection, StaticResource};
 use pmcp::types::capabilities::ServerCapabilities;
 use pmcp::{Server, TypedTool};
 use serde_json::json;
@@ -13,6 +14,21 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use types::*;
 use validator::Validate;
+
+/// The URI of the resource that holds the server's instructions. pmcp 2.23 cannot send the MCP
+/// `instructions` field of `initialize`, so they are a resource.
+pub const INSTRUCTIONS_URI: &str = "handsfree://instructions";
+
+/// The resources of the server: its instructions, as Markdown.
+#[must_use]
+pub fn resources() -> ResourceCollection {
+    ResourceCollection::new().add_resource(
+        StaticResource::new_text(INSTRUCTIONS_URI, include_str!("instructions.md"))
+            .with_name("instructions")
+            .with_description("How to use the handsfree tools: single steps, plans and runs.")
+            .with_mime_type("text/markdown"),
+    )
+}
 
 /// Build the Handeye server
 ///
@@ -23,6 +39,7 @@ pub fn build_handeye_server() -> pmcp::Result<Server> {
         .name("hf-handeye")
         .version("1.0.0")
         .capabilities(ServerCapabilities::tools_only())
+        .resources(resources())
         .tool(
             "add",
             TypedTool::new("add", |input: AddInput, _extra| {
@@ -63,6 +80,34 @@ pub fn build_handeye_server() -> pmcp::Result<Server> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pmcp::RequestHandlerExtra;
+
+    #[tokio::test]
+    async fn the_instructions_are_a_markdown_resource() {
+        use pmcp::server::ResourceHandler;
+        let collection = resources();
+        let listed = ResourceHandler::list(&collection, None, RequestHandlerExtra::default())
+            .await
+            .unwrap();
+        assert_eq!(listed.resources.len(), 1);
+        assert_eq!(listed.resources[0].uri, INSTRUCTIONS_URI);
+        assert_eq!(
+            listed.resources[0].mime_type.as_deref(),
+            Some("text/markdown")
+        );
+        let read = ResourceHandler::read(
+            &collection,
+            INSTRUCTIONS_URI,
+            RequestHandlerExtra::default(),
+        )
+        .await
+        .unwrap();
+        let text = serde_json::to_string(&read).unwrap();
+        assert!(
+            text.contains("run_cxt") && text.contains("handsfree"),
+            "{text}"
+        );
+    }
 
     #[tokio::test]
     async fn test_server_builds() {

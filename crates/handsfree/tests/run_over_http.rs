@@ -35,7 +35,9 @@ fn call(id: u64, tool: &str, args: Value) -> Value {
 fn answer(reply: &Value) -> Value {
     assert!(reply.get("error").is_none(), "{reply}");
     assert_ne!(reply["result"]["isError"], json!(true), "{reply}");
-    let text = reply["result"]["content"][0]["text"].as_str().expect("text");
+    let text = reply["result"]["content"][0]["text"]
+        .as_str()
+        .expect("text");
     serde_json::from_str(text).unwrap_or(Value::String(text.into()))
 }
 
@@ -47,7 +49,11 @@ async fn a_run_waits_for_the_steps_tool_call_and_ends_with_it() {
     let plan = json!({"id": "p", "rev": 1, "pre_delay_ms": 0, "post_delay_ms": 0, "steps": [
         {"kind": "step", "title": "end", "method": "a11y_run_end"},
         {"kind": "step", "title": "never"}]});
-    let planned = post(addr, call(1, "plan", json!({"driver": "a11y", "plan": plan}))).await;
+    let planned = post(
+        addr,
+        call(1, "plan", json!({"driver": "a11y", "plan": plan})),
+    )
+    .await;
     assert_eq!(answer(&planned)["plan_id"], "p");
 
     // The run call stays open: it waits for the step's tool call.
@@ -73,5 +79,32 @@ async fn a_run_waits_for_the_steps_tool_call_and_ends_with_it() {
         .expect("the run did not finish")
         .unwrap();
     assert_eq!(answer(&reply)["run_id"], "run-1");
+    h.stop().await;
+}
+
+#[tokio::test]
+async fn the_instructions_are_listed_and_read_as_a_resource() {
+    let cfg = RunConfig::default().with_http_addr(SocketAddr::from(([127, 0, 0, 1], 0)));
+    let h = start_mcp_http(&cfg).await.unwrap();
+    let addr = h.addr();
+    let listed = post(
+        addr,
+        json!({"jsonrpc": "2.0", "id": 1, "method": "resources/list", "params": {}}),
+    )
+    .await;
+    assert_eq!(
+        listed["result"]["resources"][0]["uri"], "handsfree://instructions",
+        "{listed}"
+    );
+    let read = post(
+        addr,
+        json!({"jsonrpc": "2.0", "id": 2, "method": "resources/read",
+               "params": {"uri": "handsfree://instructions"}}),
+    )
+    .await;
+    let text = read["result"]["contents"][0]["text"]
+        .as_str()
+        .expect("text");
+    assert!(text.contains("run_cxt"), "{read}");
     h.stop().await;
 }

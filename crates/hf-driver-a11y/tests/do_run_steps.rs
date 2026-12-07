@@ -183,3 +183,110 @@ async fn a_tool_that_fails_fails_the_run() {
     assert_eq!(run.failure().unwrap().step_id, "1");
     assert!(run.completed().is_empty());
 }
+
+fn cel(body: &str) -> hf_core::Expr {
+    hf_core::Expr {
+        scheme: "cel".into(),
+        kind: "bool".into(),
+        body: body.into(),
+    }
+}
+
+fn driver_with_steps(specs: Vec<StepSpec>) -> (A11yDriver, String) {
+    let d =
+        A11yDriver::with_provider(xa11y::mock::build_provider()).with_step_delays(Some(0), Some(0));
+    let nodes = specs.into_iter().map(Node::Step).collect();
+    d.add_plan(Arc::new(SequencePlan::new("p").with_nodes(nodes)))
+        .unwrap();
+    let id = d.add_run(Run::new("p", 1)).unwrap();
+    (d, id)
+}
+
+fn doing(
+    d: &A11yDriver,
+    id: &str,
+) -> tokio::task::JoinHandle<Result<(), hf_driver::DriverPlanError>> {
+    let (d, id) = (d.clone(), id.to_string());
+    tokio::spawn(async move { d.do_run(&id).await })
+}
+
+#[tokio::test]
+async fn conditions_are_evaluated_by_cel_over_the_results_of_the_steps_done() {
+    let (d, id) = driver_with_steps(vec![
+        StepSpec {
+            post_conds: vec![cel("size(steps) == 1 && steps['1'] != null")],
+            ..StepSpec::default()
+        },
+        StepSpec {
+            pre_conds: vec![cel("'1' in steps"), cel("!('2' in steps)")],
+            ..StepSpec::default()
+        },
+    ]);
+    let mut client = Client::start(&d).await;
+    let running = doing(&d, &id);
+    for (n, step) in [(2, "1"), (3, "2")] {
+        client.call(n, &id, step, WINDOW);
+        let reply = client.reply().await;
+        assert!(reply.get("error").is_none(), "{reply}");
+    }
+    assert_eq!(running.await.unwrap(), Ok(()));
+    let run = d.get_run(&id).unwrap();
+    assert_eq!(run.ended(), None);
+    assert_eq!(run.post_conds("1"), Some(vec![true]));
+    assert_eq!(run.pre_conds("2"), Some(vec![true, true]));
+}
+
+#[tokio::test]
+async fn a_false_pre_condition_skips_the_step_and_the_next_one_goes() {
+    let (d, id) = driver_with_steps(vec![
+        StepSpec {
+            pre_conds: vec![cel("1 == 2")],
+            ..StepSpec::default()
+        },
+        StepSpec::default(),
+    ]);
+    let mut client = Client::start(&d).await;
+    let running = doing(&d, &id);
+    client.call(2, &id, "2", WINDOW);
+    let reply = client.reply().await;
+    assert!(reply.get("error").is_none(), "{reply}");
+    assert_eq!(running.await.unwrap(), Ok(()));
+    let run = d.get_run(&id).unwrap();
+    assert!(run.skipped().contains_key("1"));
+    assert_eq!(run.pre_conds("1"), Some(vec![false]));
+    assert_eq!(run.completed().len(), 1);
+}
+
+#[tokio::test]
+async fn a_condition_that_cannot_be_evaluated_fails_the_run_with_its_message() {
+    let (d, id) = driver_with_steps(vec![StepSpec {
+        pre_conds: vec![cel("steps['9'] == 1")],
+        ..StepSpec::default()
+    }]);
+    assert_eq!(d.do_run(&id).await, Ok(()));
+    let run = d.get_run(&id).unwrap();
+    assert_eq!(run.ended(), Some(RunEnd::Failure));
+    let failure = run.failure().unwrap();
+    assert_eq!(failure.step_id, "1");
+    assert!(
+        failure.message.contains("steps['9']"),
+        "{}",
+        failure.message
+    );
+}
+
+#[tokio::test]
+async fn a_false_post_condition_fails_the_run() {
+    let (d, id) = driver_with_steps(vec![StepSpec {
+        post_conds: vec![cel("steps['1'] == 'never'")],
+        ..StepSpec::default()
+    }]);
+    let mut client = Client::start(&d).await;
+    let running = doing(&d, &id);
+    client.call(2, &id, "1", WINDOW);
+    let _ = client.reply().await;
+    assert_eq!(running.await.unwrap(), Ok(()));
+    let run = d.get_run(&id).unwrap();
+    assert_eq!(run.ended(), Some(RunEnd::Failure));
+    assert!(run.failure().unwrap().message.contains("post-condition 1"));
+}

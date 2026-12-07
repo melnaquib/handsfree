@@ -10,6 +10,8 @@ description = "Shared driver machinery: steps registered by name, driver_caps, r
 
 [dependencies]
 async-trait = { workspace = true }
+# CEL, the expression language of conditions (ADR 0002): exact pin, `json` feature, in the workspace.
+cel = { workspace = true }
 linkme = { workspace = true }
 hf-config = { path = "../hf-config" }
 hf-core = { path = "../hf-core" }
