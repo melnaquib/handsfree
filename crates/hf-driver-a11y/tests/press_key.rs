@@ -36,7 +36,8 @@ impl InputProvider for Recording {
         self.0.lock().unwrap().push(format!("up {key:?}"));
         Ok(())
     }
-    fn type_text(&self, _: &str) -> XaResult<()> {
+    fn type_text(&self, text: &str) -> XaResult<()> {
+        self.0.lock().unwrap().push(format!("text {text}"));
         Ok(())
     }
     fn pointer_drag(
@@ -93,4 +94,21 @@ async fn a_bad_key_is_refused_and_sends_nothing() {
         Err(StepError::BadArgs(_))
     ));
     assert!(rec.0.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn text_is_typed_with_the_keyboard_into_the_focus() {
+    let (d, rec) = driver();
+    let out = d
+        .type_keys(
+            hf_driver_a11y::TypeKeysStepInput {
+                run_cxt: None,
+                text: "trips to spain".into(),
+            },
+            RequestHandlerExtra::default(),
+        )
+        .await
+        .unwrap();
+    assert!(out.dispatched);
+    assert_eq!(*rec.0.lock().unwrap(), ["text trips to spain"]);
 }

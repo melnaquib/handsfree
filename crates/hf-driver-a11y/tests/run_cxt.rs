@@ -37,7 +37,7 @@ impl Transport for ChannelTransport {
     }
 }
 
-const STEPS: [&str; 18] = [
+const STEPS: [&str; 19] = [
     "call_llm",
     "call_jev",
     "window_info",
@@ -45,6 +45,7 @@ const STEPS: [&str; 18] = [
     "list_windows",
     "search",
     "press_key",
+    "type_keys",
     "tree",
     "user_confirm",
     "user_notify",

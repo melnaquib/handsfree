@@ -121,6 +121,22 @@ pub struct PressKeyStepOutput {
     pub dispatched: bool,
 }
 
+/// Input of `type_keys`.
+#[step_act_input]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct TypeKeysStepInput {
+    /// The text to type, as key presses, into whatever has the keyboard focus. It is never
+    /// logged.
+    pub text: String,
+}
+
+/// Output of `type_keys`: the keys were sent.
+#[step_act_output]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct TypeKeysStepOutput {
+    pub dispatched: bool,
+}
+
 /// Input of `launch_program`.
 #[step_act_input]
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
