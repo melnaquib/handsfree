@@ -203,3 +203,36 @@ async fn a_launched_program_gets_the_environment_it_is_given() {
     assert_eq!(std::fs::read_to_string(&out).unwrap(), "on");
     let _ = std::fs::remove_file(&out);
 }
+
+#[tokio::test]
+async fn a_search_for_a_role_that_does_not_exist_says_so() {
+    let d = A11yDriver::with_provider(provider());
+    let search = async |selector: &str| {
+        d.search(
+            hf_driver_a11y::SearchStepInput {
+                run_cxt: None,
+                selector: selector.into(),
+                limit: None,
+            },
+            RequestHandlerExtra::default(),
+        )
+        .await
+        .unwrap()
+    };
+    let wrong = search("text_box").await;
+    assert_eq!(wrong.total, 0);
+    let hint = wrong.hint.expect("a hint");
+    assert!(
+        hint.contains("`text_box` is not a role") && hint.contains("text_field"),
+        "{hint}"
+    );
+    // A real role that matches nothing, and a real match, give no hint.
+    assert!(search(r#"button[name="no such button"]"#)
+        .await
+        .hint
+        .is_none());
+    assert!(search("button").await.hint.is_none());
+    // A target that cannot be resolved says it too.
+    let err = sel("text_box").resolve(&provider()).unwrap_err();
+    assert!(err.to_string().contains("is not a role"), "{err}");
+}

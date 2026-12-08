@@ -73,6 +73,9 @@ pub struct SearchStepOutput {
     /// Applications that could not be searched (a browser without an accessibility tree), with why.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unavailable: Vec<UnavailableApp>,
+    /// Said when nothing matched and the selector names a role that does not exist.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
 }
 
 /// Input of `node_info`.

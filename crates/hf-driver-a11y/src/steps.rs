@@ -129,7 +129,13 @@ impl A11yDriver {
         blocking(move || {
             let (found, skipped) = find_all(&d.provider()?, &input.selector)?;
             let limit = input.limit.unwrap_or(DEFAULT_SEARCH).min(MAX_SEARCH);
+            let hint = if found.is_empty() {
+                crate::target::unknown_roles_hint(&input.selector)
+            } else {
+                None
+            };
             Ok(SearchStepOutput {
+                hint,
                 total: found.len(),
                 nodes: found
                     .iter()

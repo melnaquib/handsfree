@@ -449,6 +449,29 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_duckduckgo_plan_example_is_a_plan_and_run_input_with_the_ids_the_step_calls_use() {
+        let input: PlanAndRunInput =
+            serde_json::from_str(include_str!("examples/duckduckgo_plan_1.json")).unwrap();
+        let plan = &input.plan.plan;
+        assert_eq!(
+            (plan.id(), input.run.run_id.as_deref()),
+            ("ddg-1", Some("p1"))
+        );
+        let ids: Vec<String> = plan.step_ids().iter().map(|(i, _)| i.to_string()).collect();
+        // The branch holds the launch: its call is `2-1.1`; the steps after it are 3 to 7.
+        assert_eq!(ids, ["1", "2", "2-1.1", "3", "4", "5", "6", "7"]);
+        use hf_driver::Plan;
+        let branch = plan.branch("2").expect("node 2 is a branch");
+        assert_eq!(branch.cond.body, "steps['1'].total == 0");
+        assert_eq!(branch.branches, 2);
+        assert_eq!(
+            plan.step_spec("2-1.1").unwrap().method.as_deref(),
+            Some("a11y_launch_program")
+        );
+        assert!(plan.step_spec("2").is_none(), "a branch is not a step");
+    }
+
     #[tokio::test]
     async fn each_finished_step_is_reported_until_the_run_is_done() {
         let reports = Arc::new(Reports::default());

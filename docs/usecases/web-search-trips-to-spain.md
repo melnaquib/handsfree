@@ -196,7 +196,7 @@ plan 2 (new plan id, run_id "p2"):  4, 5 (https://duckduckgo.com/?q=example.com+
 answer with the top 3 of step 7 of plan 2
 ```
 
-The plan's own `pre_delay_ms` (3 s by default, before each step) gives the window and the page time.
+The `plan_and_run` input of plan 1 is `crates/hf-handeye-core/src/examples/duckduckgo_plan_1.json` (a test parses it). Its `pre_delay_ms` is 3 s before each step, which gives the window and the page time.
 Not verified on a real run yet: Claude Code runs a turn's calls one after another (bead
 hf-k3q.8.5), so this prompt needs a client that runs them together.
 

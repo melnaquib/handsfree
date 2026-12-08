@@ -29,9 +29,10 @@ impl Target {
         let (mut found, skipped) = find_all(provider, &self.0)?;
         match found.len() {
             0 => Err(StepError::BadTarget(format!(
-                "selector {:?} matches nothing{}",
+                "selector {:?} matches nothing{}{}",
                 self.0,
-                skipped_note(&skipped)
+                skipped_note(&skipped),
+                unknown_roles_hint(&self.0).map_or_else(String::new, |h| format!(" ({h})"))
             ))),
             1 => Ok(found.remove(0)),
             n => Err(StepError::BadTarget(format!(
@@ -40,6 +41,67 @@ impl Target {
             ))),
         }
     }
+}
+
+/// The role names a selector uses that are not roles: lowercase names (`text_box`) that xa11y
+/// treats as a platform role and so matches nothing, with no error. Roles are the snake_case names of
+/// `xa11y::Role` (`text_field`, `check_box`, ...); platform names have capitals (`AXButton`).
+pub(crate) fn unknown_roles(selector: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let (mut depth, mut quote) = (0_usize, None::<char>);
+    let mut at_start = true;
+    let mut chars = selector.chars().peekable();
+    while let Some(c) = chars.next() {
+        if let Some(q) = quote {
+            if c == q {
+                quote = None;
+            }
+            continue;
+        }
+        match c {
+            '"' | '\'' => quote = Some(c),
+            '[' | '(' => depth += 1,
+            ']' | ')' => depth = depth.saturating_sub(1),
+            c if depth == 0 && (c.is_whitespace() || matches!(c, '>' | ',' | '+' | '~')) => {
+                at_start = true;
+            }
+            c if depth == 0 && at_start && (c.is_ascii_alphabetic() || c == '_') => {
+                let mut name = String::from(c);
+                while let Some(&n) = chars.peek() {
+                    if n.is_ascii_alphanumeric() || n == '_' {
+                        name.push(n);
+                        chars.next();
+                    } else {
+                        break;
+                    }
+                }
+                at_start = false;
+                let lower = name
+                    .chars()
+                    .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '_');
+                if lower && xa11y::Role::from_snake_case(&name).is_none() && !found.contains(&name)
+                {
+                    found.push(name);
+                }
+            }
+            _ => at_start = false,
+        }
+    }
+    found
+}
+
+/// What to tell the caller when a selector matched nothing and names a role that does not exist.
+pub(crate) fn unknown_roles_hint(selector: &str) -> Option<String> {
+    let names = unknown_roles(selector);
+    if names.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "{} {} not a role, so nothing can match; roles are snake_case names such as window, toolbar, \
+         button, link, heading, text_field (an edit box), check_box, combo_box, web_area, group",
+        names.iter().map(|n| format!("`{n}`")).collect::<Vec<_>>().join(", "),
+        if names.len() == 1 { "is" } else { "are" }
+    ))
 }
 
 /// An application that could not be searched, and why.
@@ -111,5 +173,51 @@ impl JsonSchema for Target {
             "type": "string",
             "description": "xa11y selector, for example a stable id selector: [stable_id=\"btn-back\"]"
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_name_that_is_not_a_role_is_found_whatever_the_rest_of_the_selector_is() {
+        assert_eq!(unknown_roles("text_box"), ["text_box"]);
+        assert_eq!(
+            unknown_roles(r#"window[name*="Chrome"] text_box[name="Address"], combobox"#),
+            ["text_box", "combobox"]
+        );
+        assert_eq!(unknown_roles("window > text_box:nth(2)"), ["text_box"]);
+    }
+
+    #[test]
+    fn real_roles_platform_names_attributes_and_quoted_text_are_not_flagged() {
+        for ok in [
+            "window",
+            "text_field",
+            r#"window[name*="text_box"] link"#,
+            "[stable_id=\"x\"]",
+            "AXButton",
+            "PUSH_BUTTON",
+            "button, check_box",
+            "*",
+            "",
+        ] {
+            assert!(
+                unknown_roles(ok).is_empty(),
+                "{ok}: {:?}",
+                unknown_roles(ok)
+            );
+        }
+    }
+
+    #[test]
+    fn the_hint_names_the_roles_to_use() {
+        let hint = unknown_roles_hint("text_box").unwrap();
+        assert!(
+            hint.contains("`text_box` is not a role") && hint.contains("text_field"),
+            "{hint}"
+        );
+        assert!(unknown_roles_hint("link").is_none());
     }
 }
