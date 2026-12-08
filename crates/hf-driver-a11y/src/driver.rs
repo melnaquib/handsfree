@@ -323,6 +323,7 @@ impl Driver for A11yDriver {
         });
         Some(
             DriverHooks::new(self.id(), turn)
+                .with_tool_prefix("a11y")
                 .with_report_progress(progress)
                 .with_complete_step(result),
         )

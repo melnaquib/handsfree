@@ -37,6 +37,7 @@ pub struct DriverHooks {
     step_turn: StepTurn,
     report_progress: Option<ReportProgress>,
     complete_step: Option<CompleteStepHook>,
+    tool_prefix: Option<String>,
 }
 
 impl std::fmt::Debug for DriverHooks {
@@ -55,7 +56,24 @@ impl DriverHooks {
             step_turn,
             report_progress: None,
             complete_step: None,
+            tool_prefix: None,
         }
+    }
+
+    /// The prefix of this driver's tool names (`a11y` for `a11y_click`): a tool named
+    /// `<prefix>_...` is one of its step tools, which [`CoordMiddleware::reject_without_run_cxt`]
+    /// refuses to call without a `run_cxt`.
+    #[must_use]
+    pub fn with_tool_prefix(mut self, prefix: impl Into<String>) -> Self {
+        self.tool_prefix = Some(prefix.into());
+        self
+    }
+
+    fn owns_tool(&self, tool_name: &str) -> bool {
+        self.tool_prefix
+            .as_deref()
+            .and_then(|p| tool_name.strip_prefix(p))
+            .is_some_and(|rest| rest.starts_with('_'))
     }
 
     /// Sets what is told after the tool of a step ran.
@@ -88,6 +106,9 @@ pub struct CoordMiddleware {
     /// The `run_cxt` of the requests in flight, by request id: `on_response` does not get the
     /// args, so `on_request` leaves it here for it.
     in_flight: Mutex<HashMap<String, Value>>,
+    /// Reject a call of a driver's step tool (see [`DriverHooks::with_tool_prefix`]) whose
+    /// `run_cxt` is missing, null or empty. Off in `new`.
+    reject_without_run_cxt: bool,
 }
 
 impl CoordMiddleware {
@@ -95,7 +116,16 @@ impl CoordMiddleware {
         Self {
             drivers,
             in_flight: Mutex::default(),
+            reject_without_run_cxt: false,
         }
+    }
+
+    /// Sets whether a step tool called without a `run_cxt` is rejected (the setting
+    /// `run.reject_steps_without_run_cxt`).
+    #[must_use]
+    pub fn reject_without_run_cxt(mut self, reject: bool) -> Self {
+        self.reject_without_run_cxt = reject;
+        self
     }
 
     fn in_flight(&self) -> std::sync::MutexGuard<'_, HashMap<String, Value>> {
@@ -131,12 +161,21 @@ impl ToolMiddleware for CoordMiddleware {
     /// is rejected and the args are left as they came.
     async fn on_request(
         &self,
-        _tool_name: &str,
+        tool_name: &str,
         args: &mut Value,
         _extra: &mut RequestHandlerExtra,
         context: &ToolContext,
     ) -> pmcp::Result<()> {
-        let Some(run_cxt) = args.get("run_cxt").filter(|v| !v.is_null()).cloned() else {
+        let Some(run_cxt) = args
+            .get("run_cxt")
+            .filter(|v| !v.is_null() && v.as_object().is_none_or(|o| !o.is_empty()))
+            .cloned()
+        else {
+            if self.reject_without_run_cxt && self.drivers.iter().any(|d| d.owns_tool(tool_name)) {
+                return Err(pmcp::Error::validation(format!(
+                    "`{tool_name}` was called without a `run_cxt`: this server runs steps only as part of a plan. Send `plan_and_run` and the call of every step together, each step call with its `run_cxt` (see the server instructions)."
+                )));
+            }
             return Ok(());
         };
         let Some(driver) = self.driver_of(&run_cxt) else {
