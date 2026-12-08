@@ -103,8 +103,10 @@ pub fn build_handeye_server_with(settings: &hf_config::Settings) -> pmcp::Result
         .name("hf-handeye")
         .version("1.0.0")
         .capabilities(ServerCapabilities::tools_only())
-        .resources(resources())
-        .skill(skill())
+        // The instructions resource and the skill are disabled: their text is the description of
+        // the `plan_and_run` tool. To bring them back, uncomment these two lines.
+        // .resources(resources())
+        // .skill(skill())
         .tool(
             "add",
             TypedTool::new("add", |input: AddInput, _extra| {
@@ -170,6 +172,15 @@ mod tests {
             text.contains("run_cxt") && text.contains("handsfree"),
             "{text}"
         );
+    }
+
+    #[tokio::test]
+    async fn the_description_of_plan_and_run_is_the_instructions() {
+        let server = build_handeye_server().unwrap();
+        let tool = server.get_tool("plan_and_run").unwrap();
+        let description = tool.metadata().unwrap().description.clone().unwrap();
+        let squash = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert_eq!(squash(&description), squash(INSTRUCTIONS));
     }
 
     #[test]

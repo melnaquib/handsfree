@@ -78,34 +78,38 @@ async fn a_run_waits_for_the_steps_tool_call_and_ends_with_it() {
     h.stop().await;
 }
 
+/// The instructions are the description of `plan_and_run`; the resource and the skill are disabled.
 #[tokio::test]
-async fn the_instructions_are_listed_and_read_as_a_resource() {
+async fn the_instructions_are_the_description_of_plan_and_run_and_no_resource_is_served() {
     let cfg = RunConfig::default().with_http_addr(SocketAddr::from(([127, 0, 0, 1], 0)));
     let h = start_mcp_http(&cfg).await.unwrap();
     let addr = h.addr();
-    let listed = post(
+    let tools = post(
         addr,
-        json!({"jsonrpc": "2.0", "id": 1, "method": "resources/list", "params": {}}),
+        json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}),
     )
     .await;
-    // The skill (`skill://handsfree/SKILL.md`) is listed beside the instructions.
-    let uris: Vec<&str> = listed["result"]["resources"]
+    let tool = tools["result"]["tools"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|r| r["uri"].as_str().unwrap())
-        .collect();
-    assert!(uris.contains(&"handsfree://instructions"), "{listed}");
-    let read = post(
+        .find(|t| t["name"] == "plan_and_run")
+        .expect("plan_and_run");
+    let description = tool["description"].as_str().unwrap();
+    assert!(
+        description.contains("run_cxt") && description.contains("a11y_eval"),
+        "{description}"
+    );
+    let resources = post(
         addr,
-        json!({"jsonrpc": "2.0", "id": 2, "method": "resources/read",
-               "params": {"uri": "handsfree://instructions"}}),
+        json!({"jsonrpc": "2.0", "id": 2, "method": "resources/list", "params": {}}),
     )
     .await;
-    let text = read["result"]["contents"][0]["text"]
-        .as_str()
-        .expect("text");
-    assert!(text.contains("run_cxt"), "{read}");
+    assert!(
+        !resources.to_string().contains("handsfree://instructions"),
+        "{resources}"
+    );
+    assert!(!resources.to_string().contains("skill://"), "{resources}");
     h.stop().await;
 }
 
@@ -186,50 +190,5 @@ async fn the_step_delay_settings_reach_the_served_driver() {
         "the default 3 s delays were not overridden: {:?}",
         started.elapsed()
     );
-    h.stop().await;
-}
-
-#[tokio::test]
-async fn the_skill_is_served_next_to_the_instructions() {
-    let cfg = RunConfig::default().with_http_addr(SocketAddr::from(([127, 0, 0, 1], 0)));
-    let h = start_mcp_http(&cfg).await.unwrap();
-    let addr = h.addr();
-    let listed = post(
-        addr,
-        json!({"jsonrpc": "2.0", "id": 1, "method": "resources/list", "params": {}}),
-    )
-    .await;
-    let uris: Vec<String> = listed["result"]["resources"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|r| r["uri"].as_str().unwrap().to_string())
-        .collect();
-    assert!(
-        uris.iter().any(|u| u == "handsfree://instructions"),
-        "{uris:?}"
-    );
-    let skill_uri = uris
-        .iter()
-        .find(|u| u.starts_with("skill://"))
-        .expect("a skill resource");
-    let read = post(
-        addr,
-        json!({"jsonrpc": "2.0", "id": 2, "method": "resources/read", "params": {"uri": skill_uri}}),
-    )
-    .await;
-    let text = read["result"]["contents"][0]["text"]
-        .as_str()
-        .expect("text");
-    assert!(text.starts_with("---\nname: handsfree"), "{text}");
-    // `skills/list` leaves out a skill whose front matter is not valid YAML (an unquoted
-    // "desktop: list" was one): the description is quoted, so the skill is listed.
-    let skills = post(
-        addr,
-        json!({"jsonrpc": "2.0", "id": 3, "method": "skills/list", "params": {}}),
-    )
-    .await;
-    assert!(skills["error"].is_null(), "{skills}");
-    assert!(skills.to_string().contains("handsfree"), "{skills}");
     h.stop().await;
 }

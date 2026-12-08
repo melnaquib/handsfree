@@ -14,7 +14,7 @@ pub struct RunContext {
     pub run_id: String,
     pub step_id: String,
     /// Argument name to Expr; replaces that argument once evaluated (not evaluated yet: see the
-    /// resource handsfree://instructions).
+    /// description of the `plan_and_run` tool).
     #[serde(default)]
     #[schemars(schema_with = "args_overrides_schema")]
     pub args_overrides: Option<BTreeMap<String, Expr>>,
@@ -25,7 +25,7 @@ pub struct RunContext {
 /// is still parsed as `Expr`s.
 fn args_overrides_schema(_: &mut SchemaGenerator) -> Schema {
     json_schema!({
-        "description": "Argument name to Expr {scheme, kind, body}; see handsfree://instructions.",
+        "description": "Argument name to Expr {scheme, kind, body}; see the description of the `plan_and_run` tool.",
         "type": ["object", "null"]
     })
 }
