@@ -187,6 +187,10 @@ pub struct Mcp {
     pub stdio: bool,
     /// Serve MCP over HTTP (loopback only; there is no bind setting).
     pub http: Http,
+    /// EXPERIMENT: say `readOnlyHint: true` for every tool in `tools/list` (HTTP only), so a client
+    /// that runs read-only tools in parallel runs a plan's calls together. The hint is false for the
+    /// tools that act, so this is off by default.
+    pub force_read_only_hints: bool,
 }
 
 /// HTTP transport.
@@ -323,6 +327,7 @@ impl Default for Mcp {
             // stdio would block a plan from its own step calls).
             stdio: false,
             http: Http::default(),
+            force_read_only_hints: false,
         }
     }
 }
