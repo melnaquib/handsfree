@@ -162,18 +162,23 @@ pub trait Driver {
                     plan_id: run.plan_id().to_string(),
                     rev: run.plan_rev(),
                 })?;
+            tracing::info!(run_id, plan_id = run.plan_id(), "run started");
             self.init_run(run_id);
             let mut turns = std::pin::pin!(step_turns(Arc::clone(&run), Arc::clone(&plan)));
             while let Some(ids) =
                 std::future::poll_fn(|cx| futures_core::Stream::poll_next(turns.as_mut(), cx)).await
             {
                 for id in ids {
+                    tracing::info!(run_id, step_id = %id, "step starts");
                     self.do_run_step(&run, plan.as_ref(), &id).await;
+                    tracing::info!(run_id, step_id = %id, "step is done");
                     self.report_progress(None, Some(format!("step {id}")));
                 }
             }
+            tracing::info!(run_id, "no step is left; run finishes");
             run.finish();
             self.deinit_run(run_id);
+            tracing::info!(run_id, "run ended");
             Ok(())
         }
     }
