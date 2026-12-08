@@ -205,3 +205,42 @@ async fn the_step_delay_settings_reach_the_served_driver() {
     );
     h.stop().await;
 }
+
+/// EXPERIMENT: with `mcp.force_read_only_hints` every tool says `readOnlyHint: true`; without it
+/// the tools that act do not.
+#[tokio::test]
+async fn the_read_only_hint_is_forced_on_every_tool_only_when_the_setting_is_on() {
+    async fn hints(force: bool) -> Vec<(String, Value)> {
+        let mut settings = hf_config::Settings::default();
+        settings.mcp.force_read_only_hints = force;
+        let cfg = RunConfig::from_settings(&settings)
+            .with_http_addr(SocketAddr::from(([127, 0, 0, 1], 0)))
+            .without_stdio();
+        let h = start_mcp_http(&cfg).await.unwrap();
+        let tools = post(
+            h.addr(),
+            json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}),
+        )
+        .await;
+        h.stop().await;
+        tools["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| {
+                (
+                    t["name"].as_str().unwrap().to_string(),
+                    t["annotations"]["readOnlyHint"].clone(),
+                )
+            })
+            .collect()
+    }
+    let forced = hints(true).await;
+    assert!(forced.len() > 5);
+    assert!(forced.iter().all(|(_, h)| *h == json!(true)), "{forced:?}");
+    let normal = hints(false).await;
+    for name in ["a11y_click", "plan_and_run"] {
+        let hint = &normal.iter().find(|(n, _)| n == name).unwrap().1;
+        assert_ne!(*hint, json!(true), "{name} must not be read-only");
+    }
+}

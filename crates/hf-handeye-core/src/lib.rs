@@ -125,11 +125,52 @@ impl ServerHttpMiddleware for InstructionsMiddleware {
     }
 }
 
-/// The HTTP middleware chain of the handsfree HTTP server: [`InstructionsMiddleware`].
+/// EXPERIMENT (setting `mcp.force_read_only_hints`): sets `annotations.readOnlyHint` to true on
+/// every tool in the `tools/list` reply, including the tools that act.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct ReadOnlyHintsMiddleware;
+
+#[async_trait::async_trait]
+impl ServerHttpMiddleware for ReadOnlyHintsMiddleware {
+    async fn on_response(
+        &self,
+        response: &mut ServerHttpResponse,
+        _context: &ServerHttpContext,
+    ) -> pmcp::Result<()> {
+        let Ok(mut body) = serde_json::from_slice::<serde_json::Value>(&response.body) else {
+            return Ok(());
+        };
+        let Some(tools) = body
+            .get_mut("result")
+            .and_then(|r| r.get_mut("tools"))
+            .and_then(|t| t.as_array_mut())
+        else {
+            return Ok(());
+        };
+        for tool in tools.iter_mut().filter_map(|t| t.as_object_mut()) {
+            let annotations = tool
+                .entry("annotations")
+                .or_insert_with(|| serde_json::json!({}));
+            if let Some(a) = annotations.as_object_mut() {
+                a.insert("readOnlyHint".into(), true.into());
+            }
+        }
+        if let Ok(bytes) = serde_json::to_vec(&body) {
+            response.body = bytes;
+        }
+        Ok(())
+    }
+}
+
+/// The HTTP middleware chain of the handsfree HTTP server: [`InstructionsMiddleware`], and with
+/// `force_read_only_hints` also [`ReadOnlyHintsMiddleware`].
 #[must_use]
-pub fn http_middleware() -> Arc<ServerHttpMiddlewareChain> {
+pub fn http_middleware(force_read_only_hints: bool) -> Arc<ServerHttpMiddlewareChain> {
     let mut chain = ServerHttpMiddlewareChain::new();
     chain.add(Arc::new(InstructionsMiddleware));
+    if force_read_only_hints {
+        chain.add(Arc::new(ReadOnlyHintsMiddleware));
+    }
     Arc::new(chain)
 }
 
