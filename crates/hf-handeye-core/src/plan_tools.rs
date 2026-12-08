@@ -367,7 +367,8 @@ impl RunnerServer {
     // .await
     // }
 
-    /// Adds a plan to a driver, then a run of it; answers `plan_id`, `rev` and `run_id`.
+    /// Adds a plan to a driver, then a run of it; answers `plan_id`, `rev` and `run_id`. How to
+    /// write plans and call their steps is in the server instructions.
     #[mcp_tool]
     pub async fn plan_and_run(
         &self,

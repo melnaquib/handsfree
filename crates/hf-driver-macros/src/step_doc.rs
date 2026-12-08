@@ -22,7 +22,7 @@ Overrides are ignored until the middleware that evaluates them exists.
 * `run_cxt` - Only set when part of plan: {driver_id, plan_id, run_id, step_id, args_overrides},
 ";
 
-const STEP_DOC: &str = "Can be called directly, or as a step of a plan (`run_cxt`, `args_overrides`: see the resource handsfree://instructions).
+const STEP_DOC: &str = "Can be called directly, or as a step of a plan (`run_cxt`, `args_overrides`: see the server instructions).
 ";
 
 /// Chained from `step_read` and `step_act` with the parsed arguments and the item. Puts

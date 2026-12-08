@@ -55,6 +55,8 @@ pub async fn start_mcp_http(cfg: &RunConfig) -> Result<HttpHandle, StartError> {
         session_id_generator: None, // stateless: tools hold no per-client state
         enable_json_response: true,
         allowed_origins: None, // None means localhost origins only
+        // The instructions go out in the reply to `initialize` (pmcp cannot set them itself).
+        http_middleware: Some(hf_handeye_core::http_middleware()),
         ..Default::default()
     };
     let http = StreamableHttpServer::with_config_concurrent(addr, server, config);

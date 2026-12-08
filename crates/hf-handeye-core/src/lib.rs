@@ -9,6 +9,9 @@ mod types;
 use async_trait::async_trait;
 use desktop_info::DesktopInfo;
 use hf_driver_a11y as _;
+use pmcp::server::http_middleware::{
+    ServerHttpContext, ServerHttpMiddleware, ServerHttpMiddlewareChain, ServerHttpResponse,
+};
 use pmcp::server::ResourceHandler;
 use pmcp::types::capabilities::ServerCapabilities;
 use pmcp::types::{Content, ListResourcesResult, ReadResourceResult, ResourceInfo};
@@ -93,6 +96,43 @@ pub fn build_handeye_server() -> pmcp::Result<Server> {
     build_handeye_server_with(&hf_config::Settings::default())
 }
 
+/// Puts [`INSTRUCTIONS`] in the reply to `initialize`, as the MCP `instructions` field. pmcp 2.23
+/// has no setter for it (the reply is built with `instructions: None`), so this HTTP middleware
+/// adds it to the reply body. It works for the HTTP transport only.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct InstructionsMiddleware;
+
+#[async_trait::async_trait]
+impl ServerHttpMiddleware for InstructionsMiddleware {
+    async fn on_response(
+        &self,
+        response: &mut ServerHttpResponse,
+        _context: &ServerHttpContext,
+    ) -> pmcp::Result<()> {
+        let Ok(mut body) = serde_json::from_slice::<serde_json::Value>(&response.body) else {
+            return Ok(());
+        };
+        let Some(result) = body.get_mut("result").and_then(|r| r.as_object_mut()) else {
+            return Ok(());
+        };
+        if result.contains_key("serverInfo") && result.contains_key("protocolVersion") {
+            result.insert("instructions".into(), INSTRUCTIONS.into());
+            if let Ok(bytes) = serde_json::to_vec(&body) {
+                response.body = bytes;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The HTTP middleware chain of the handsfree HTTP server: [`InstructionsMiddleware`].
+#[must_use]
+pub fn http_middleware() -> Arc<ServerHttpMiddlewareChain> {
+    let mut chain = ServerHttpMiddlewareChain::new();
+    chain.add(Arc::new(InstructionsMiddleware));
+    Arc::new(chain)
+}
+
 /// Build the Handeye server with these settings: each driver is made from them (`DriverEntry::make`),
 /// so the run settings (approval, step delays) reach the driver that is served.
 ///
@@ -103,8 +143,10 @@ pub fn build_handeye_server_with(settings: &hf_config::Settings) -> pmcp::Result
         .name("hf-handeye")
         .version("1.0.0")
         .capabilities(ServerCapabilities::tools_only())
-        .resources(resources())
-        .skill(skill())
+        // The instructions resource and the skill are disabled: their text is the description of
+        // the `plan_and_run` tool. To bring them back, uncomment these two lines.
+        // .resources(resources())
+        // .skill(skill())
         .tool(
             "add",
             TypedTool::new("add", |input: AddInput, _extra| {
