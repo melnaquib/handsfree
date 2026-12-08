@@ -225,3 +225,61 @@ fn the_pattern_accepts_what_parse_accepts() {
     }
     assert!(STEP_ID_PATTERN.starts_with('^') && STEP_ID_PATTERN.ends_with('$'));
 }
+
+/// Delays belong to the plan, for all its steps. A step has no `pre_delay_ms` or `post_delay_ms`:
+/// not in its schema, and none of the example plans of the docs puts one on a step.
+#[test]
+fn a_step_has_no_delays_in_its_schema_or_in_the_examples() {
+    let schema = serde_json::to_value(schemars::schema_for!(SequencePlan)).unwrap();
+    let step = &schema["$defs"]["StepSpec"];
+    assert!(step["properties"].is_object(), "{step}");
+    for key in ["pre_delay_ms", "post_delay_ms"] {
+        assert!(
+            step["properties"].get(key).is_none(),
+            "{key} is in StepSpec"
+        );
+        assert!(
+            schema["properties"].get(key).is_some(),
+            "{key} is not in the plan"
+        );
+    }
+    assert_eq!(step["additionalProperties"], json!(false));
+
+    fn steps_have_no_delays(steps: &Value, file: &str) {
+        for step in steps.as_array().into_iter().flatten() {
+            for key in ["pre_delay_ms", "post_delay_ms"] {
+                assert!(step.get(key).is_none(), "{file}: a step has {key}");
+            }
+            steps_have_no_delays(&step["steps"], file);
+            for branch in step["branches"].as_array().into_iter().flatten() {
+                steps_have_no_delays(branch, file);
+            }
+        }
+    }
+    fn walk(value: &Value, file: &str) {
+        match value {
+            Value::Object(map) => {
+                if let Some(steps) = map.get("steps") {
+                    steps_have_no_delays(steps, file);
+                }
+                map.values().for_each(|v| walk(v, file));
+            }
+            Value::Array(items) => items.iter().for_each(|v| walk(v, file)),
+            _ => {}
+        }
+    }
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/plan");
+    let mut seen = 0;
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|e| e == "json") {
+            let text = std::fs::read_to_string(&path).unwrap();
+            walk(
+                &serde_json::from_str(&text).unwrap(),
+                &path.display().to_string(),
+            );
+            seen += 1;
+        }
+    }
+    assert!(seen >= 3, "only {seen} example files");
+}

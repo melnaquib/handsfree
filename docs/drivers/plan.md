@@ -14,7 +14,7 @@ The `plan` (on `PlannerServer`), `run` and `plan_and_run` (on `RunnerServer`) MC
 
 - `kind` is a string, `"sequence"` when left out (`Plan::kind()`). It is not an enum and nothing checks it against a registry.
 - `warn_on_fail` (optional) is a list of step ids whose failure only warns, besides steps that set `warn_on_fail` themselves.
-- `pre_delay_ms` and `post_delay_ms` (optional, 3000 each) are the wait before a step is released and after its result came, unless a step or the settings say otherwise (see [Running a step](#running-a-step)).
+- `pre_delay_ms` and `post_delay_ms` (optional, 3000 each) are the wait before each step is released and after its result came, for all the steps of the plan, unless the settings say otherwise (a step has no delays of its own) (see [Running a step](#running-a-step)).
 
 Running: `next_steps` walks the tree and gives the first plain step, in tree order, that the run has neither completed nor skipped. A step's `pre_conds` (failure skips the step), `post_conds` (failure ends the run unless `warn_on_fail`) come from its spec. The run ends with `run_end`.
 
