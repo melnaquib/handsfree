@@ -200,6 +200,32 @@ The `plan_and_run` input of plan 1 is `crates/hf-handeye-core/src/examples/duckd
 Not verified on a real run yet: Claude Code runs a turn's calls one after another (bead
 hf-k3q.8.5), so this prompt needs a client that runs them together.
 
+### Prompt D on a real run (2026-12-08, Claude Code 2.1.339, HTTP)
+
+Run on the test server (port 54399, `XDG_CURRENT_DESKTOP=ubuntu:GNOME` set), with the prompt naming
+`plan_and_run`.
+
+| Run | Setting | Result | Cost |
+|---|---|---|---|
+| 1, single steps, no plan | none | failed: `a11y_focus` fell back to accessibility (no `XDG_CURRENT_DESKTOP`, so the GNOME extension was not used), typing went elsewhere | 19 turns, 40 s, $0.198, cache-read 557k |
+| 2, plans | none | failed: Claude Code ran `plan_and_run` and the step calls one after another; `plan_and_run` waits for its steps and timed out | 457 s, $0.195 |
+| 3, plans | `mcp.force_read_only_hints = true` | worked: the plan call and its step calls ran together; two plans (`ddg1`, `ddg2`) plus a first lookup plan | 42 s, $0.217, cache-read 163k; about 1 point of the 5-hour quota |
+
+- **Why the hint works.** Claude Code runs the calls of a turn together only when every tool in the
+  batch says `readOnlyHint: true`; `plan_and_run` and the acting steps do not, so they ran one after
+  another and the run (which waits for its steps) timed out. The setting `mcp.force_read_only_hints`
+  (off by default) makes the server say `readOnlyHint: true` for every tool in `tools/list`.
+- **The hint is false for the tools that act** (`a11y_click`, `a11y_type_keys`, `a11y_press_key`,
+  `plan_and_run`), so with the setting on a client may treat them as safe and skip its own prompts.
+  Keep it off outside a test like this. The doctor will warn about it (bead hf-5nu.3, v3).
+- **"15 turns".** The 15 is Claude Code's `num_turns`, which counts every message of the
+  conversation. The model was asked five times (distinct cache-read sizes in the log): the tool
+  search, the first lookup plan, plan 1 with its five step calls, plan 2 with its four, and the
+  answer.
+- **Result links are rebuilt by the model.** A search node has no URL (role, name, value, states,
+  actions, bounds), so the model wrote the links from the breadcrumb text under each result.
+  xa11y has `link_url` (Linux: `Hyperlink.GetURI`); adding it to the node output is a bead (v2).
+
 ## Notes
 
 - **Not verified on a real desktop yet.** What needs checking first: that the browser exposes the
