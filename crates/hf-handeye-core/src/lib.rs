@@ -26,16 +26,9 @@ use validator::Validate;
 /// `instructions` field of `initialize`, so they are a resource.
 pub const INSTRUCTIONS_URI: &str = "handsfree://instructions";
 
-/// The instructions text, written by hand.
-const INSTRUCTIONS: &str = concat!(
-    include_str!("instructions.md"),
-    "\n## Example: search DuckDuckGo in a private Chrome window\n\n",
-    "The `plan_and_run` input for \"If Chrome is not open (a private window), open it, then search DuckDuckGo for 'trips to portugal' and list the links\". ",
-    "Step 2 is an `a11y_eval` whose value is the branch number: 1 opens Chrome, 2 does nothing. ",
-    "Send the call of every step (with its `run_cxt`: ids `1`, `2`, `2-1,1`, `3` ... `7`) in the same response; the call of `2-1,1` is rejected when branch 2 is taken.\n\n```json\n",
-    include_str!("examples/duckduckgo_plan_1.json"),
-    "\n```\n"
-);
+/// The instructions text, written by hand. Claude Code cuts a server's instructions at 4096
+/// characters, so the text must stay under that (a test checks).
+const INSTRUCTIONS: &str = include_str!("instructions.md");
 
 /// The same instructions as an Agent Skill (SEP-2640, pmcp's `skills` feature): a `SKILL.md` with
 /// its front matter, served as `skill://handsfree/SKILL.md` and over `skills/list` and `skills/get`
@@ -270,8 +263,30 @@ mod tests {
     fn the_skill_is_the_instructions_with_front_matter() {
         let skill = skill();
         assert!(skill.body().starts_with("---\nname: handsfree\n"));
-        assert!(skill.body().contains("plan_and_run") && skill.body().contains("args_overrides"));
+        assert!(skill.body().contains("plan_and_run") && skill.body().contains("run_cxt"));
         assert!(build_handeye_server().is_ok());
+    }
+
+    #[test]
+    fn the_instructions_fit_what_claude_code_reads_of_them() {
+        // Claude Code cuts a server's instructions at 4096 characters; the example plan is in them.
+        let n = INSTRUCTIONS.chars().count();
+        assert!(n < 4096, "{n} characters");
+        assert!(INSTRUCTIONS.contains("branches") && INSTRUCTIONS.contains("a11y_eval"));
+    }
+
+    #[test]
+    fn the_example_step_in_the_instructions_is_a_valid_step_with_three_branches() {
+        let start = INSTRUCTIONS.find("```json\n").unwrap() + "```json\n".len();
+        let end = start + INSTRUCTIONS[start..].find("```").unwrap();
+        let step: hf_driver::StepSpec = serde_json::from_str(&INSTRUCTIONS[start..end]).unwrap();
+        assert_eq!(step.method.as_deref(), Some("a11y_eval"));
+        assert_eq!(step.branches.len(), 3);
+        assert_eq!(step.id.unwrap().to_string(), "2");
+        assert_eq!(
+            step.branches[2][0].id.as_ref().unwrap().to_string(),
+            "2-3,1"
+        );
     }
 
     #[tokio::test]
