@@ -35,8 +35,8 @@ yet, so an override is accepted and ignored: the step runs with the arguments as
 ## Plans and runs
 
 A plan is a JSON document: a tree of steps, each with its `id` (its position, see below) and the tool it calls (`method`, required: every step is a tool call) and its
-`args` (for reference: the real arguments are in the step's own call), with optional `pre_conds` and `post_conds` (CEL, kind `bool`), `warn_on_fail`, delays and
-a timeout. Step ids are assigned by position: `1`, `2`, `2,1`.
+`args` (for reference: the real arguments are in the step's own call), with optional `pre_conds` and `post_conds` (CEL, kind `bool`), `warn_on_fail` and
+a timeout. The waits before and after a step are the plan's (`pre_delay_ms` and `post_delay_ms` on the plan, for all its steps), never a step's. Step ids are assigned by position: `1`, `2`, `2,1`.
 
 1. `plan_and_run` sends the plan and starts its run in one call (`plan` with its `driver`, and `run` with your `run_id`). A plan is one-shot: sending the same plan id again makes a new revision, never an error and never the old plan. The accessibility driver is `a11y` as the `driver` and `xa11y` as the `driver_id` of a `run_cxt`; either name works as `driver`. (The `plan` and `run` tools are switched off for now.)
 3. The run does not call the step tools. It releases one step at a time, in order, and waits.
@@ -57,7 +57,7 @@ You do not call the steps one turn at a time. Turn what the user asks into a pla
 * **A condition ("if Chrome is not open, open it") is a step with `branches`**: put the question in an earlier step (for example `a11y_search` for the window), then an `a11y_eval` step with the branches whose `predicate` reads it (`steps['1'].total == 0 ? 1 : 2`: 1 is branch 1, the first list, 2 is branch 2, the second). **Send the calls of the steps of both branches.** The server runs the branch that is taken and rejects the calls of the other with the reason ("branch 1 was taken"); a rejected call is not an error in your plan, ignore it.
 * **A plan holds what you know when you send it.** The arguments of a step are fixed in its call. When a step needs something an earlier step will find (the website of the top search result, a window's title), send the first plan, read its results, then send the next plan in the same way.
 * A step that was skipped (its pre-condition is false) or a run that is over rejects the calls still waiting, the same way.
-* Your client must run the calls of a turn at the same time (HTTP); a client that runs them one after the other, as Claude Code does today, gets "The operation timed out" from `plan_and_run`, which waits for the steps. This is how handsfree is meant to be used.
+* `plan_and_run` waits for the calls of its steps, so send them in the same response, invoking all of them simultaneously rather than one after another.
 
 A false pre-condition skips the step. A step whose tool fails, or a false post-condition (unless
 the step is `warn_on_fail`), fails the run. A condition reads the results of the steps done so far

@@ -60,7 +60,7 @@ The whole run is one batch of tool calls, so there is one model turn to send it 
 > `plan_and_run` whose `run_id` is `r1` and whose plan id is `search-spain`, with three steps.
 > Step 1, `a11y_launch_program`: `google-chrome` with the arguments `--incognito`,
 > `--force-renderer-accessibility` and `https://www.google.com/search?q=trips+to+spain`. Step 2,
-> `a11y_tree` of `window[name*="trips to spain"]` with `depth` 6 and `nodes` 150, with
+> `a11y_tree` of `window[name*="trips to spain"]` with `depth` 6 and `nodes` 150. The plan has
 > `pre_delay_ms` 4000 so the page can load. Step 3, `a11y_close_window` of the same window. Send
 > the calls of the three steps in the same turn, each with its `run_cxt` for run `r1` (driver
 > `xa11y`, plan `search-spain`, step `1`, `2`, `3`).
