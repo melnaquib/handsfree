@@ -1,7 +1,7 @@
 //! The driver. Its steps are not registered yet.
 
 use std::fmt;
-use std::sync::{Arc, OnceLock, Weak};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::{Duration, SystemTime};
 
 use crate::clipboard::ClipboardPort;
@@ -37,6 +37,9 @@ const DESCRIPTION: &str = "Accessibility driver (xa11y)";
 /// How long `step_turn` waits for a run it does not know yet to be added: a client that sends the
 /// run's tool call and its steps' tool calls in one turn may have a step's call arrive first.
 const RUN_APPEARS_WITHIN: Duration = Duration::from_secs(10);
+
+/// How long after a keyboard was made before keys are sent with it.
+const NEW_KEYBOARD_SETTLE: Duration = Duration::from_millis(600);
 
 /// A step of a run: plan id, run id, step id.
 type StepKey = (String, String, String);
@@ -77,6 +80,10 @@ struct Inner {
     provider: Option<Arc<dyn Provider>>,
     /// The keyboard and pointer; none means the platform's own, found on first use.
     input: Option<xa11y::input::InputSim>,
+    /// The platform's own keyboard, made on first use and shared: on Linux building one makes a
+    /// virtual uinput device, which the compositor needs a moment to notice, and keys sent at once
+    /// by a device made for one call are lost.
+    input_cache: Mutex<Option<xa11y::input::InputSim>>,
     /// What activates and closes windows where accessibility cannot; none means the platform's own
     /// (the GNOME Shell extension on a GNOME session).
     windows: Option<Arc<dyn crate::windows::WindowManager>>,
@@ -104,6 +111,7 @@ impl Default for Inner {
             plan_runs: PlanRuns::default(),
             provider: None,
             input: None,
+            input_cache: Mutex::new(None),
             windows: None,
             clipboard: ClipboardPort::default(),
             sequence_approval: ApprovalMode::default(),
@@ -257,10 +265,23 @@ impl A11yDriver {
 
     /// The keyboard a step sends keys with.
     pub(crate) fn input(&self) -> Result<xa11y::input::InputSim, StepError> {
-        match &self.inner.input {
-            Some(input) => Ok(input.clone()),
-            None => xa11y::input_sim().map_err(StepError::failed),
+        if let Some(input) = &self.inner.input {
+            return Ok(input.clone());
         }
+        let mut slot = self
+            .inner
+            .input_cache
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(input) = &*slot {
+            return Ok(input.clone());
+        }
+        let input = xa11y::input_sim().map_err(StepError::failed)?;
+        // The compositor sees a new virtual keyboard a moment after it exists. This runs on the
+        // blocking pool (every step that sends keys does), so waiting here holds no runtime thread.
+        std::thread::sleep(NEW_KEYBOARD_SETTLE);
+        *slot = Some(input.clone());
+        Ok(input)
     }
 
     /// The provider a step resolves its target in.

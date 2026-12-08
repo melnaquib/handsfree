@@ -108,6 +108,38 @@ supported for this element": Chrome's address bar takes keys, not accessibility 
 Typing is `a11y_type_keys` now (xa11y's keyboard types into the focused element); what is still
 missing is a way to give a window focus on Wayland.
 
+## Second run of prompt A (2026-12-08)
+
+With the fixes of the first runs (own profile, `ACCESSIBILITY_ENABLED=1`, unreadable apps skipped,
+`&hl=en` in the URL): 15 turns, 38 s, $0.19 as Claude Code reported it; it rejected the consent box
+(now in English: "Before you continue to Google", "Reject all"; the results stay in the account's
+language, Swedish here), skipped the "Sponsored Results" and returned the first organic result
+(TUI.se). Closing the window failed again: `a11y_close_window` is unsupported by the compositor and
+`a11y_focus` is refused. The GNOME Shell extension that fixes both is installed but is only loaded at
+the next login.
+
+## Prompt B passes, prompt C needs a client that runs calls together (2026-12-08)
+
+After the fixes of the day, Claude Code against handsfree on HTTP, Ubuntu 26.04 GNOME Wayland:
+
+- **Prompt B passes end to end.** `a11y_focus` (through the GNOME Shell extension, `via:
+  window_manager`), `ctrl+l`, `a11y_type_keys`, `enter`, the consent box rejected, the first
+  organic result ("Portugal", escapetravel.se, after the "Sponsrade Resultat" block). 16 turns, 33 s,
+  $0.12. Closing the window through the extension (`via: window_manager`) works too.
+- **What B needed that was not in the driver yet:** one shared keyboard (a new virtual uinput
+  device per call lost the keys: the compositor needs a moment to see a device), and a window
+  title match that allows for AT-SPI and Mutter spelling a title differently ("... (Incognito)"
+  is only in AT-SPI's).
+- **Prompt C runs but not as one concurrent batch.** Claude Code 2.1.330 sends the calls of one
+  turn together but runs them one after the other: `plan_and_run` blocks until its client timeout
+  ("The operation timed out", about 60 s) and only then do the step calls run. The server is not
+  at fault: the same four calls sent concurrently by a script finish in 23 s. A minimal test
+  (`plan_and_run` and its one step, in one turn) times out the same way. So a plan sent in one
+  turn needs `plan_and_run` to return at once (bead hf-k3q.13) or a client that runs calls
+  concurrently.
+- **A consent screen defeats a batch.** The page it read had only Google's cookie links; a
+  batch cannot click "Reject all" before reading. Prompt A and B can.
+
 ## Notes
 
 - **Not verified on a real desktop yet.** What needs checking first: that the browser exposes the

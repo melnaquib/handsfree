@@ -23,4 +23,6 @@ pub use keys::{parse_key, KeyPress};
 pub use steps_act::*;
 pub use steps_read::*;
 pub use target::Target;
-pub use windows::{GnomeWindows, NoWindows, WindowError, WindowManager};
+pub use windows::{
+    do_window_op, title_candidates, GnomeWindows, NoWindows, WindowError, WindowManager, WindowOp,
+};

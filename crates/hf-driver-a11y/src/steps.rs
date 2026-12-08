@@ -20,6 +20,7 @@ use crate::keys::parse_key;
 use crate::steps_act::*;
 use crate::steps_read::*;
 use crate::target::find_all;
+use crate::windows::{do_window_op, WindowOp};
 
 /// The title of a box when the step gives none.
 const DIALOG_TITLE: &str = "handsfree";
@@ -250,7 +251,7 @@ impl A11yDriver {
                 // Wayland) only the Shell can. A failure there is not an error: try accessibility.
                 if let Some(wm) = d.window_manager() {
                     let title = el.data().name.clone().unwrap_or_default();
-                    if wm.activate(el.pid(), &title).is_ok() {
+                    if do_window_op(wm.as_ref(), WindowOp::Activate, el.pid(), &title).is_ok() {
                         return Ok(FocusStepOutput {
                             dispatched: true,
                             via: "window_manager".into(),
@@ -282,7 +283,7 @@ impl A11yDriver {
             let el = input.window.resolve(&d.provider()?)?;
             if let Some(wm) = d.window_manager() {
                 let title = el.data().name.clone().unwrap_or_default();
-                if wm.close(el.pid(), &title).is_ok() {
+                if do_window_op(wm.as_ref(), WindowOp::Close, el.pid(), &title).is_ok() {
                     return Ok(CloseWindowStepOutput {
                         dispatched: true,
                         via: "window_manager".into(),
