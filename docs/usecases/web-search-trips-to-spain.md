@@ -147,6 +147,23 @@ After the fixes of the day, Claude Code against handsfree on HTTP, Ubuntu 26.04 
 - **A consent screen defeats a batch.** The page it read had only Google's cookie links; a
   batch cannot click "Reject all" before reading. Prompt A and B can.
 
+## Where the tokens go (2026-12-08, one instrumented run of prompt C, Claude Code 2.1.330)
+
+6 turns, 37 s, $0.12: cache-create 23.3k, cache-read 102.5k, output under 100 tokens a turn.
+
+- **The turns, not the results, are the cost.** Each turn re-reads a prefix of about 26k to 34k
+  tokens (Claude Code's own prompt, the tool definitions it loaded, the instructions read once).
+  The tool results were small: the instructions 5.4k characters, `a11y_search` 1k. The earlier
+  prompt A and B runs (15 to 19 turns) read 466k to 541k for that reason: turns times the prefix.
+- **Claude Code defers MCP tools.** Turn 1 is a `ToolSearch` that loads the schemas it needs, so
+  the 76.9k characters (about 19k tokens) of handsfree's tool list are not all resent every turn;
+  the part that is loaded is. The `run_cxt` schema (1,078 characters) is in each of the 22 step
+  tools, and `plan` and `plan_and_run` carry the plan docs (about 6.2k and 6.9k characters).
+- **This run was not a valid test of concurrency.** The plan id `search-portugal`, revision 1,
+  already existed on the server from an earlier run, so `plan_and_run` failed at once ("revision
+  is immutable") and the two step calls then ran with no run to wait for. A prompt that is run
+  twice on one server needs a new plan id or revision each time.
+
 ## Notes
 
 - **Not verified on a real desktop yet.** What needs checking first: that the browser exposes the
