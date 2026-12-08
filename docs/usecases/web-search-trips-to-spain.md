@@ -56,7 +56,7 @@ The whole run is one batch of tool calls, so there is one model turn to send it 
 > sending everything in one turn. The driver is `a11y` for `plan_and_run` and `xa11y` as the
 > `driver_id` of each `run_cxt`.
 >
-> Do this in one turn, with all the tool calls together, as parallel calls: run a plan with
+> **Call all of these tools in parallel, in one response, and do not wait for any call's result before sending the next.** The calls are independent for you: the server puts the steps in order and holds each step's call until its turn. Do this in one turn, with all the tool calls together, as parallel calls: run a plan with
 > `plan_and_run` whose `run_id` is `r1` and whose plan id is `search-spain`, with three steps.
 > Step 1, `a11y_launch_program`: `google-chrome` with the arguments `--incognito`,
 > `--force-renderer-accessibility` and `https://www.google.com/search?q=trips+to+spain`. Step 2,
@@ -67,6 +67,12 @@ The whole run is one batch of tool calls, so there is one model turn to send it 
 >
 > Then, from step 2's result, return the first search result that is not marked "Ad" or
 > "Sponsored": its title, its site and the text of its link. Do not click it.
+
+The prompt asks for parallel calls in so many words because a model decides by itself whether to
+issue several tool calls in one response; the API's `disable_parallel_tool_use` is false by
+default, so parallel calls are allowed, but only a prompt like this one steers the model to make
+them, and nothing guarantees it. Whether the client then runs them together is the client's part
+(ADR 0009).
 
 The batch cannot adapt: the window selector is a guess (Chrome names its window after the page),
 so if step 2 finds no window the run fails and the model starts again with prompt A. Prompt B
