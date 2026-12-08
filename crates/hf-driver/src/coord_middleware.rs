@@ -166,6 +166,12 @@ impl ToolMiddleware for CoordMiddleware {
         _extra: &mut RequestHandlerExtra,
         context: &ToolContext,
     ) -> pmcp::Result<()> {
+        tracing::info!(
+            tool = tool_name,
+            request = %context.request_id,
+            run_cxt = %args.get("run_cxt").map(|v| v.to_string()).unwrap_or_default(),
+            "tool call received"
+        );
         let Some(run_cxt) = args
             .get("run_cxt")
             .filter(|v| !v.is_null() && v.as_object().is_none_or(|o| !o.is_empty()))
@@ -186,10 +192,12 @@ impl ToolMiddleware for CoordMiddleware {
         driver.progress("step received");
         if let Err(reason) = (driver.step_turn)(Some(run_cxt.clone())).await {
             // The step will not run: the call is rejected with the reason, not left waiting.
+            tracing::info!(tool = tool_name, request = %context.request_id, %reason, "step call rejected");
             self.in_flight().remove(&context.request_id);
             driver.progress(&format!("step rejected: {reason}"));
             return Err(pmcp::Error::validation(reason));
         }
+        tracing::info!(tool = tool_name, request = %context.request_id, "step released");
         driver.progress("step turn");
         *args = Self::eval_overrides(driver, args.clone(), &run_cxt).await?;
         driver.progress("step ready");
@@ -201,9 +209,10 @@ impl ToolMiddleware for CoordMiddleware {
     async fn on_error(
         &self,
         _tool_name: &str,
-        _error: &pmcp::Error,
+        error: &pmcp::Error,
         context: &ToolContext,
     ) -> pmcp::Result<()> {
+        tracing::info!(tool = _tool_name, request = %context.request_id, %error, "tool call failed");
         self.in_flight().remove(&context.request_id);
         Ok(())
     }
@@ -212,10 +221,11 @@ impl ToolMiddleware for CoordMiddleware {
     /// `complete_step`; an error as its text). The result itself is left as it is.
     async fn on_response(
         &self,
-        _tool_name: &str,
+        tool_name: &str,
         result: &mut pmcp::Result<Value>,
         context: &ToolContext,
     ) -> pmcp::Result<()> {
+        tracing::info!(tool = tool_name, request = %context.request_id, ok = result.is_ok(), "tool call answered");
         let Some(run_cxt) = self.in_flight().remove(&context.request_id) else {
             return Ok(());
         };

@@ -15,6 +15,7 @@ cel = { workspace = true }
 linkme = { workspace = true }
 hf-config = { path = "../hf-config" }
 hf-core = { path = "../hf-core" }
+tracing = { workspace = true }
 hf-driver-macros = { path = "../hf-driver-macros" }
 pmcp = { workspace = true, features = ["macros"] }
 schemars = { workspace = true }
