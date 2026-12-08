@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="brand/png/handsfree_horizontal.png" alt="handsfree" width="420">
+</p>
+
 # handsfree
 
 Eyes and Hands for AI to use PCs/mobile/etc. User Interface Driver MCP for  LLMs. Cross-platform, multi-vendor UI introspection and control.
