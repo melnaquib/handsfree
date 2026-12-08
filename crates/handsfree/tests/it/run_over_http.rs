@@ -78,27 +78,40 @@ async fn a_run_waits_for_the_steps_tool_call_and_ends_with_it() {
     h.stop().await;
 }
 
-/// The instructions are the description of `plan_and_run`; the resource and the skill are disabled.
+/// The instructions are the MCP `instructions` of the `initialize` reply; the resource and the
+/// skill are disabled.
 #[tokio::test]
-async fn the_instructions_are_the_description_of_plan_and_run_and_no_resource_is_served() {
+async fn the_instructions_come_in_the_initialize_reply_and_no_resource_is_served() {
     let cfg = RunConfig::default().with_http_addr(SocketAddr::from(([127, 0, 0, 1], 0)));
     let h = start_mcp_http(&cfg).await.unwrap();
     let addr = h.addr();
-    let tools = post(
+    let init = post(
         addr,
-        json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}),
+        json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+            "protocolVersion": "2025-06-18", "capabilities": {},
+            "clientInfo": {"name": "t", "version": "0"}}}),
     )
     .await;
-    let tool = tools["result"]["tools"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|t| t["name"] == "plan_and_run")
-        .expect("plan_and_run");
-    let description = tool["description"].as_str().unwrap();
+    let text = init["result"]["instructions"]
+        .as_str()
+        .expect("instructions");
     assert!(
-        description.contains("run_cxt") && description.contains("a11y_eval"),
-        "{description}"
+        text.contains("run_cxt") && text.contains("a11y_eval"),
+        "{init}"
+    );
+    assert_eq!(init["result"]["serverInfo"]["name"], "hf-handeye");
+    // Other replies are left as they are.
+    let tools = post(
+        addr,
+        json!({"jsonrpc": "2.0", "id": 3, "method": "tools/list", "params": {}}),
+    )
+    .await;
+    assert!(tools["result"].get("instructions").is_none(), "{tools}");
+    assert!(
+        tools["result"]["tools"]
+            .as_array()
+            .is_some_and(|t| !t.is_empty()),
+        "{tools}"
     );
     let resources = post(
         addr,
