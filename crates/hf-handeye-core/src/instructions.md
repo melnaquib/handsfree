@@ -7,7 +7,7 @@ ask the user when the step is risky.
 
 ## Single steps
 
-Call a step's tool directly, with no `run_cxt`. A target (a window or a node) is an xa11y selector
+For now a step's tool is rejected when it is called with no `run_cxt` (the setting `run.reject_steps_without_run_cxt`, on by default): steps go only as part of a plan, sent as described under Plans below. A target (a window or a node) is an xa11y selector
 string that must match exactly one element. Look first: `a11y_list_windows` lists the windows,
 `a11y_search` finds the nodes a selector matches (any number, with a `limit`), `a11y_tree` shows a
 subtree (give it `depth` and `nodes` to keep the answer small), `a11y_node_info` and

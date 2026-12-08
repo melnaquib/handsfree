@@ -266,6 +266,9 @@ pub struct Run {
     pub approval_timeout_secs: u64,
     /// How a sequence of steps is approved; a call may only tighten it.
     pub sequence_approval: SequenceApproval,
+    /// Reject a call of a driver's step tool that has no `run_cxt` (or an empty one): steps go
+    /// only as part of a plan sent with `plan_and_run`. On by default.
+    pub reject_steps_without_run_cxt: bool,
 }
 
 /// How a sequence of steps is approved, loosest to strictest. The driver crate has the type that
@@ -394,6 +397,7 @@ impl Default for Run {
             plan_max_time_secs: 15 * 60,
             approval_timeout_secs: 120,
             sequence_approval: SequenceApproval::default(),
+            reject_steps_without_run_cxt: true,
         }
     }
 }
@@ -635,6 +639,18 @@ mod tests {
         assert_eq!(run.approval_timeout_secs, 120);
         assert_eq!(run.approval_timeout(), std::time::Duration::from_secs(120));
         assert_eq!(run.sequence_approval, SequenceApproval::AtStart);
+    }
+
+    #[test]
+    fn steps_without_a_run_cxt_are_rejected_by_default_and_the_flag_can_be_turned_off() {
+        assert!(Run::default().reject_steps_without_run_cxt);
+        let path = temp_file("[run]\nreject_steps_without_run_cxt = false\n");
+        assert!(
+            !Settings::load_from(&path)
+                .unwrap()
+                .run
+                .reject_steps_without_run_cxt
+        );
     }
 
     #[test]

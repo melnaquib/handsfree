@@ -226,3 +226,48 @@ async fn a_step_that_will_not_run_is_rejected_with_its_reason_and_forgotten() {
         .unwrap();
     assert_eq!(*told.lock().unwrap(), 0);
 }
+
+fn prefixed(log: &Log) -> DriverHooks {
+    hooks("a", log).with_tool_prefix("a11y")
+}
+
+#[tokio::test]
+async fn a_step_tool_without_a_run_cxt_is_rejected_when_the_flag_is_on() {
+    let log: Log = Arc::default();
+    let m = CoordMiddleware::new(vec![prefixed(&log)]).reject_without_run_cxt(true);
+    for mut args in [
+        json!({"target": "x"}),
+        json!({"target": "x", "run_cxt": null}),
+        json!({"target": "x", "run_cxt": {}}),
+    ] {
+        let err = try_call(&m, &mut args).await.unwrap_err().to_string();
+        assert!(
+            err.contains("without a `run_cxt`") && err.contains("plan_and_run"),
+            "{err}"
+        );
+    }
+    assert!(log.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn the_flag_leaves_other_calls_alone() {
+    let log: Log = Arc::default();
+    let on = CoordMiddleware::new(vec![prefixed(&log)]).reject_without_run_cxt(true);
+    let mut extra = RequestHandlerExtra::default();
+    // A tool that is not the driver's step tool (`plan_and_run`, a name that only starts alike).
+    for tool in ["plan_and_run", "a11yx_click", "add"] {
+        let context = ToolContext::new(tool, "1");
+        let mut args = json!({});
+        assert!(on
+            .on_request(tool, &mut args, &mut extra, &context)
+            .await
+            .is_ok());
+    }
+    // A step call with a run_cxt goes its way.
+    let mut args = json!({"run_cxt": cxt("a")});
+    assert!(try_call(&on, &mut args).await.is_ok());
+    // The flag off (the default of `new`): a call without run_cxt goes through.
+    let off = CoordMiddleware::new(vec![prefixed(&log)]);
+    let mut args = json!({"target": "x"});
+    assert!(try_call(&off, &mut args).await.is_ok());
+}

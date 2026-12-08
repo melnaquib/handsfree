@@ -180,7 +180,10 @@ pub fn build_handeye_server_with(settings: &hf_config::Settings) -> pmcp::Result
     builder = plan_tools::add_plan_tools(builder, &Arc::new(by_name));
     // One middleware for all the drivers: a request names its driver in `run_cxt.driver_id`.
     builder
-        .tool_middleware(Arc::new(hf_driver::CoordMiddleware::new(hooks)))
+        .tool_middleware(Arc::new(
+            hf_driver::CoordMiddleware::new(hooks)
+                .reject_without_run_cxt(settings.run.reject_steps_without_run_cxt),
+        ))
         .build()
 }
 
