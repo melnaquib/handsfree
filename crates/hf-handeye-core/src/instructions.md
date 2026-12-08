@@ -17,6 +17,21 @@ what happened. Roles in selectors are snake_case (`window`, `toolbar`, `button`,
 page's content is in the tree only if the browser exposes it (Chrome with
 `--force-renderer-accessibility`).
 
+## `run_cxt` and `args_overrides`
+
+Every step tool takes an optional `run_cxt`: `{driver_id, plan_id, run_id, step_id}`, which says
+where in a plan the call belongs (a call without it is a plain call). Besides those four it may
+carry `args_overrides`: a map from an argument's name to an `Expr` `{scheme, kind, body}`, which
+replaces that argument with a value computed when the step runs, for example the element found by
+an earlier step.
+
+* `scheme` says who reads `body`: `xa11y_stable_id` and `xa11y_selector` look an element up, `cel`
+  computes a value (over `steps['id']`, the results of the steps done so far).
+* `kind` is a free string saying what comes out: `element`, `window`, `string`, `bool`, `json`.
+
+Status: the middleware that evaluates overrides (`CoordMiddleware`, `eval_overrides`) is not built
+yet, so an override is accepted and ignored: the step runs with the arguments as you sent them.
+
 ## Plans and runs
 
 A plan is a JSON document: a tree of steps, each naming the tool to call (`method`) and its

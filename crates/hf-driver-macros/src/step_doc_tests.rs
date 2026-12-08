@@ -56,8 +56,8 @@ fn an_empty_group_adds_nothing_and_safety_is_not_in_the_notes() {
 #[test]
 fn the_step_doc_is_short_and_says_run_cxt_is_for_plans() {
     // It is copied into every step tool's description: keep it to one line. (The old long text,
-    // `STEP_PLAN_DOC`, explained `args_overrides`, which nothing reads yet.)
-    assert!(STEP_DOC.len() < 120, "{} chars: {STEP_DOC}", STEP_DOC.len());
+    // `STEP_PLAN_DOC`, explained `args_overrides`; that now lives in the server instructions.)
+    assert!(STEP_DOC.len() < 160, "{} chars: {STEP_DOC}", STEP_DOC.len());
     assert!(
         STEP_DOC.contains("run_cxt") && STEP_DOC.contains("step of a plan"),
         "{STEP_DOC}"

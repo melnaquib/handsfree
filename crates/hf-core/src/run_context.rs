@@ -13,19 +13,19 @@ pub struct RunContext {
     pub plan_id: String,
     pub run_id: String,
     pub step_id: String,
-    /// Argument name to Expr; replaces that argument once evaluated. Steps ignore it until the
-    /// middleware that evaluates it exists.
+    /// Argument name to Expr; replaces that argument once evaluated (not evaluated yet: see the
+    /// resource handsfree://instructions).
     #[serde(default)]
     #[schemars(schema_with = "args_overrides_schema")]
     pub args_overrides: Option<BTreeMap<String, Expr>>,
 }
 
-/// The schema of `args_overrides`: a bare object. The full `Expr` schema is copied into every step
-/// tool's input schema, and nothing reads the overrides yet, so it is left out of the schema (it is
-/// still parsed).
+/// The schema of `args_overrides`: a bare object. The full `Expr` schema was copied into every step
+/// tool's input schema; the explanation is in the server instructions instead, once, and the value
+/// is still parsed as `Expr`s.
 fn args_overrides_schema(_: &mut SchemaGenerator) -> Schema {
     json_schema!({
-        "description": "Not used yet: argument name to Expr {scheme, kind, body}.",
+        "description": "Argument name to Expr {scheme, kind, body}; see handsfree://instructions.",
         "type": ["object", "null"]
     })
 }
