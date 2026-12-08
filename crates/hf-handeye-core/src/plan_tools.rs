@@ -472,6 +472,33 @@ mod tests {
         assert!(plan.step_spec("2").is_none(), "a branch is not a step");
     }
 
+    #[test]
+    fn the_open_two_windows_example_is_a_plan_and_run_input_and_its_step_calls_parse() {
+        let input: PlanAndRunInput =
+            serde_json::from_str(include_str!("examples/open_two_windows.json")).unwrap();
+        let ids: Vec<String> = input
+            .plan
+            .plan
+            .step_ids()
+            .iter()
+            .map(|(i, _)| i.to_string())
+            .collect();
+        assert_eq!(ids, ["1", "2", "3"]);
+        let cxt = |id: &str| {
+            serde_json::json!({"driver_id": "xa11y", "plan_id": "open-two-windows",
+                               "run_id": "w1", "step_id": id})
+        };
+        let chrome = serde_json::json!({"run_cxt": cxt("1"), "program": "google-chrome",
+            "env": {"ACCESSIBILITY_ENABLED": "1"},
+            "args": ["--user-data-dir=/tmp/hf-chrome-profile", "--incognito",
+                     "--force-renderer-accessibility", "about:blank"]});
+        let editor = serde_json::json!({"run_cxt": cxt("2"), "program": "gnome-text-editor"});
+        let list = serde_json::json!({"run_cxt": cxt("3")});
+        serde_json::from_value::<hf_driver_a11y::LaunchProgramStepInput>(chrome).unwrap();
+        serde_json::from_value::<hf_driver_a11y::LaunchProgramStepInput>(editor).unwrap();
+        serde_json::from_value::<hf_driver_a11y::ListWindowsStepInput>(list).unwrap();
+    }
+
     #[tokio::test]
     async fn each_finished_step_is_reported_until_the_run_is_done() {
         let reports = Arc::new(Reports::default());

@@ -1,0 +1,18 @@
+{
+  "plan": {
+    "driver": "a11y",
+    "plan": {
+      "id": "open-two-windows",
+      "rev": 1,
+      "name": "Open a browser window and an editor window",
+      "pre_delay_ms": 2000,
+      "post_delay_ms": 0,
+      "steps": [
+        { "kind": "step", "title": "open a private Chrome window", "method": "a11y_launch_program" },
+        { "kind": "step", "title": "open the text editor", "method": "a11y_launch_program" },
+        { "kind": "step", "title": "check both windows are open", "method": "a11y_list_windows" }
+      ]
+    }
+  },
+  "run": { "run_id": "w1" }
+}
