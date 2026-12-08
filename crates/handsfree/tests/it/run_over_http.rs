@@ -49,22 +49,18 @@ async fn a_run_waits_for_the_steps_tool_call_and_ends_with_it() {
     let plan = json!({"id": "p", "rev": 1, "pre_delay_ms": 0, "post_delay_ms": 0, "steps": [
         {"kind": "step", "title": "end", "method": "a11y_run_end"},
         {"kind": "step", "title": "never"}]});
-    let planned = post(
-        addr,
-        call(1, "plan", json!({"driver": "a11y", "plan": plan})),
-    )
-    .await;
-    assert_eq!(answer(&planned)["plan_id"], "p");
-
     // The run call stays open: it waits for the step's tool call.
     let running = tokio::spawn(post(
         addr,
-        call(2, "run", json!({"driver": "a11y", "plan_id": "p"})),
+        call(
+            2,
+            "plan_and_run",
+            json!({"plan": {"driver": "a11y", "plan": plan}, "run": {"run_id": "run-1"}}),
+        ),
     ));
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert!(!running.is_finished(), "the run did not wait for its step");
 
-    // The first run of a driver is `run-1`.
     let cxt = json!({"driver_id": "xa11y", "plan_id": "p", "run_id": "run-1", "step_id": "1"});
     let ended = post(
         addr,

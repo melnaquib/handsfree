@@ -316,7 +316,9 @@ pub struct JevEndpoint {
 impl Default for Mcp {
     fn default() -> Self {
         Self {
-            stdio: true,
+            // Off while handsfree is developed: it is served over HTTP (one request at a time over
+            // stdio would block a plan from its own step calls).
+            stdio: false,
             http: Http::default(),
         }
     }
@@ -557,7 +559,7 @@ mod tests {
     #[test]
     fn defaults_match_the_data_model() {
         let s = Settings::default();
-        assert!(s.mcp.stdio && s.mcp.http.enabled);
+        assert!(!s.mcp.stdio && s.mcp.http.enabled);
         assert_eq!(s.mcp.http.port, 54321);
         assert!(s.screenshots.enabled);
         assert_eq!(s.screenshots.interval_secs, 5);

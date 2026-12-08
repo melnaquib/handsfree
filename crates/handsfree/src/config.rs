@@ -332,7 +332,7 @@ mod tests {
     fn default_is_the_default_settings() {
         let cfg = RunConfig::default();
         assert_eq!(cfg.http_addr, SocketAddr::from(([127, 0, 0, 1], 54321)));
-        assert!(cfg.serve_stdio && cfg.serve_http && cfg.start_gui);
+        assert!(!cfg.serve_stdio && cfg.serve_http && cfg.start_gui);
     }
 
     #[test]

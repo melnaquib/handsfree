@@ -23,8 +23,7 @@ A plan is a JSON document: a tree of steps, each naming the tool to call (`metho
 `args`, with optional `pre_conds` and `post_conds` (CEL, kind `bool`), `warn_on_fail`, delays and
 a timeout. Step ids are assigned by position: `1`, `2`, `2.1`.
 
-1. `plan` adds a plan to a driver (`driver`, `plan`); a changed plan is a new `rev`. The accessibility driver is `a11y` as the `driver` of these tools and `xa11y` as the `driver_id` of a `run_cxt`; either name works as `driver`.
-2. `run` starts a run of a plan (`driver`, `plan_id`, optional `rev`); `plan_and_run` does both.
+1. `plan_and_run` sends the plan and starts its run in one call (`plan` with its `driver`, and `run` with your `run_id`). A plan is one-shot: sending the same plan id again makes a new revision, never an error and never the old plan. The accessibility driver is `a11y` as the `driver` and `xa11y` as the `driver_id` of a `run_cxt`; either name works as `driver`. (The `plan` and `run` tools are switched off for now.)
 3. The run does not call the step tools. It releases one step at a time, in order, and waits.
    You call that step's tool with `run_cxt` set to
    `{"driver_id": "xa11y", "plan_id": ..., "run_id": ..., "step_id": ...}`. The call waits until
