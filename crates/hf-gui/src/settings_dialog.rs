@@ -164,6 +164,9 @@ impl SettingsDialog {
                     row(ui, "HTTP port (loopback only)", |ui| {
                         ui.add(egui::DragValue::new(&mut d.mcp.http.port).range(0..=65535))
                     });
+                    row(ui, "Say every tool is read-only (experiment)", |ui| {
+                        toggle(ui, &mut d.mcp.force_read_only_hints)
+                    });
                 });
                 card(ui, "GUI", |ui| {
                     row(ui, "Start the GUI", |ui| toggle(ui, &mut d.gui.enabled));

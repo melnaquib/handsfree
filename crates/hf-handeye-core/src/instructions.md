@@ -56,6 +56,7 @@ You do not call the steps one turn at a time. Turn what the user asks into a pla
 
 * **A condition ("if Chrome is not open, open it") is a step with `branches`**: put the question in an earlier step (for example `a11y_search` for the window), then an `a11y_eval` step with the branches whose `predicate` reads it (`steps['1'].total == 0 ? 1 : 2`: 1 is branch 1, the first list, 2 is branch 2, the second). **Send the calls of the steps of both branches.** The server runs the branch that is taken and rejects the calls of the other with the reason ("branch 1 was taken"); a rejected call is not an error in your plan, ignore it.
 * **A plan holds what you know when you send it.** The arguments of a step are fixed in its call. When a step needs something an earlier step will find (the website of the top search result, a window's title), send the first plan, read its results, then send the next plan in the same way.
+* **Do not look first with a plan of its own** (listing windows, searching for the browser) and then plan again: put the question in the plan as a step and branch on it, as in the example below. A second plan is for what the first one's results tell you.
 * A step that was skipped (its pre-condition is false) or a run that is over rejects the calls still waiting, the same way.
 * `plan_and_run` waits for the calls of its steps, so send them in the same response, invoking all of them simultaneously rather than one after another.
 

@@ -99,6 +99,9 @@ async fn the_instructions_come_in_the_initialize_reply_and_no_resource_is_served
         text.contains("run_cxt") && text.contains("a11y_eval"),
         "{init}"
     );
+    // The example plan is part of the instructions, and the advice not to look first.
+    assert!(text.contains("steps['1'].total == 0 ? 1 : 2"), "{text}");
+    assert!(text.contains("Do not look first"), "{text}");
     assert_eq!(init["result"]["serverInfo"]["name"], "hf-handeye");
     // Other replies are left as they are.
     let tools = post(
