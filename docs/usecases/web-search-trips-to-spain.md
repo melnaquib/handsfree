@@ -135,8 +135,8 @@ After the fixes of the day, Claude Code against handsfree on HTTP, Ubuntu 26.04 
   ("The operation timed out", about 60 s) and only then do the step calls run. The server is not
   at fault: the same four calls sent concurrently by a script finish in 23 s. A minimal test
   (`plan_and_run` and its one step, in one turn) times out the same way. So a plan sent in one
-  turn needs `plan_and_run` to return at once (bead hf-k3q.13) or a client that runs calls
-  concurrently.
+  turn needs a client that runs a turn's calls together, which handsfree assumes (bead hf-k3q.8.5
+  records the limitation).
 - **A consent screen defeats a batch.** The page it read had only Google's cookie links; a
   batch cannot click "Reject all" before reading. Prompt A and B can.
 
