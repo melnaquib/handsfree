@@ -3,13 +3,44 @@
   "rev": 1,
   "name": "Open gedit and type",
   "steps": [
-    { "kind": "step", "title": "open", "method": "a11y_launch_program", "args": { "program": "gedit" } },
-    { "kind": "step", "title": "focus", "method": "a11y_focus", "args": { "target": "window[name=\"Unsaved Document 1 - gedit\"]" } },
     {
-      "kind": "step", "title": "type", "method": "a11y_type_text",
-      "args": { "node": "text_box", "text": "hello" },
-      "pre_conds": [ { "scheme": "cel", "kind": "bool", "body": "steps['2'].dispatched" } ],
-      "post_conds": [ { "scheme": "cel", "kind": "bool", "body": "steps['3'].dispatched" } ]
+      "id": "1",
+      "title": "open",
+      "method": "a11y_launch_program",
+      "args": {
+        "program": "gedit"
+      }
+    },
+    {
+      "id": "2",
+      "title": "focus",
+      "method": "a11y_focus",
+      "args": {
+        "target": "window[name=\"Unsaved Document 1 - gedit\"]"
+      }
+    },
+    {
+      "id": "3",
+      "title": "type",
+      "method": "a11y_type_text",
+      "args": {
+        "node": "text_box",
+        "text": "hello"
+      },
+      "pre_conds": [
+        {
+          "scheme": "cel",
+          "kind": "bool",
+          "body": "steps['2'].dispatched"
+        }
+      ],
+      "post_conds": [
+        {
+          "scheme": "cel",
+          "kind": "bool",
+          "body": "steps['3'].dispatched"
+        }
+      ]
     }
   ]
 }

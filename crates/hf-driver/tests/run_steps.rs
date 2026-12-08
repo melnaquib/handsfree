@@ -5,20 +5,18 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use hf_driver::{step_turns, Node, Plan, Run, SequencePlan, StepSpec};
+use hf_driver::{step_turns, Plan, Run, SequencePlan, StepSpec};
 use serde_json::json;
 use tokio_stream::StreamExt;
 
 fn plan(n: usize) -> Arc<dyn Plan> {
     let steps = (1..=n)
-        .map(|i| {
-            Node::Step(StepSpec {
-                title: i.to_string(),
-                ..StepSpec::default()
-            })
+        .map(|i| StepSpec {
+            title: i.to_string(),
+            ..StepSpec::default()
         })
         .collect();
-    Arc::new(SequencePlan::new("p").with_nodes(steps))
+    Arc::new(SequencePlan::new("p").with_steps(steps))
 }
 
 fn done(run: &Run, id: &str) {

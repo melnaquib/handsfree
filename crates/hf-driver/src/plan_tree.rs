@@ -1,4 +1,4 @@
-//! The body of a [`crate::SequencePlan`]: the tree of [`Node`]s, [`StepSpec`] and the positional
+//! The body of a [`crate::SequencePlan`]: the tree of [`StepSpec`]s and the positional
 //! [`StepId`]. The plan itself, the JSON document and the runnable plan in one, is in `plan.rs`.
 //!
 //! The method name and arguments of a step ([`StepSpec::method`], [`StepSpec::args`]) are
@@ -14,9 +14,9 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value};
 use thiserror::Error;
 
-/// The pattern a step id text matches: `3`, `3.2.1`, `3#2.1`, `4-1.2`.
+/// The pattern a step id text matches: `3`, `3,2,1`, `3#2,1`, `4-1,2`.
 pub const STEP_ID_PATTERN: &str =
-    r"^[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?(\.[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?)*$";
+    r"^[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?(,[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?)*$";
 
 /// Why a text is not a step id.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -24,7 +24,7 @@ pub enum StepIdError {
     /// The text is empty.
     #[error("step id is empty")]
     Empty,
-    /// A segment has no number: `1..2`, `1.`, `.1`, `#2`.
+    /// A segment has no number: `1,,2`, `1,`, `,1`, `#2`.
     #[error("step id `{0}` has an empty segment")]
     EmptySegment(String),
     /// A number is 0; numbers start at 1.
@@ -33,8 +33,8 @@ pub enum StepIdError {
     /// A number starts with 0: `01`.
     #[error("step id `{0}` has a number with a leading zero")]
     LeadingZero(String),
-    /// A character other than a digit, `.`, `#` or `-`.
-    #[error("step id `{0}` has a character that is not a digit, `.`, `#` or `-`")]
+    /// A character other than a digit, `,`, `#` or `-`.
+    #[error("step id `{0}` has a character that is not a digit, `,`, `#` or `-`")]
     BadChar(String),
     /// A pass suffix that is empty, zero, has a leading zero or is repeated.
     #[error("step id `{0}` has a bad pass suffix (`#` then a number from 1, once per segment)")]
@@ -55,7 +55,7 @@ pub struct Segment {
     pub number: u32,
     /// 1-based pass of a loop block this segment names, if any.
     pub pass: Option<u32>,
-    /// 1-based branch of a branch block this segment names, if any: `4-2.1` is the first child
+    /// 1-based branch of a branch block this segment names, if any: `4-2,1` is the first child
     /// of the second branch of node 4. Branch 0 is reserved.
     pub branch: Option<u32>,
 }
@@ -145,7 +145,7 @@ impl StepId {
     }
 
     /// This id with branch `n` (from 1) on its last segment: `4` becomes `4-2`, so that
-    /// `child(1)` of it is `4-2.1`. Replaces a branch already set.
+    /// `child(1)` of it is `4-2,1`. Replaces a branch already set.
     ///
     /// # Errors
     /// `BadBranch` when `n` is 0 (branch 0 is reserved).
@@ -161,7 +161,7 @@ impl StepId {
     }
 
     /// This id with pass `n` (from 1) on its last segment: `3` becomes `3#2`, so that
-    /// `child(1)` of it is `3#2.1`. Replaces a pass already set.
+    /// `child(1)` of it is `3#2,1`. Replaces a pass already set.
     ///
     /// # Errors
     /// `BadPass` when `n` is 0.
@@ -174,6 +174,21 @@ impl StepId {
             last.pass = Some(n);
         }
         Ok(Self(segments))
+    }
+
+    /// The node at `depth` (1 is the top-level node this id is under): the first `depth` segments,
+    /// the last without its branch. For `4-2,1`, depth 1 is `4`: the branch node whose branch 2 holds
+    /// this step. `None` if the id is shorter than `depth`.
+    #[must_use]
+    pub fn node_at(&self, depth: usize) -> Option<Self> {
+        if depth == 0 || depth > self.0.len() {
+            return None;
+        }
+        let mut segments = self.0[..depth].to_vec();
+        if let Some(last) = segments.last_mut() {
+            last.branch = None;
+        }
+        Some(Self(segments))
     }
 
     /// The number of segments; a top-level node has depth 1.
@@ -203,7 +218,7 @@ impl FromStr for StepId {
             return Err(StepIdError::Empty);
         }
         let mut segments = Vec::new();
-        for part in s.split('.') {
+        for part in s.split(',') {
             let (rest, branch) = match part.split_once('-') {
                 Some((r, b)) => (r, Some(b)),
                 None => (part, None),
@@ -231,7 +246,7 @@ impl fmt::Display for StepId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         for (i, s) in self.0.iter().enumerate() {
             if i > 0 {
-                f.write_str(".")?;
+                f.write_str(",")?;
             }
             write!(f, "{}", s.number)?;
             if let Some(p) = s.pass {
@@ -267,7 +282,7 @@ impl JsonSchema for StepId {
         json_schema!({
             "type": "string",
             "pattern": STEP_ID_PATTERN,
-            "description": "Positional outline id: 3, 3.2.1, 3#2.1 (first child of the second pass of block 3) or 4-2.1 (first child of the second branch of node 4)."
+            "description": "Positional outline id, levels separated by commas: 3, 3,2,1, 3#2,1 (first child of the second pass of block 3) or 4-2,1 (first child of the second branch of node 4)."
         })
     }
 }
@@ -309,6 +324,11 @@ fn is_default<T: Default + PartialEq>(v: &T) -> bool {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct StepSpec {
+    /// The step's id, the full positional id (`3`, `2-1,1`). It is the step's turn: the
+    /// `step_id` of the step's call names it. The position gives it, so it may be left out, but
+    /// if it is given it must be the id the position gives.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<StepId>,
     /// A short human label.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub title: String,
@@ -342,12 +362,15 @@ pub struct StepSpec {
     /// How long the step may take, in milliseconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_ms: Option<u64>,
-    /// Wait before the step is released, in milliseconds. The plan's `pre_delay_ms` when missing.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pre_delay_ms: Option<u64>,
-    /// Wait after the step's result came, in milliseconds. The plan's `post_delay_ms` when missing.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub post_delay_ms: Option<u64>,
+    // Per-step delays are commented out: the plan's `pre_delay_ms` and `post_delay_ms` (and the
+    // settings) are enough. To bring them back, uncomment these and the two `.or(spec....)` lines in
+    // `Driver::do_run_step`.
+    // /// Wait before the step is released, in milliseconds. The plan's `pre_delay_ms` when missing.
+    // #[serde(default, skip_serializing_if = "Option::is_none")]
+    // pub pre_delay_ms: Option<u64>,
+    // /// Wait after the step's result came, in milliseconds. The plan's `post_delay_ms` when missing.
+    // #[serde(default, skip_serializing_if = "Option::is_none")]
+    // pub post_delay_ms: Option<u64>,
     /// Argument name to the `Expr` that gives its value.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub args_overrides: BTreeMap<String, Expr>,
@@ -357,111 +380,72 @@ pub struct StepSpec {
     /// The step that goes when this one fails. Not checked here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_fail: Option<StepId>,
+    /// The steps of each branch, branch 1 first. The step's own result picks the branch (any
+    /// step, `a11y_eval` or not): a bool is `true` = 1, `false` = 2, a number is the branch itself,
+    /// from 1 (0 is reserved). The ids of the steps carry the branch: the first step of branch 2
+    /// of step `4` is `4-2,1`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub branches: Vec<Vec<StepSpec>>,
 }
 
-/// Nodes that go one after the other.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct SequenceDef {
-    /// A short human label.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub title: String,
-    /// What the block is for.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub descr: String,
-    /// The nodes, in order.
-    #[serde(default)]
-    pub steps: Vec<Node>,
-}
-
-/// Nodes that go again while the condition holds, up to `max_passes`.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct LoopDef {
-    /// A short human label.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub title: String,
-    /// What the block is for.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub descr: String,
-    /// CEL bool: go on while true. Absent: only `max_passes` stops it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cond: Option<Expr>,
-    /// The most passes.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max_passes: Option<u32>,
-    /// The nodes of one pass.
-    #[serde(default)]
-    pub body: Vec<Node>,
-}
-
-/// The `then` nodes (branch 1) go if the condition holds, otherwise the `else` nodes (branch 2).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct BranchDef {
-    /// A short human label.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub title: String,
-    /// What the block is for.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub descr: String,
-    /// CEL: a bool, or a number that picks the branch. `true` is branch 1 (`then`) and `false`
-    /// is branch 2 (`else`), as if written `cond ? 1 : 2`. A number is the branch itself, from 1
-    /// (0 is reserved); one with no such branch skips the node.
-    pub cond: Expr,
-    /// Branch 1: the nodes when the condition holds.
-    #[serde(default)]
-    pub then: Vec<Node>,
-    /// Branch 2: the nodes when it does not.
-    #[serde(default, rename = "else", skip_serializing_if = "Vec::is_empty")]
-    pub else_: Vec<Node>,
-}
-
-/// One entry of a body, tagged in JSON by `kind`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Node {
-    /// A plain step.
-    Step(StepSpec),
-    /// Nodes one after the other.
-    Sequence(SequenceDef),
-    /// Nodes again and again.
-    Loop(LoopDef),
-    /// Nodes chosen by a condition.
-    Branch(BranchDef),
-}
-
-impl Node {
-    /// The children, in id order: a branch gives `then` and then `else`.
+impl StepSpec {
+    /// Whether this step has branches, and so its result picks one.
     #[must_use]
-    pub fn children(&self) -> Vec<&Node> {
-        self.groups().into_iter().flat_map(|(_, g)| g).collect()
+    pub fn is_branch(&self) -> bool {
+        !self.branches.is_empty()
     }
 
-    /// The children in groups: a branch gives its branches, numbered from 1; any other node
-    /// gives one group with no branch.
+    /// The steps under this one in groups: for a branch, its branches, numbered from 1; none
+    /// for any other step.
     #[must_use]
-    pub fn groups(&self) -> Vec<(Option<u32>, Vec<&Node>)> {
-        match self {
-            Node::Step(_) => Vec::new(),
-            Node::Sequence(s) => vec![(None, s.steps.iter().collect())],
-            Node::Loop(l) => vec![(None, l.body.iter().collect())],
-            Node::Branch(b) => vec![
-                (Some(1), b.then.iter().collect()),
-                (Some(2), b.else_.iter().collect()),
-            ],
+    pub fn groups(&self) -> Vec<(Option<u32>, Vec<&StepSpec>)> {
+        if !self.is_branch() {
+            return Vec::new();
+        }
+        self.branches
+            .iter()
+            .enumerate()
+            .map(|(i, g)| {
+                let n = u32::try_from(i + 1).unwrap_or(u32::MAX);
+                (Some(n), g.iter().collect())
+            })
+            .collect()
+    }
+}
+
+/// Writes each step's positional id into its `id` member, at every level.
+pub fn fill_ids(steps: &mut [StepSpec]) {
+    fn walk(steps: &mut [StepSpec], parent: Option<&StepId>) {
+        for (i, spec) in steps.iter_mut().enumerate() {
+            let n = u32::try_from(i + 1).unwrap_or(u32::MAX);
+            let id = match parent {
+                Some(p) => p.child(n),
+                None => StepId::top(n),
+            };
+            let Ok(id) = id else { continue };
+            spec.id = Some(id.clone());
+            for (k, group) in spec.branches.iter_mut().enumerate() {
+                let b = u32::try_from(k + 1).unwrap_or(u32::MAX);
+                if let Ok(under) = id.with_branch(b) {
+                    walk(group, Some(&under));
+                }
+            }
         }
     }
+    walk(steps, None);
 }
 
-/// Gives every node of the tree its positional id, in document order (a block before its
-/// children). Top-level nodes are `1`, `2`, ..; children of `2` are `2.1`, `2.2`, ..; the
-/// children of branch `k` of node `4` are `4-k.1`, `4-k.2`, ..: the branch is where the child
-/// stands in the tree, so it is in the id. Pass suffixes are never assigned: a pass exists only
+/// Gives every step of the tree its positional id, in document order (a step before its
+/// branches). Top-level steps are `1`, `2`, ..; the steps of branch `k` of step `4` are `4-k,1`,
+/// `4-k,2`, ..: the branch is where the step stands in the tree, so it is in the id. Pass suffixes are never assigned: a pass exists only
 /// while the plan runs.
 #[must_use]
-pub fn assign_ids(steps: &[Node]) -> Vec<(StepId, &Node)> {
-    fn walk<'a>(nodes: &[&'a Node], parent: Option<&StepId>, out: &mut Vec<(StepId, &'a Node)>) {
+pub fn assign_ids(steps: &[StepSpec]) -> Vec<(StepId, &StepSpec)> {
+    fn walk<'a>(
+        nodes: &[&'a StepSpec],
+        parent: Option<&StepId>,
+        out: &mut Vec<(StepId, &'a StepSpec)>,
+    ) {
         for (i, node) in nodes.iter().enumerate() {
             let n = u32::try_from(i + 1).unwrap_or(u32::MAX);
             let id = match parent {
@@ -483,7 +467,7 @@ pub fn assign_ids(steps: &[Node]) -> Vec<(StepId, &Node)> {
         }
     }
     let mut out = Vec::new();
-    let top: Vec<&Node> = steps.iter().collect();
+    let top: Vec<&StepSpec> = steps.iter().collect();
     walk(&top, None, &mut out);
     out
 }

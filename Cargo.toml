@@ -30,7 +30,7 @@ categories   = ["artificial-intelligence"]
 
 [workspace.dependencies]
 # MCP SDK
-pmcp = { version = "2.23", features = ["streamable-http", "schema-generation"] }
+pmcp = { version = "2.23", features = ["streamable-http", "schema-generation", "skills"] }
 
 # HTTP transport
 axum = "0.8"

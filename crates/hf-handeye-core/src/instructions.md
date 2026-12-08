@@ -13,7 +13,7 @@ string that must match exactly one element. Look first: `a11y_list_windows` list
 subtree (give it `depth` and `nodes` to keep the answer small), `a11y_node_info` and
 `a11y_window_info` describe one. Act second (`a11y_focus` and `a11y_close_window`, which on GNOME use the handsfree Shell extension first because accessibility cannot move the focus on Wayland (their answer says `via`: `window_manager` or `accessibility`); `a11y_click`, `a11y_type_text`, `a11y_press_key` for
 keys such as `enter` or `ctrl+l`, `a11y_launch_program` with its arguments), and look again to check
-what happened. Roles in selectors are snake_case (`window`, `toolbar`, `button`, `link`, `heading`, `text_field` for an edit box, `web_area`); a role that does not exist matches nothing, with no error. `a11y_set_value` and `a11y_type_text` need a node that accepts text through accessibility: Chrome's address bar, `text_field[name="Address and search bar"]`, does not ("Text value input not supported for this element"), so there only real key presses reach it: `a11y_press_key` for keys and chords, `a11y_type_keys` for text typed into whatever has the focus. They go to the window that has the keyboard focus, which `a11y_focus` may be unable to change on Wayland, so check the focus first. There is no tool that waits: if a page or window is not ready, look again. A web
+what happened. Roles in selectors are snake_case (`window`, `toolbar`, `button`, `link`, `heading`, `text_field` for an edit box, `web_area`); a role that does not exist (say `text_box`) matches nothing: a search says so in its `hint`, and a target says so in its error. `a11y_set_value` and `a11y_type_text` need a node that accepts text through accessibility: Chrome's address bar, `text_field[name="Address and search bar"]`, does not ("Text value input not supported for this element"), so there only real key presses reach it: `a11y_press_key` for keys and chords, `a11y_type_keys` for text typed into whatever has the focus. They go to the window that has the keyboard focus, which `a11y_focus` may be unable to change on Wayland, so check the focus first. There is no tool that waits: if a page or window is not ready, look again. A web
 page's content is in the tree only if the browser exposes it (Chrome with
 `--force-renderer-accessibility`).
 
@@ -34,9 +34,9 @@ yet, so an override is accepted and ignored: the step runs with the arguments as
 
 ## Plans and runs
 
-A plan is a JSON document: a tree of steps, each naming the tool to call (`method`) and its
-`args`, with optional `pre_conds` and `post_conds` (CEL, kind `bool`), `warn_on_fail`, delays and
-a timeout. Step ids are assigned by position: `1`, `2`, `2.1`.
+A plan is a JSON document: a tree of steps, each with its `id` (its position, see below) and the tool it calls (`method`, required: every step is a tool call) and its
+`args` (for reference: the real arguments are in the step's own call), with optional `pre_conds` and `post_conds` (CEL, kind `bool`), `warn_on_fail`, delays and
+a timeout. Step ids are assigned by position: `1`, `2`, `2,1`.
 
 1. `plan_and_run` sends the plan and starts its run in one call (`plan` with its `driver`, and `run` with your `run_id`). A plan is one-shot: sending the same plan id again makes a new revision, never an error and never the old plan. The accessibility driver is `a11y` as the `driver` and `xa11y` as the `driver_id` of a `run_cxt`; either name works as `driver`. (The `plan` and `run` tools are switched off for now.)
 3. The run does not call the step tools. It releases one step at a time, in order, and waits.
@@ -48,11 +48,16 @@ a timeout. Step ids are assigned by position: `1`, `2`, `2.1`.
    requests concurrently (HTTP).
 5. `a11y_run_end` (with `run_cxt`) ends a run early.
 
-A `branch` node picks one of its groups of steps: its `cond` is CEL giving a bool (`true` is branch 1, `false` is branch 2) or a number (the branch, from 1; a number with no such branch skips the node). Only the chosen branch's steps are released, and their ids carry the branch: `2-1.1` is the first step of branch 1 of node 2. Use that id as `step_id` in `run_cxt`.
+A step with `branches` (a list of lists of steps) picks one list, and its own result is what picks it: `true` is branch 1, `false` is branch 2, a whole number is the branch itself (from 1; a number with no such branch warns and no branch goes). Any step can have branches; the step for a question is `a11y_eval` (a `predicate` in CEL over the earlier results, `steps['1']`, whose `value` is the result). Only the chosen branch's steps are released, and their ids carry the branch: `2-1,1` is the first step of branch 1 of step 2. Use that id as `step_id` in `run_cxt`.
 
 ### Everything in one turn
 
-You do not have to call the steps one turn at a time, and you should not: **call all of these tools in parallel, in one response.** Put the `plan_and_run` call and the call of every step's tool in the same message, as several tool calls at once, and do not wait for any call's result before sending the next. They are independent as far as you are concerned: the server orders them and holds each step call until its turn. Choose a `run_id` yourself (the `run_id` member of `run` or of `plan_and_run`'s `run`), then send `plan_and_run` and the call of every step's tool together, as parallel tool calls in one turn, each step call with its `run_cxt` (`plan_id` is the plan's `id`, `step_id` is `1`, `2`, ...). The server keeps the order whatever order the calls arrive in. Only for plans whose steps do not need an earlier step's result in their arguments and that have no branch, and only if your client runs the calls of a turn at the same time (HTTP; a client that runs them one after the other, as Claude Code does today, gets "The operation timed out" from `plan_and_run`, which waits for the steps). If a step fails, the calls still waiting are not released. This is how handsfree is meant to be used.
+You do not call the steps one turn at a time. Turn what the user asks into a plan and **call all of these tools in parallel, in one response**: the `plan_and_run` call and the call of every step's tool, as several tool calls in the same message, without waiting for any call's result before sending the next. They are independent as far as you are concerned: the server orders them and holds each step call until its turn, whatever order they arrive in. Choose a `run_id` yourself (the `run_id` of `plan_and_run`'s `run`), so every step call carries its `run_cxt` from the start: `plan_id` is the plan's `id`, `step_id` is `1`, `2`, ... (`2-1,1` inside a branch: see below).
+
+* **A condition ("if Chrome is not open, open it") is a step with `branches`**: put the question in an earlier step (for example `a11y_search` for the window), then an `a11y_eval` step with the branches whose `predicate` reads it (`steps['1'].total == 0`: `true` is branch 1, the first list, `false` is branch 2, the second). **Send the calls of the steps of both branches.** The server runs the branch that is taken and rejects the calls of the other with the reason ("branch 1 was taken"); a rejected call is not an error in your plan, ignore it.
+* **A plan holds what you know when you send it.** The arguments of a step are fixed in its call. When a step needs something an earlier step will find (the website of the top search result, a window's title), send the first plan, read its results, then send the next plan in the same way.
+* A step that was skipped (its pre-condition is false) or a run that is over rejects the calls still waiting, the same way.
+* Your client must run the calls of a turn at the same time (HTTP); a client that runs them one after the other, as Claude Code does today, gets "The operation timed out" from `plan_and_run`, which waits for the steps. This is how handsfree is meant to be used.
 
 A false pre-condition skips the step. A step whose tool fails, or a false post-condition (unless
 the step is `warn_on_fail`), fails the run. A condition reads the results of the steps done so far

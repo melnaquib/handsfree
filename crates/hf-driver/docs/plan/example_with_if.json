@@ -3,16 +3,47 @@
   "rev": 1,
   "name": "Save the document only if it was changed",
   "steps": [
-    { "kind": "step", "title": "read the title", "method": "a11y_window_info", "args": { "window": "window[name=\"Notes\"]" } },
     {
-      "kind": "branch", "title": "modified?",
-      "cond": { "scheme": "cel", "kind": "bool", "body": "steps['1'].title.endsWith('*')" },
-      "then": [
-        { "kind": "step", "title": "save", "method": "a11y_click", "args": { "target": "button[name=\"Save\"]" } }
+      "id": "1",
+      "title": "read the title",
+      "method": "a11y_window_info",
+      "args": {
+        "window": "window[name=\"Notes\"]"
+      }
+    },
+    {
+      "id": "2",
+      "title": "modified?",
+      "branches": [
+        [
+          {
+            "id": "2-1,1",
+            "title": "save",
+            "method": "a11y_click",
+            "args": {
+              "target": "button[name=\"Save\"]"
+            }
+          }
+        ],
+        [
+          {
+            "id": "2-2,1",
+            "title": "nothing to save",
+            "method": "a11y_run_end",
+            "args": {
+              "success": true
+            }
+          }
+        ]
       ],
-      "else": [
-        { "kind": "step", "title": "nothing to save", "method": "a11y_run_end", "args": { "success": true } }
-      ]
+      "method": "a11y_eval",
+      "args": {
+        "predicate": {
+          "scheme": "cel",
+          "kind": "bool",
+          "body": "steps['1'].title.endsWith('*')"
+        }
+      }
     }
   ]
 }

@@ -18,8 +18,9 @@ use serde_json::Value;
 use crate::StepError;
 
 /// What the middleware waits for before a tool runs: the driver's [`crate::Driver::step_turn`].
-pub type StepTurn =
-    Arc<dyn Fn(Option<Value>) -> Pin<Box<dyn Future<Output = ()> + Send>> + Send + Sync>;
+pub type StepTurn = Arc<
+    dyn Fn(Option<Value>) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send>> + Send + Sync,
+>;
 
 /// What the middleware calls after a step's tool ran: the driver's [`crate::Driver::complete_step`],
 /// with the call's `run_cxt` and the tool's result (its error as text).
@@ -144,7 +145,12 @@ impl ToolMiddleware for CoordMiddleware {
         self.in_flight()
             .insert(context.request_id.clone(), run_cxt.clone());
         driver.progress("step received");
-        (driver.step_turn)(Some(run_cxt.clone())).await;
+        if let Err(reason) = (driver.step_turn)(Some(run_cxt.clone())).await {
+            // The step will not run: the call is rejected with the reason, not left waiting.
+            self.in_flight().remove(&context.request_id);
+            driver.progress(&format!("step rejected: {reason}"));
+            return Err(pmcp::Error::validation(reason));
+        }
         driver.progress("step turn");
         *args = Self::eval_overrides(driver, args.clone(), &run_cxt).await?;
         driver.progress("step ready");

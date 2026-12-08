@@ -50,7 +50,10 @@ fn server() -> (Server, Seen) {
     let log = Arc::clone(&seen);
     let turn: StepTurn = Arc::new(move |run_cxt| {
         let log = Arc::clone(&log);
-        Box::pin(async move { log.lock().unwrap().push(run_cxt) })
+        Box::pin(async move {
+            log.lock().unwrap().push(run_cxt);
+            Ok(())
+        })
     });
     let driver = A11yDriver::default();
     let middleware = CoordMiddleware::new(vec![DriverHooks::new("a11y", turn)]);

@@ -77,6 +77,24 @@ impl A11yDriver {
         .await
     }
 
+    /// Evaluates an expression (CEL) and gives its value. In a plan it reads the results of the
+    /// earlier steps (`steps['1']`); put branches under this step, or any step, and its value picks
+    /// the branch: `true` is branch 1, `false` is branch 2, a whole number is the branch itself.
+    #[step_read]
+    pub async fn eval(
+        &self,
+        input: EvalStepInput,
+        _extra: RequestHandlerExtra,
+    ) -> Result<EvalStepOutput, StepError> {
+        let engine = input
+            .run_cxt
+            .as_ref()
+            .and_then(|c| self.engine(&c.run_id))
+            .unwrap_or_default();
+        let value = engine.eval(&input.predicate)?;
+        Ok(EvalStepOutput { value })
+    }
+
     /// Lists the top-level windows of every application: title, process, bounds, focus and state.
     /// An application that cannot be read (a browser without an accessibility tree) is named in
     /// `unavailable` with the reason; it does not make the call fail.
@@ -129,7 +147,13 @@ impl A11yDriver {
         blocking(move || {
             let (found, skipped) = find_all(&d.provider()?, &input.selector)?;
             let limit = input.limit.unwrap_or(DEFAULT_SEARCH).min(MAX_SEARCH);
+            let hint = if found.is_empty() {
+                crate::target::unknown_roles_hint(&input.selector)
+            } else {
+                None
+            };
             Ok(SearchStepOutput {
+                hint,
                 total: found.len(),
                 nodes: found
                     .iter()

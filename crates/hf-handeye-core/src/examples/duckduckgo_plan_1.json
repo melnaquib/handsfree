@@ -1,0 +1,120 @@
+{
+  "plan": {
+    "driver": "a11y",
+    "plan": {
+      "id": "ddg-1",
+      "rev": 1,
+      "name": "Open a private Chrome if needed and search DuckDuckGo for trips to portugal",
+      "descr": "Plan 1 of 2. Plan 2 searches DuckDuckGo for the top result's website plus \" offers\", once this plan's step 7 has given the results.",
+      "pre_delay_ms": 3000,
+      "post_delay_ms": 0,
+      "steps": [
+        {
+          "id": "1",
+          "title": "is a private Chrome window open?",
+          "descr": "Looks for a window whose title says Incognito; `total` is how many.",
+          "method": "a11y_search",
+          "args": {
+            "selector": "window[name*=\"Incognito\"]"
+          }
+        },
+        {
+          "id": "2",
+          "title": "open Chrome only if it is not open",
+          "descr": "The value of this step picks the branch: true is branch 1 (open Chrome), false is branch 2 (nothing to do).",
+          "method": "a11y_eval",
+          "args": {
+            "predicate": {
+              "scheme": "cel",
+              "kind": "bool",
+              "body": "steps['1'].total == 0"
+            }
+          },
+          "branches": [
+            [
+              {
+                "id": "2-1,1",
+                "title": "open a private Chrome window",
+                "method": "a11y_launch_program",
+                "args": {
+                  "program": "google-chrome",
+                  "env": {
+                    "ACCESSIBILITY_ENABLED": "1"
+                  },
+                  "args": [
+                    "--user-data-dir=/tmp/hf-chrome-profile",
+                    "--no-first-run",
+                    "--no-default-browser-check",
+                    "--incognito",
+                    "--force-renderer-accessibility",
+                    "about:blank"
+                  ]
+                }
+              }
+            ],
+            []
+          ]
+        },
+        {
+          "id": "3",
+          "title": "bring the private window to the front",
+          "method": "a11y_focus",
+          "args": {
+            "target": "window[name*=\"Incognito\"]"
+          },
+          "post_conds": [
+            {
+              "scheme": "cel",
+              "kind": "bool",
+              "body": "steps['3'].dispatched"
+            }
+          ]
+        },
+        {
+          "id": "4",
+          "title": "select the address bar",
+          "method": "a11y_press_key",
+          "args": {
+            "key": "ctrl+l"
+          }
+        },
+        {
+          "id": "5",
+          "title": "type the search address",
+          "method": "a11y_type_keys",
+          "args": {
+            "text": "https://duckduckgo.com/?q=trips+to+portugal"
+          }
+        },
+        {
+          "id": "6",
+          "title": "go",
+          "method": "a11y_press_key",
+          "args": {
+            "key": "enter"
+          }
+        },
+        {
+          "id": "7",
+          "title": "read the results",
+          "descr": "The links of the DuckDuckGo results page; the next plan reads the top one's website.",
+          "method": "a11y_search",
+          "args": {
+            "selector": "window[name*=\"DuckDuckGo\"] link",
+            "limit": 15
+          },
+          "post_conds": [
+            {
+              "scheme": "cel",
+              "kind": "bool",
+              "body": "steps['7'].total > 0"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "run": {
+    "run_id": "p1"
+  }
+}

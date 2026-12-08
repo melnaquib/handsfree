@@ -13,13 +13,12 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use async_trait::async_trait;
-use hf_core::Expr;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::cel_seq_engine::VarMap;
-use crate::plan_tree::{assign_ids, BranchDef, Node, StepId, StepSpec};
+use crate::plan_tree::{assign_ids, StepId, StepSpec};
 use crate::utils::{WaitError, WaitMap};
 
 /// A plan, found by its id: the static definition. What has happened is in the [`Run`], so a
@@ -51,18 +50,9 @@ pub trait Plan: Send + Sync {
     /// The step's own settings as the plan document has them: its conditions, `warn_on_fail`,
     /// delays, `timeout_ms` and the rest, not merged with anything. What goes when a member is
     /// missing (the plan's values, the driver's settings) is [`crate::Driver::do_run_step`]'s to
-    /// decide. None by default, and for an id that is not a plain step.
+    /// decide. None by default, and for an id that is not a step.
     fn step_spec(&self, step_id: &str) -> Option<StepSpec> {
         let _ = step_id;
-        None
-    }
-
-    /// The decision a node needs before its children can go: for a branch node, its condition and
-    /// how many branches it has. The run evaluates it ([`crate::Driver::do_run_branch`]) and
-    /// records the branch ([`Run::choose`]). None by default, and for every id that is not a
-    /// branch node.
-    fn branch(&self, node_id: &str) -> Option<BranchSpec> {
-        let _ = node_id;
         None
     }
 
@@ -88,16 +78,6 @@ pub trait Plan: Send + Sync {
     fn post_delay_ms(&self) -> Option<u64> {
         None
     }
-}
-
-/// What a branch node needs decided: the CEL expression and the number of branches. Its value is
-/// the branch, from 1 (a bool is `true` = 1, `false` = 2); 0 is reserved.
-#[derive(Debug, Clone, PartialEq)]
-pub struct BranchSpec {
-    /// The expression that picks the branch.
-    pub cond: Expr,
-    /// How many branches the node has.
-    pub branches: u32,
 }
 
 /// The `kind` a [`SequencePlan`] has.
@@ -177,7 +157,7 @@ pub struct SequencePlan {
     post_delay_ms: u64,
     /// The top-level nodes, in order.
     #[serde(default)]
-    steps: Vec<Node>,
+    steps: Vec<StepSpec>,
 }
 
 impl SequencePlan {
@@ -205,6 +185,13 @@ impl SequencePlan {
         self
     }
 
+    /// The same plan with every step's `id` written out.
+    #[must_use]
+    pub fn with_ids(mut self) -> Self {
+        crate::plan_tree::fill_ids(&mut self.steps);
+        self
+    }
+
     /// Sets the revision (the default is 1).
     #[must_use]
     pub fn with_rev(mut self, rev: u64) -> Self {
@@ -224,10 +211,10 @@ impl SequencePlan {
         self
     }
 
-    /// Sets the tree: the top-level nodes, in order.
+    /// Sets the tree: the top-level steps, in order.
     #[must_use]
-    pub fn with_nodes(mut self, nodes: Vec<Node>) -> Self {
-        self.steps = nodes;
+    pub fn with_steps(mut self, steps: Vec<StepSpec>) -> Self {
+        self.steps = steps;
         self
     }
 
@@ -240,42 +227,34 @@ impl SequencePlan {
 
     /// The top-level nodes.
     #[must_use]
-    pub fn steps(&self) -> &[Node] {
+    pub fn steps(&self) -> &[StepSpec] {
         &self.steps
     }
 
     /// Every node with its id, see [`assign_ids`].
     #[must_use]
-    pub fn step_ids(&self) -> Vec<(StepId, &Node)> {
+    pub fn step_ids(&self) -> Vec<(StepId, &StepSpec)> {
         assign_ids(&self.steps)
     }
 
-    /// The branch node with this id.
-    fn branch_node(&self, node_id: &str) -> Option<&BranchDef> {
-        let id: StepId = node_id.parse().ok()?;
-        self.step_ids().into_iter().find_map(|(i, n)| match n {
-            Node::Branch(b) if i == id => Some(b),
-            _ => None,
-        })
+    fn find(&self, step_id: &str) -> Option<&StepSpec> {
+        let id: StepId = step_id.parse().ok()?;
+        self.step_ids()
+            .into_iter()
+            .find_map(|(i, s)| (i == id).then_some(s))
     }
 
-    /// The plain step with this id.
+    /// The step with this id.
     fn step(&self, step_id: &str) -> Option<&StepSpec> {
-        let id: StepId = step_id.parse().ok()?;
-        self.step_ids().into_iter().find_map(|(i, n)| match n {
-            Node::Step(s) if i == id => Some(s),
-            _ => None,
-        })
+        self.find(step_id)
     }
 }
 
 /// Where a walk of the tree got to.
 enum Walk {
-    /// The step that goes next, or the branch node that needs deciding.
+    /// The step that goes next.
     Step(String),
-    /// A node that cannot be run yet: its id and what it is.
-    Unsupported(String, &'static str),
-    /// Nothing left in these nodes.
+    /// Nothing left in these steps.
     Done,
 }
 
@@ -286,8 +265,8 @@ struct Progress<'a> {
     chosen: &'a BTreeMap<String, u32>,
 }
 
-fn walk(nodes: &[Node], parent: Option<&StepId>, run: &Progress<'_>) -> Walk {
-    for (i, node) in nodes.iter().enumerate() {
+fn walk(steps: &[StepSpec], parent: Option<&StepId>, run: &Progress<'_>) -> Walk {
+    for (i, spec) in steps.iter().enumerate() {
         let n = u32::try_from(i + 1).unwrap_or(u32::MAX);
         let id = match parent {
             Some(p) => p.child(n),
@@ -295,38 +274,29 @@ fn walk(nodes: &[Node], parent: Option<&StepId>, run: &Progress<'_>) -> Walk {
         };
         let Ok(id) = id else { continue };
         let text = id.to_string();
-        match node {
-            Node::Step(_) => {
-                if !run.done.contains_key(&text) && !run.skipped.contains_key(&text) {
-                    return Walk::Step(text);
-                }
-            }
-            Node::Sequence(s) => match walk(&s.steps, Some(&id), run) {
-                Walk::Done => {}
-                other => return other,
-            },
-            Node::Loop(_) => return Walk::Unsupported(text, "loop"),
-            Node::Branch(b) => {
-                if run.skipped.contains_key(&text) {
-                    continue;
-                }
-                // Not decided yet: the node itself goes, for the run to decide.
-                let Some(&branch) = run.chosen.get(&text) else {
-                    return Walk::Step(text);
-                };
-                let nodes = match branch {
-                    1 => &b.then,
-                    2 => &b.else_,
-                    _ => continue,
-                };
-                let Ok(under) = id.with_branch(branch) else {
-                    continue;
-                };
-                match walk(nodes, Some(&under), run) {
-                    Walk::Done => {}
-                    other => return other,
-                }
-            }
+        if !run.done.contains_key(&text) && !run.skipped.contains_key(&text) {
+            return Walk::Step(text);
+        }
+        // Its branches go only after it ran and its result picked one.
+        if run.skipped.contains_key(&text) {
+            continue;
+        }
+        let Some(&branch) = run.chosen.get(&text) else {
+            continue;
+        };
+        let Some(group) = usize::try_from(branch)
+            .ok()
+            .and_then(|b| b.checked_sub(1))
+            .and_then(|b| spec.branches.get(b))
+        else {
+            continue;
+        };
+        let Ok(under) = id.with_branch(branch) else {
+            continue;
+        };
+        match walk(group, Some(&under), run) {
+            Walk::Done => {}
+            other => return other,
         }
     }
     Walk::Done
@@ -355,10 +325,8 @@ impl Plan for SequencePlan {
     }
 
     /// The first step in tree order the run has neither completed nor skipped, none once the
-    /// run has ended. A branch node the run has not decided yet is given as itself
-    /// ([`Plan::branch`]); once it is decided only the chosen branch's steps are walked. At a
-    /// `loop` node the run is failed (`Run::fail`, naming the node), because loops are not
-    /// supported yet, and none goes.
+    /// run has ended. After a step with branches ran, only the branch its result picked is
+    /// walked ([`Run::choose`]).
     fn next_steps(&self, run: &Run) -> Vec<String> {
         if run.ended().is_some() {
             return Vec::new();
@@ -371,23 +339,12 @@ impl Plan for SequencePlan {
         };
         match walk(&self.steps, None, &progress) {
             Walk::Step(id) => vec![id],
-            Walk::Unsupported(id, what) => {
-                run.fail(&id, format!("{what} node {id} is not supported yet"));
-                Vec::new()
-            }
             Walk::Done => Vec::new(),
         }
     }
 
     fn step_spec(&self, step_id: &str) -> Option<StepSpec> {
         self.step(step_id).cloned()
-    }
-
-    fn branch(&self, node_id: &str) -> Option<BranchSpec> {
-        self.branch_node(node_id).map(|b| BranchSpec {
-            cond: b.cond.clone(),
-            branches: 2,
-        })
     }
 
     fn warn_on_fail(&self, step_id: &str) -> bool {
@@ -662,6 +619,54 @@ impl Run {
     pub fn is_over(&self) -> bool {
         let st = self.state();
         st.done || st.ended.is_some()
+    }
+
+    /// Why this step will not run, if it will not: it was skipped, it already ran, a branch node
+    /// above it chose another branch (or was skipped), or the run is over without it. None while it
+    /// still may run. A tool call for such a step is rejected with this text instead of waiting.
+    #[must_use]
+    pub fn dead_reason(&self, step_id: &str) -> Option<String> {
+        let st = self.state();
+        if let Some(why) = st.skipped.get(step_id) {
+            return Some(format!("step {step_id} was skipped: {why}"));
+        }
+        if st.completed.contains_key(step_id) {
+            return Some(format!("step {step_id} already ran"));
+        }
+        if let Ok(id) = step_id.parse::<StepId>() {
+            for (i, segment) in id.segments().iter().enumerate() {
+                let Some(branch) = segment.branch else {
+                    continue;
+                };
+                let Some(node) = id.node_at(i + 1).map(|n| n.to_string()) else {
+                    continue;
+                };
+                if st.skipped.contains_key(&node) {
+                    return Some(format!(
+                        "step {step_id} is in branch {branch} of node {node}, which was skipped"
+                    ));
+                }
+                match st.branches.get(&node) {
+                    Some(&chosen) if chosen != branch => {
+                        return Some(format!(
+                            "step {step_id} is in branch {branch} of node {node}, and branch {chosen} was taken"
+                        ));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        if st.done || st.ended.is_some() {
+            return Some(format!("the run is over and step {step_id} did not run"));
+        }
+        None
+    }
+
+    /// Waits until [`Run::dead_reason`] says the step will not run, and gives the reason.
+    pub async fn wait_dead(&self, step_id: &str) -> String {
+        self.wait_until(|r| r.dead_reason(step_id).is_some()).await;
+        self.dead_reason(step_id)
+            .unwrap_or_else(|| format!("step {step_id} will not run"))
     }
 
     /// The steps completed so far, by step id.

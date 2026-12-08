@@ -10,7 +10,7 @@ fn id(s: &str) -> StepId {
 
 #[test]
 fn ids_parse_and_print_the_same_text() {
-    for text in ["1", "3.2.1", "10.20", "3#2", "3#2.1", "1#1.2#3.4"] {
+    for text in ["1", "3,2,1", "10,20", "3#2", "3#2,1", "1#1,2#3,4"] {
         assert_eq!(id(text).to_string(), text);
     }
 }
@@ -20,11 +20,11 @@ fn malformed_ids_are_rejected_with_a_reason() {
     let cases: [(&str, StepIdError); 12] = [
         ("", StepIdError::Empty),
         ("0", StepIdError::Zero("0".into())),
-        ("1.0", StepIdError::Zero("1.0".into())),
+        ("1,0", StepIdError::Zero("1,0".into())),
         ("01", StepIdError::LeadingZero("01".into())),
-        ("1..2", StepIdError::EmptySegment("1..2".into())),
-        ("1.", StepIdError::EmptySegment("1.".into())),
-        (".1", StepIdError::EmptySegment(".1".into())),
+        ("1,,2", StepIdError::EmptySegment("1,,2".into())),
+        ("1,", StepIdError::EmptySegment("1,".into())),
+        (",1", StepIdError::EmptySegment(",1".into())),
         ("#2", StepIdError::EmptySegment("#2".into())),
         ("1#0", StepIdError::BadPass("1#0".into())),
         ("1#02", StepIdError::BadPass("1#02".into())),
@@ -49,17 +49,17 @@ fn malformed_ids_are_rejected_with_a_reason() {
 
 #[test]
 fn helpers_build_depth_parent_and_pass() {
-    let a = id("3.2");
-    assert_eq!(a.child(1).unwrap(), id("3.2.1"));
+    let a = id("3,2");
+    assert_eq!(a.child(1).unwrap(), id("3,2,1"));
     assert_eq!(a.depth(), 2);
-    assert_eq!(id("3.2.1").depth(), 3);
-    assert_eq!(id("3.2.1").parent(), Some(a));
+    assert_eq!(id("3,2,1").depth(), 3);
+    assert_eq!(id("3,2,1").parent(), Some(a));
     assert_eq!(id("3").parent(), None);
     assert_eq!(id("3").with_pass(2).unwrap(), id("3#2"));
-    assert_eq!(id("3").with_pass(2).unwrap().child(1).unwrap(), id("3#2.1"));
+    assert_eq!(id("3").with_pass(2).unwrap().child(1).unwrap(), id("3#2,1"));
     assert_eq!(id("3#2").with_pass(5).unwrap(), id("3#5"));
     assert_eq!(
-        id("3#2.1").segments()[0],
+        id("3#2,1").segments()[0],
         Segment {
             number: 3,
             pass: Some(2),
@@ -74,17 +74,17 @@ fn helpers_build_depth_parent_and_pass() {
 
 #[test]
 fn a_branch_suffix_names_the_branch_the_children_are_in() {
-    for text in ["4-1", "4-2.1", "4-1.2-2.3", "3#2-1.1", "1.2-3"] {
+    for text in ["4-1", "4-2,1", "4-1,2-2,3", "3#2-1,1", "1,2-3"] {
         assert_eq!(id(text).to_string(), text);
     }
     assert_eq!(id("4").with_branch(2).unwrap(), id("4-2"));
     assert_eq!(
         id("4").with_branch(2).unwrap().child(1).unwrap(),
-        id("4-2.1")
+        id("4-2,1")
     );
     assert_eq!(id("4-1").with_branch(2).unwrap(), id("4-2"));
-    assert_eq!(id("4-2.1").segments()[0].branch, Some(2));
-    assert_eq!(id("4-2.1").segments()[1].branch, None);
+    assert_eq!(id("4-2,1").segments()[0].branch, Some(2));
+    assert_eq!(id("4-2,1").segments()[1].branch, None);
     // Branch 0 is reserved.
     assert!(id("4").with_branch(0).is_err());
     for text in ["4-0", "4-", "-2", "4-01", "4-1-2", "4-a", "4-#1"] {
@@ -102,12 +102,12 @@ fn a_branch_suffix_names_the_branch_the_children_are_in() {
 
 #[test]
 fn a_step_id_is_a_json_string() {
-    assert_eq!(serde_json::to_value(id("3#2.1")).unwrap(), json!("3#2.1"));
+    assert_eq!(serde_json::to_value(id("3#2,1")).unwrap(), json!("3#2,1"));
     assert_eq!(
-        serde_json::from_value::<StepId>(json!("3.2")).unwrap(),
-        id("3.2")
+        serde_json::from_value::<StepId>(json!("3,2")).unwrap(),
+        id("3,2")
     );
-    assert!(serde_json::from_value::<StepId>(json!("3.0")).is_err());
+    assert!(serde_json::from_value::<StepId>(json!("3,0")).is_err());
     assert!(serde_json::from_value::<StepId>(json!(3)).is_err());
 }
 
@@ -120,27 +120,25 @@ fn sample() -> Value {
         "id": "demo",
         "rev": 3,
         "name": "Demo",
-        "descr": "all four kinds",
+        "descr": "steps and a branch",
         "kind": "sequence",
         "steps": [
-            { "kind": "step", "title": "open", "method": "launch_program", "args": { "program": "gedit" },
+            { "title": "open", "method": "launch_program", "args": { "program": "gedit" },
               "approval": "ask", "danger": "caution", "warn_on_fail": true, "timeout_ms": 5000,
               "pre_conds": [cel("true")], "post_conds": [cel("result.ok")],
               "args_overrides": { "node": { "scheme": "xa11y_selector", "kind": "element", "body": "button" } },
-              "next": "3", "on_fail": "2.1" },
-            { "kind": "sequence", "title": "seq", "steps": [
-                { "kind": "step", "title": "a" },
-                { "kind": "step", "title": "b" } ] },
-            { "kind": "loop", "max_passes": 3, "cond": cel("i < 3"), "body": [
-                { "kind": "step", "title": "again" } ] },
-            { "kind": "branch", "cond": cel("x"), "then": [ { "kind": "step", "title": "yes" } ],
-              "else": [ { "kind": "step", "title": "no" }, { "kind": "step", "title": "no2" } ] }
+              "next": "3", "on_fail": "2" },
+            { "title": "a" },
+            { "title": "pick", "branches": [
+                [ { "title": "yes" } ],
+                [ { "title": "no" }, { "title": "no2" } ] ] },
+            { "title": "last" }
         ]
     })
 }
 
 #[test]
-fn a_plan_with_all_four_kinds_round_trips() {
+fn a_plan_with_steps_and_a_branch_round_trips() {
     let value = sample();
     let plan: SequencePlan = serde_json::from_value(value.clone()).unwrap();
     assert_eq!((plan.rev(), plan.kind()), (3, "sequence"));
@@ -152,10 +150,7 @@ fn a_plan_with_all_four_kinds_round_trips() {
 
 #[test]
 fn a_step_with_only_a_title_takes_the_defaults() {
-    let node: Node = serde_json::from_value(json!({ "kind": "step", "title": "t" })).unwrap();
-    let Node::Step(s) = node else {
-        panic!("not a step")
-    };
+    let s: StepSpec = serde_json::from_value(json!({ "title": "t" })).unwrap();
     assert_eq!(s.approval, Approval::Inherit);
     assert_eq!(s.danger, Danger::Safe);
     assert!(!s.warn_on_fail);
@@ -170,14 +165,16 @@ fn danger_is_ordered_and_unknown_input_is_rejected() {
     assert!(Danger::Safe < Danger::Caution && Danger::Caution < Danger::Dangerous);
     assert!(Danger::Dangerous < Danger::Critical);
     let bad = [
-        json!({ "kind": "step", "title": "t", "alias": "x" }),
-        json!({ "kind": "jump" }),
-        json!({ "kind": "step", "approval": "never" }),
-        json!({ "kind": "step", "next": "0" }),
-        json!({ "kind": "branch" }),
+        json!({ "title": "t", "alias": "x" }),
+        json!({ "kind": "step", "title": "t" }),
+        json!({ "approval": "never" }),
+        json!({ "next": "0" }),
     ];
     for v in bad {
-        assert!(serde_json::from_value::<Node>(v.clone()).is_err(), "{v}");
+        assert!(
+            serde_json::from_value::<StepSpec>(v.clone()).is_err(),
+            "{v}"
+        );
     }
     assert!(serde_json::from_value::<SequencePlan>(json!({ "id": "a", "rev": -1 })).is_err());
     assert!(serde_json::from_value::<SequencePlan>(json!({ "id": "a", "rev": 1.5 })).is_err());
@@ -193,17 +190,13 @@ fn ids_are_assigned_in_outline_order() {
         .iter()
         .map(|(i, _)| i.to_string())
         .collect();
-    assert_eq!(
-        ids,
-        ["1", "2", "2.1", "2.2", "3", "3.1", "4", "4-1.1", "4-2.1", "4-2.2"]
-    );
+    assert_eq!(ids, ["1", "2", "3", "3-1,1", "3-2,1", "3-2,2", "4"]);
     let pairs = plan.step_ids();
-    assert!(matches!(pairs[0].1, Node::Step(s) if s.title == "open"));
-    assert!(matches!(pairs[1].1, Node::Sequence(_)));
-    assert!(matches!(pairs[6].1, Node::Branch(_)));
-    assert!(matches!(pairs[8].1, Node::Step(s) if s.title == "no"));
-    // The then node is in branch 1, the else nodes in branch 2.
-    assert!(matches!(pairs[7].1, Node::Step(s) if s.title == "yes"));
+    assert!(pairs[0].1.title == "open" && !pairs[0].1.is_branch());
+    assert!(pairs[2].1.is_branch());
+    // Branch 1 holds `yes`, branch 2 holds `no` and `no2`.
+    assert_eq!(pairs[3].1.title, "yes");
+    assert_eq!(pairs[4].1.title, "no");
     assert!(assign_ids(&[]).is_empty());
 }
 
@@ -221,7 +214,7 @@ fn the_schema_is_generated_and_has_the_id_pattern() {
 
 #[test]
 fn the_pattern_accepts_what_parse_accepts() {
-    let ok = ["1", "3.2.1", "3#2.1", "4-1.2", "4-2"];
+    let ok = ["1", "3,2,1", "3#2,1", "4-1,2", "4-2"];
     let no = ["", "0", "01", "1..2", "1#0", "a", "4-0", "4-"];
     // A tiny matcher for the one shape, without a regex dependency.
     for t in ok {

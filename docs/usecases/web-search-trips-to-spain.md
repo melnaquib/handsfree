@@ -164,6 +164,42 @@ After the fixes of the day, Claude Code against handsfree on HTTP, Ubuntu 26.04 
   is immutable") and the two step calls then ran with no run to wait for. A prompt that is run
   twice on one server needs a new plan id or revision each time.
 
+## Prompt D: plain language, two plans, DuckDuckGo (2026-12-08)
+
+The user says what they want; the server instructions (the resource `handsfree://instructions`,
+also served as the skill `handsfree`) teach the model to turn it into plans, send each plan and all
+its step calls in one response, use a `branch` for "if it is not open", and send the second plan
+after reading the first one's results.
+
+> Use handsfree. If Chrome is not open (a private window), open it. Search DuckDuckGo for "trips to
+> portugal". Take the website of the top result and search DuckDuckGo for "<that website> offers".
+> Reply with the top 3 results of that second search: title, website and link.
+
+Expected, as the model should plan it:
+
+```
+plan 1 (one response: plan_and_run + every step call, run_id "p1"):
+  1  a11y_search      window[name*="Incognito"]                  -> total
+  2  branch           cond  steps['1'].total == 0               (true = branch 1)
+     2-1,1  a11y_launch_program  google-chrome, env ACCESSIBILITY_ENABLED=1,
+                                 args [--user-data-dir=/tmp/hf-chrome-profile, --no-first-run,
+                                 --no-default-browser-check, --incognito,
+                                 --force-renderer-accessibility, about:blank]
+     2-2,1  (nothing: Chrome is already open)                   its call is rejected, ignored
+  3  a11y_focus       window[name*="Incognito"]
+  4  a11y_press_key   ctrl+l
+  5  a11y_type_keys   https://duckduckgo.com/?q=trips+to+portugal
+  6  a11y_press_key   enter
+  7  a11y_search      window[name*="DuckDuckGo"] link   (limit 15)   -> the results
+read step 7 -> the website of the top result, say example.com
+plan 2 (new plan id, run_id "p2"):  4, 5 (https://duckduckgo.com/?q=example.com+offers), 6, 7 again
+answer with the top 3 of step 7 of plan 2
+```
+
+The `plan_and_run` input of plan 1 is `crates/hf-handeye-core/src/examples/duckduckgo_plan_1.json` (a test parses it). Its `pre_delay_ms` is 3 s before each step, which gives the window and the page time.
+Not verified on a real run yet: Claude Code runs a turn's calls one after another (bead
+hf-k3q.8.5), so this prompt needs a client that runs them together.
+
 ## Notes
 
 - **Not verified on a real desktop yet.** What needs checking first: that the browser exposes the

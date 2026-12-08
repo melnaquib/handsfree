@@ -18,7 +18,7 @@ The `plan` (on `PlannerServer`), `run` and `plan_and_run` (on `RunnerServer`) MC
 
 Running: `next_steps` walks the tree and gives the first plain step, in tree order, that the run has neither completed nor skipped. A step's `pre_conds` (failure skips the step), `post_conds` (failure ends the run unless `warn_on_fail`) come from its spec. The run ends with `run_end`.
 
-**`loop` is not built yet.** A run that reaches a `loop` node fails (`Run::fail`) with a message naming the node (`loop node 2 is not supported yet`). The planned semantics: a loop repeats its body while the `cond` holds, up to `max_passes`, with pass suffix ids such as `3#2.1`. Plain steps, sequences and `branch` nodes work ([Branch](#branch)).
+**Loops are not built yet** and there is no loop in the plan format. Branches work ([Branch](#branch)).
 
 ## Running a step
 
@@ -30,37 +30,35 @@ Running: `next_steps` walks the tree and gives the first plain step, in tree ord
 
 `A11yDriver` keeps the maps `step_start` and `tool_results`, keyed by `(plan_id, run_id, step_id)`. The values of the conditions are on the `Run` (`Run::pre_conds`, `Run::post_conds`).
 
-The waits are in milliseconds, the first that is set winning: the settings (`run.pre_step_delay_ms`, `run.post_step_delay_ms`), the step's own, the plan's (3000 by default). `approval` and `danger` are not applied yet (epic hf-k3q.9).
+The waits are in milliseconds, the first that is set winning: the settings (`run.pre_step_delay_ms`, `run.post_step_delay_ms`), then the plan's (3000 by default; per-step delays are commented out). `approval` and `danger` are not applied yet (epic hf-k3q.9).
 
 ## Conditions
 
-A condition is an `Expr` of scheme `cel`, kind `bool`. `CelSeqEngine` evaluates it with the `cel` crate (standard library and macros: `has`, `exists`, `size`, `in`...). The one variable is `steps`, a map from step id to that step's tool result, so `steps['1'].ok` or `size(steps['3.1']) > 0`. JSON integers are CEL `int`s (a `uint` only past `i64::MAX`), so they add and compare with plain literals. A step that is not done is not in `steps`: reading it is an evaluation error and fails the run; `'2' in steps` asks without one. An expression is parsed once per run. Not done yet: limits on size and time (parked, security epic), the ADR's other variables (`params`, `obs`, `run`, `state`, `now`) and host functions. ADR 0002 says a guard error counts as false; here an error fails the run.
+A condition is an `Expr` of scheme `cel`, kind `bool`. `CelSeqEngine` evaluates it with the `cel` crate (standard library and macros: `has`, `exists`, `size`, `in`...). The one variable is `steps`, a map from step id to that step's tool result, so `steps['1'].ok` or `size(steps['3,1']) > 0`. JSON integers are CEL `int`s (a `uint` only past `i64::MAX`), so they add and compare with plain literals. A step that is not done is not in `steps`: reading it is an evaluation error and fails the run; `'2' in steps` asks without one. An expression is parsed once per run. Not done yet: limits on size and time (parked, security epic), the ADR's other variables (`params`, `obs`, `run`, `state`, `now`) and host functions. ADR 0002 says a guard error counts as false; here an error fails the run.
 
 ## Nodes
 
-A node is a JSON object tagged by `kind`:
+A plan is a tree of steps, each a JSON object. Only the step shape exists (there are no node kinds); a step with `branches` has a tree below it:
 
-| kind | members besides `title` and `descr` |
+| member | meaning |
 |---|---|
-| `step` | the [step spec](#step-spec) members |
-| `sequence` | `steps`: nodes, one after the other |
-| `loop` | `body`: nodes of one pass; `cond` (a CEL bool `Expr`, go on while true); `max_passes` |
-| `branch` | `cond` (CEL: a bool, or a number that picks the branch); `then`: nodes (branch 1); `else`: nodes (branch 2) |
+| the [step spec](#step-spec) members | the step itself |
+| `branches` | a list of lists of steps; the step's own result picks the list |
 
 ## Step spec
 
-`title`, `descr`, `notes`, `pre_conds` and `post_conds` (lists of `Expr`s of kind `bool`, scheme `cel`), `method` (the tool name) and `args` (a JSON object), `approval`, `danger`, `warn_on_fail`, `timeout_ms`, `pre_delay_ms`, `post_delay_ms`, `args_overrides` (argument name to `Expr`), `next` and `on_fail` (step ids; not checked against the tree). Every member may be left out; `approval` then is `inherit`, `danger` is `safe` and `warn_on_fail` is `false`. Steps have no names of their own: the id is the only handle.
+`title`, `descr`, `notes`, `pre_conds` and `post_conds` (lists of `Expr`s of kind `bool`, scheme `cel`), `method` (the tool name) and `args` (a JSON object), `approval`, `danger`, `warn_on_fail`, `timeout_ms`, `args_overrides` (argument name to `Expr`), `next` and `on_fail` (step ids; not checked against the tree). Every member may be left out; `approval` then is `inherit`, `danger` is `safe` and `warn_on_fail` is `false`. Steps have no names of their own: the id is the only handle.
 
 - `approval`: `inherit` or `ask`. A plan may only tighten it.
 - `danger`: `safe`, `caution`, `dangerous`, `critical`, lowest first. A plan may only raise it.
 
 ## Step ids
 
-`StepId` is an outline id the system assigns by position: `3.2.1` is the first child of the second child of the third node. Numbers start at 1 without leading zeros; the depth is the number of segments; the plan id is not part of it. A loop pass is a suffix on the block's segment: `3#2.1` is the first child of the second pass of block 3.
+`StepId` is an outline id the system assigns by position: `3,2,1` is the first child of the second child of the third node. Numbers start at 1 without leading zeros; the depth is the number of segments; the plan id is not part of it. A loop pass is a suffix on the block's segment: `3#2,1` is the first child of the second pass of block 3.
 
-`assign_ids(plan.steps())` (also `SequencePlan::step_ids()`) returns `(StepId, &Node)` pairs in document order, a block before its children. The children of a branch carry the branch: `4-1.1` is the first step of branch 1 (`then`) of node 4 and `4-2.1` the first of branch 2 (`else`); numbers start at 1 and branch 0 is reserved. It is a static fact, so `assign_ids` gives it, unlike a pass. Pass suffixes are never assigned by it, they belong to a run (`StepId::with_pass`).
+`assign_ids(plan.steps())` (also `SequencePlan::step_ids()`) returns `(StepId, &StepSpec)` pairs in document order, a step before its branches. The steps of a branch carry the branch: `4-1,1` is the first step of branch 1 of step 4 and `4-2,1` the first of branch 2; numbers start at 1 and branch 0 is reserved. It is a static fact, so `assign_ids` gives it, unlike a pass. Pass suffixes are never assigned by it, they belong to a run (`StepId::with_pass`).
 
-A `StepId` is a string in JSON; its schema is a string with the pattern `^[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?(\.[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?)*$` (`STEP_ID_PATTERN`). Helpers: `child(n)`, `with_pass(n)`, `with_branch(n)`, `depth()`, `parent()`, `segments()`. An empty text, an empty segment, a zero, a leading zero, a bad pass or branch or a character other than digits, `.`, `#` and `-` is a `StepIdError`.
+A `StepId` is a string in JSON; its schema is a string with the pattern `^[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?(,[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?)*$` (`STEP_ID_PATTERN`). Helpers: `child(n)`, `with_pass(n)`, `with_branch(n)`, `depth()`, `parent()`, `segments()`. An empty text, an empty segment, a zero, a leading zero, a bad pass or branch or a character other than digits, `,`, `#` and `-` is a `StepIdError`.
 
 ## Example
 
@@ -68,15 +66,14 @@ A `StepId` is a string in JSON; its schema is a string with the pattern `^[1-9][
 {
   "id": "demo", "rev": 1, "name": "Demo", "kind": "sequence",
   "steps": [
-    { "kind": "step", "title": "open", "method": "launch_program", "args": { "program": "gedit" }, "approval": "ask" },
-    { "kind": "branch", "cond": { "scheme": "cel", "kind": "bool", "body": "ready" },
-      "then": [ { "kind": "step", "title": "go" } ],
-      "else": [ { "kind": "step", "title": "wait" } ] }
+    { "title": "open", "method": "launch_program", "args": { "program": "gedit" }, "approval": "ask" },
+    { "title": "ready?", "method": "a11y_eval", "args": { "predicate": { "scheme": "cel", "kind": "bool", "body": "ready" } },
+      "branches": [ [ { "title": "go" } ], [ { "title": "wait" } ] ] }
   ]
 }
 ```
 
-The ids are `1`, `2`, `2-1.1` and `2-2.1`.
+The ids are `1`, `2`, `2-1,1` and `2-2,1`.
 
 ## Decisions
 
@@ -85,9 +82,11 @@ The ids are `1`, `2`, `2-1.1` and `2-2.1`.
 
 ## Branch
 
-A node `{"kind": "branch", "cond": Expr, "then": nodes, "else": nodes}`. The `cond` is a CEL expression that gives a bool or a number: the number is the branch, from 1 (0 is reserved), and a bool is `cond ? 1 : 2` (`then` is branch 1, `else` branch 2). A number with no such branch skips the node (`Run::skip`); a value that is not a whole number or a bool fails the run.
+Any step with `branches` (a list of lists of steps), eval step or not, has its own result pick the branch: a bool is `true` = 1, `false` = 2, a whole number is the branch itself, from 1 (0 is reserved). If the result is an object with a `value` member, that member is the value (this is how `a11y_eval` gives it). A number with no such branch warns (`Run::warn`) and no branch goes; a result that is not a bool or a whole number fails the run.
 
-How it runs: `next_steps` gives an undecided branch node as its own id. `do_run` sees `Plan::branch(id)` is set and calls `do_run_branch`: `set_vars` with the results so far, `eval_expr` on the `cond`, then `Run::choose(id, branch)`. From then on the walk goes through the chosen branch only (`Run::is_finished` counts a decided node as done, so the step stream moves on). A branch node has no delays and no result of its own.
+The step for a question is `a11y_eval`, a read step: its `predicate` is a CEL `Expr` over the results so far (`steps['1']`), and its output is `{"value": ...}`.
 
-Ids carry the branch: `4-1.1` is the first step of branch 1 of node 4 and `4-2.1` the first of branch 2. `Segment` has `branch`, `StepId::with_branch(n)` builds it, and the pattern is `3`, `3.2.1`, `3#2.1`, `4-1.2`.
+How it runs: `do_run_step` runs the step like any other, and after its post-conditions it takes the step's result from `Run::results`, makes the branch number of it and calls `Run::choose(id, branch)`. `next_steps` walks the chosen branch only after the step is done. A step whose pre-condition is false is skipped with all its branches.
+
+Ids carry the branch: `4-1,1` is the first step of branch 1 of step 4 and `4-2,1` the first of branch 2. `Segment` has `branch`, `StepId::with_branch(n)` builds it, and the pattern is `3`, `3,2,1`, `3#2,1`, `4-1,2`.
 3. The model sends the whole plan at once. `plan_and_run` and every step's tool call go out together; each step call waits for its release and the order is the server's ([ADR 0009](../adr/0009-the-model-sends-the-whole-plan-at-once.md)). Changing the design to suit a client that runs a turn's calls one after another (a `run` that returns at once, calling the steps in order, a status tool to poll) is wrong and rejected.

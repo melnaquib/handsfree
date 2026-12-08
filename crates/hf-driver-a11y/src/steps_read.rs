@@ -48,6 +48,23 @@ pub struct ListWindowsStepOutput {
     pub unavailable: Vec<UnavailableApp>,
 }
 
+/// Input of `eval`.
+#[step_read_input]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct EvalStepInput {
+    /// The expression to evaluate: `{"scheme": "cel", "kind": "json", "body": "steps['1'].total == 0"}`.
+    /// In a plan it reads the results of the steps done so far as `steps['<step id>']`.
+    pub predicate: hf_core::Expr,
+}
+
+/// Output of `eval`: the value of the expression. As the result of a step with branches it picks
+/// the branch: `true` is branch 1, `false` is branch 2, a whole number is the branch itself.
+#[step_read_output]
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
+pub struct EvalStepOutput {
+    pub value: serde_json::Value,
+}
+
 /// Input of `search`.
 #[step_read_input]
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -73,6 +90,9 @@ pub struct SearchStepOutput {
     /// Applications that could not be searched (a browser without an accessibility tree), with why.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unavailable: Vec<UnavailableApp>,
+    /// Said when nothing matched and the selector names a role that does not exist.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
 }
 
 /// Input of `node_info`.

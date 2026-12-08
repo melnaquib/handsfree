@@ -6,17 +6,16 @@ use serde_json::json;
 use hf_core::Expr;
 
 use super::*;
-use crate::plan_tree::{BranchDef, LoopDef, SequenceDef};
 
-fn step(title: &str) -> Node {
-    Node::Step(StepSpec {
+fn step(title: &str) -> StepSpec {
+    StepSpec {
         title: title.into(),
         ..StepSpec::default()
-    })
+    }
 }
 
 fn flat(n: usize) -> SequencePlan {
-    SequencePlan::new("p1").with_nodes((1..=n).map(|i| step(&i.to_string())).collect())
+    SequencePlan::new("p1").with_steps((1..=n).map(|i| step(&i.to_string())).collect())
 }
 
 fn cond() -> Expr {
@@ -34,23 +33,21 @@ fn a_sequence_plan_has_its_id() {
 
 #[test]
 fn the_plan_gives_the_raw_step_spec_and_its_own_delays() {
-    let plan = SequencePlan::new("p").with_nodes(vec![
+    let plan = SequencePlan::new("p").with_steps(vec![
         step("a"),
-        Node::Step(StepSpec {
-            pre_delay_ms: Some(10),
-            post_delay_ms: Some(0),
+        StepSpec {
             warn_on_fail: true,
             ..StepSpec::default()
-        }),
+        },
     ]);
-    // Not merged: the first step has no delays of its own, whatever the plan's are.
-    let first = plan.step_spec("1").unwrap();
-    assert_eq!((first.pre_delay_ms, first.post_delay_ms), (None, None));
-    let second = plan.step_spec("2").unwrap();
-    assert_eq!(
-        (second.pre_delay_ms, second.post_delay_ms),
-        (Some(10), Some(0))
+    // The spec is not merged with anything; the delays are the plan's only (per-step delays are
+    // commented out, and a plan that names one is refused).
+    assert!(!plan.step_spec("1").unwrap().warn_on_fail);
+    assert!(plan.step_spec("2").unwrap().warn_on_fail);
+    let bad = serde_json::from_value::<SequencePlan>(
+        json!({"id": "p", "rev": 1, "steps": [{"pre_delay_ms": 5}]}),
     );
+    assert!(bad.is_err());
     assert!(plan.step_spec("3").is_none());
     assert!(!plan.warn_on_fail("2"), "the plan's own list is empty");
     assert_eq!(
@@ -168,23 +165,6 @@ fn a_sequence_gives_the_first_step_not_yet_completed() {
 }
 
 #[test]
-fn steps_go_in_tree_order_through_nested_sequences() {
-    let inner = Node::Sequence(SequenceDef {
-        steps: vec![step("a"), step("b")],
-        ..SequenceDef::default()
-    });
-    let p = SequencePlan::new("p1").with_nodes(vec![step("x"), inner, step("y")]);
-    let run = Run::new("p1", 1);
-    let t = SystemTime::UNIX_EPOCH;
-    let mut order = Vec::new();
-    while let Some(id) = p.next_steps(&run).pop() {
-        order.push(id.clone());
-        run.complete(&id, t, t, json!(null));
-    }
-    assert_eq!(order, ["1", "2.1", "2.2", "3"]);
-}
-
-#[test]
 fn no_steps_go_once_the_run_has_ended() {
     let p = flat(2);
     let run = Run::new("p1", 1);
@@ -193,15 +173,12 @@ fn no_steps_go_once_the_run_has_ended() {
 }
 
 fn branch_plan() -> SequencePlan {
-    // 1, then the branch 2 (then: 2-1.1, 2-1.2; else: 2-2.1), then 3.
-    let branch = Node::Branch(BranchDef {
-        title: String::new(),
-        descr: String::new(),
-        cond: cond(),
-        then: vec![step("a"), step("b")],
-        else_: vec![step("c")],
-    });
-    SequencePlan::new("p1").with_nodes(vec![step("x"), branch, step("z")])
+    // 1, then the branch 2 (then: 2-1,1 and 2-1,2; else: 2-2,1), then 3.
+    let branch = StepSpec {
+        branches: vec![vec![step("a"), step("b")], vec![step("c")]],
+        ..StepSpec::default()
+    };
+    SequencePlan::new("p1").with_steps(vec![step("x"), branch, step("z")])
 }
 
 fn finish(run: &Run, id: &str) {
@@ -210,14 +187,16 @@ fn finish(run: &Run, id: &str) {
 }
 
 #[test]
-fn an_undecided_branch_node_is_given_as_itself_for_the_run_to_decide() {
+fn a_step_with_branches_goes_like_any_step_and_its_branches_wait_for_its_choice() {
     let p = branch_plan();
     let run = Run::new("p1", 1);
     finish(&run, "1");
     assert_eq!(p.next_steps(&run), ["2"]);
-    let spec = p.branch("2").unwrap();
-    assert_eq!((spec.branches, spec.cond), (2, cond()));
-    assert!(p.branch("1").is_none() && p.branch("2-1.1").is_none() && p.branch("nope").is_none());
+    assert!(p.step_spec("2").unwrap().is_branch());
+    assert!(!p.step_spec("1").unwrap().is_branch());
+    // Done, but nothing chosen yet: its branches do not go, the walk moves past it.
+    finish(&run, "2");
+    assert_eq!(p.next_steps(&run), ["3"]);
 }
 
 #[test]
@@ -225,12 +204,12 @@ fn a_decided_branch_goes_through_its_own_steps_and_then_on() {
     let p = branch_plan();
     let run = Run::new("p1", 1);
     finish(&run, "1");
+    finish(&run, "2");
     run.choose("2", 1);
-    assert!(run.is_finished("2"));
-    assert_eq!(p.next_steps(&run), ["2-1.1"]);
-    finish(&run, "2-1.1");
-    assert_eq!(p.next_steps(&run), ["2-1.2"]);
-    finish(&run, "2-1.2");
+    assert_eq!(p.next_steps(&run), ["2-1,1"]);
+    finish(&run, "2-1,1");
+    assert_eq!(p.next_steps(&run), ["2-1,2"]);
+    finish(&run, "2-1,2");
     // The else branch is never walked.
     assert_eq!(p.next_steps(&run), ["3"]);
     finish(&run, "3");
@@ -238,9 +217,10 @@ fn a_decided_branch_goes_through_its_own_steps_and_then_on() {
 
     let run = Run::new("p1", 1);
     finish(&run, "1");
+    finish(&run, "2");
     run.choose("2", 2);
-    assert_eq!(p.next_steps(&run), ["2-2.1"]);
-    finish(&run, "2-2.1");
+    assert_eq!(p.next_steps(&run), ["2-2,1"]);
+    finish(&run, "2-2,1");
     assert_eq!(p.next_steps(&run), ["3"]);
     assert_eq!(run.branches()["2"], 2);
 }
@@ -255,14 +235,6 @@ fn a_skipped_branch_node_goes_on_past_it() {
 }
 
 #[test]
-fn a_loop_fails_the_run_naming_the_node() {
-    let p = SequencePlan::new("p1").with_nodes(vec![Node::Loop(LoopDef::default())]);
-    let run = Run::new("p1", 1);
-    assert!(p.next_steps(&run).is_empty());
-    assert!(run.failure().unwrap().message.contains("loop node 1"));
-}
-
-#[test]
 fn a_steps_conditions_and_warn_flag_come_from_the_tree() {
     let spec = StepSpec {
         pre_conds: vec![cond()],
@@ -270,7 +242,7 @@ fn a_steps_conditions_and_warn_flag_come_from_the_tree() {
         warn_on_fail: true,
         ..StepSpec::default()
     };
-    let p = SequencePlan::new("p1").with_nodes(vec![step("a"), Node::Step(spec)]);
+    let p = SequencePlan::new("p1").with_steps(vec![step("a"), spec]);
     assert!(p.step_spec("1").unwrap().pre_conds.is_empty());
     let second = p.step_spec("2").unwrap();
     assert_eq!((second.pre_conds.len(), second.post_conds.len()), (1, 2));
@@ -482,10 +454,10 @@ fn the_if_example_in_the_docs_is_a_plan_with_a_branch_whose_children_are_in_bran
     let plan: SequencePlan =
         serde_json::from_str(include_str!("../docs/plan/example_with_if.json")).unwrap();
     let ids: Vec<String> = plan.step_ids().iter().map(|(i, _)| i.to_string()).collect();
-    assert_eq!(ids, ["1", "2", "2-1.1", "2-2.1"]);
-    assert!(plan.branch("2").is_some());
-    assert_eq!(plan.step_spec("2-1.1").unwrap().title, "save");
-    assert_eq!(plan.step_spec("2-2.1").unwrap().title, "nothing to save");
+    assert_eq!(ids, ["1", "2", "2-1,1", "2-2,1"]);
+    assert!(plan.step_spec("2").unwrap().is_branch());
+    assert_eq!(plan.step_spec("2-1,1").unwrap().title, "save");
+    assert_eq!(plan.step_spec("2-2,1").unwrap().title, "nothing to save");
 }
 
 #[test]

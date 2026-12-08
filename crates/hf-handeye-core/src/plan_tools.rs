@@ -154,6 +154,19 @@ fn check_plan(plan: &SequencePlan) -> pmcp::Result<()> {
         .into_iter()
         .map(|(id, _)| id.to_string())
         .collect();
+    // Every step is a tool call, and a step that names its id names the one its position gives.
+    for (id, spec) in assign_ids(plan.steps()) {
+        if spec.method.as_deref().is_none_or(|m| m.trim().is_empty()) {
+            return Err(invalid(format!(
+                "invalid plan: step {id} has no `method`: every step is a call of a tool"
+            )));
+        }
+        if let Some(said) = spec.id.as_ref().filter(|said| **said != id) {
+            return Err(invalid(format!(
+                "invalid plan: the step at position {id} says its id is {said}"
+            )));
+        }
+    }
     // The plan keeps its `warn_on_fail` set private; its JSON form has it.
     let doc = serde_json::to_value(plan).map_err(|e| invalid(format!("invalid plan: {e}")))?;
     let warn: Vec<&str> = doc
@@ -195,7 +208,7 @@ fn do_plan(drivers: &DriverMap, input: &PlanInput) -> pmcp::Result<PlanOutput> {
     let driver = find_driver(drivers, &input.driver)?;
     check_plan(&input.plan)?;
     driver
-        .add_plan(Arc::new(input.plan.clone()))
+        .add_plan(Arc::new(input.plan.clone().with_ids()))
         .map_err(driver_err)?;
     Ok(PlanOutput {
         plan_id: input.plan.id().to_string(),
@@ -447,6 +460,117 @@ mod tests {
             self.0.lock().unwrap().push((progress, message));
             Ok(())
         }
+    }
+
+    #[test]
+    fn the_duckduckgo_plan_example_is_a_plan_and_run_input_with_the_ids_the_step_calls_use() {
+        let input: PlanAndRunInput =
+            serde_json::from_str(include_str!("examples/duckduckgo_plan_1.json")).unwrap();
+        let plan = &input.plan.plan;
+        assert_eq!(
+            (plan.id(), input.run.run_id.as_deref()),
+            ("ddg-1", Some("p1"))
+        );
+        let ids: Vec<String> = plan.step_ids().iter().map(|(i, _)| i.to_string()).collect();
+        // The branch holds the launch: its call is `2-1,1`; the steps after it are 3 to 7.
+        assert_eq!(ids, ["1", "2", "2-1,1", "3", "4", "5", "6", "7"]);
+        check_plan(plan).unwrap();
+        use hf_driver::Plan;
+        // Every step names its tool and carries the arguments of its call, for reference, and the
+        // id it says is the id its position gives.
+        let methods: Vec<_> = plan
+            .step_ids()
+            .iter()
+            .map(|(_, s)| s.method.clone().unwrap())
+            .collect();
+        assert_eq!(
+            methods,
+            [
+                "a11y_search",
+                "a11y_eval",
+                "a11y_launch_program",
+                "a11y_focus",
+                "a11y_press_key",
+                "a11y_type_keys",
+                "a11y_press_key",
+                "a11y_search"
+            ]
+        );
+        for (id, spec) in plan.step_ids() {
+            assert_eq!(spec.id.as_ref(), Some(&id));
+            assert!(!spec.args.is_empty(), "step {id} has no args");
+        }
+        // Step 2 is the eval whose value picks the branch: true is branch 1, which opens Chrome.
+        let eval = plan.step_spec("2").unwrap();
+        assert!(eval.is_branch() && eval.branches.len() == 2 && eval.branches[1].is_empty());
+        assert_eq!(eval.args["predicate"]["body"], "steps['1'].total == 0");
+        // The step calls the plan names are the real inputs of the tools.
+        let call = |spec: &hf_driver::StepSpec| {
+            let mut args = serde_json::Value::Object(spec.args.clone());
+            args["run_cxt"] = serde_json::json!({"driver_id": "xa11y", "plan_id": "ddg-1",
+                "run_id": "p1", "step_id": spec.id.as_ref().unwrap().to_string()});
+            args
+        };
+        let get = |id: &str| plan.step_spec(id).unwrap();
+        serde_json::from_value::<hf_driver_a11y::EvalStepInput>(call(&get("2"))).unwrap();
+        serde_json::from_value::<hf_driver_a11y::LaunchProgramStepInput>(call(&get("2-1,1")))
+            .unwrap();
+        serde_json::from_value::<hf_driver_a11y::SearchStepInput>(call(&get("7"))).unwrap();
+    }
+
+    #[test]
+    fn a_step_without_a_method_or_with_a_wrong_id_is_refused_and_ids_are_written_out() {
+        let plan = |steps: serde_json::Value| -> SequencePlan {
+            serde_json::from_value(serde_json::json!({"id": "p", "rev": 1, "steps": steps}))
+                .unwrap()
+        };
+        let no_method = check_plan(&plan(serde_json::json!([{"title": "x"}]))).unwrap_err();
+        assert!(no_method.to_string().contains("step 1 has no `method`"));
+        let wrong = check_plan(&plan(serde_json::json!([{"method": "a", "id": "2"}]))).unwrap_err();
+        assert!(wrong.to_string().contains("position 1 says its id is 2"));
+        let ok = plan(serde_json::json!([
+            {"method": "a"},
+            {"method": "b", "id": "2", "branches": [[{"method": "c"}], []]}
+        ]));
+        check_plan(&ok).unwrap();
+        let ids: Vec<String> = ok
+            .with_ids()
+            .steps()
+            .iter()
+            .flat_map(|s| {
+                std::iter::once(s.id.clone())
+                    .chain(s.branches.iter().flatten().map(|b| b.id.clone()))
+            })
+            .map(|i| i.unwrap().to_string())
+            .collect();
+        assert_eq!(ids, ["1", "2", "2-1,1"]);
+    }
+
+    #[test]
+    fn the_open_two_windows_example_is_a_plan_and_run_input_and_its_step_calls_parse() {
+        let input: PlanAndRunInput =
+            serde_json::from_str(include_str!("examples/open_two_windows.json")).unwrap();
+        let ids: Vec<String> = input
+            .plan
+            .plan
+            .step_ids()
+            .iter()
+            .map(|(i, _)| i.to_string())
+            .collect();
+        assert_eq!(ids, ["1", "2", "3"]);
+        let cxt = |id: &str| {
+            serde_json::json!({"driver_id": "xa11y", "plan_id": "open-two-windows",
+                               "run_id": "w1", "step_id": id})
+        };
+        let chrome = serde_json::json!({"run_cxt": cxt("1"), "program": "google-chrome",
+            "env": {"ACCESSIBILITY_ENABLED": "1"},
+            "args": ["--user-data-dir=/tmp/hf-chrome-profile", "--incognito",
+                     "--force-renderer-accessibility", "about:blank"]});
+        let editor = serde_json::json!({"run_cxt": cxt("2"), "program": "gnome-text-editor"});
+        let list = serde_json::json!({"run_cxt": cxt("3")});
+        serde_json::from_value::<hf_driver_a11y::LaunchProgramStepInput>(chrome).unwrap();
+        serde_json::from_value::<hf_driver_a11y::LaunchProgramStepInput>(editor).unwrap();
+        serde_json::from_value::<hf_driver_a11y::ListWindowsStepInput>(list).unwrap();
     }
 
     #[tokio::test]
