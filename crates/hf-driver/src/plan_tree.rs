@@ -324,6 +324,11 @@ fn is_default<T: Default + PartialEq>(v: &T) -> bool {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct StepSpec {
+    /// The step's id, the full positional id (`3`, `2-1,1`). It is the step's turn: the
+    /// `step_id` of the step's call names it. The position gives it, so it may be left out, but
+    /// if it is given it must be the id the position gives.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<StepId>,
     /// A short human label.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub title: String,
@@ -406,6 +411,28 @@ impl StepSpec {
             })
             .collect()
     }
+}
+
+/// Writes each step's positional id into its `id` member, at every level.
+pub fn fill_ids(steps: &mut [StepSpec]) {
+    fn walk(steps: &mut [StepSpec], parent: Option<&StepId>) {
+        for (i, spec) in steps.iter_mut().enumerate() {
+            let n = u32::try_from(i + 1).unwrap_or(u32::MAX);
+            let id = match parent {
+                Some(p) => p.child(n),
+                None => StepId::top(n),
+            };
+            let Ok(id) = id else { continue };
+            spec.id = Some(id.clone());
+            for (k, group) in spec.branches.iter_mut().enumerate() {
+                let b = u32::try_from(k + 1).unwrap_or(u32::MAX);
+                if let Ok(under) = id.with_branch(b) {
+                    walk(group, Some(&under));
+                }
+            }
+        }
+    }
+    walk(steps, None);
 }
 
 /// Gives every step of the tree its positional id, in document order (a step before its

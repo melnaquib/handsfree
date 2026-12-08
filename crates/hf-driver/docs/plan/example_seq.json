@@ -4,6 +4,7 @@
   "name": "Open gedit and type",
   "steps": [
     {
+      "id": "1",
       "title": "open",
       "method": "a11y_launch_program",
       "args": {
@@ -11,6 +12,7 @@
       }
     },
     {
+      "id": "2",
       "title": "focus",
       "method": "a11y_focus",
       "args": {
@@ -18,6 +20,7 @@
       }
     },
     {
+      "id": "3",
       "title": "type",
       "method": "a11y_type_text",
       "args": {

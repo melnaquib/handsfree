@@ -154,6 +154,19 @@ fn check_plan(plan: &SequencePlan) -> pmcp::Result<()> {
         .into_iter()
         .map(|(id, _)| id.to_string())
         .collect();
+    // Every step is a tool call, and a step that names its id names the one its position gives.
+    for (id, spec) in assign_ids(plan.steps()) {
+        if spec.method.as_deref().is_none_or(|m| m.trim().is_empty()) {
+            return Err(invalid(format!(
+                "invalid plan: step {id} has no `method`: every step is a call of a tool"
+            )));
+        }
+        if let Some(said) = spec.id.as_ref().filter(|said| **said != id) {
+            return Err(invalid(format!(
+                "invalid plan: the step at position {id} says its id is {said}"
+            )));
+        }
+    }
     // The plan keeps its `warn_on_fail` set private; its JSON form has it.
     let doc = serde_json::to_value(plan).map_err(|e| invalid(format!("invalid plan: {e}")))?;
     let warn: Vec<&str> = doc
@@ -195,7 +208,7 @@ fn do_plan(drivers: &DriverMap, input: &PlanInput) -> pmcp::Result<PlanOutput> {
     let driver = find_driver(drivers, &input.driver)?;
     check_plan(&input.plan)?;
     driver
-        .add_plan(Arc::new(input.plan.clone()))
+        .add_plan(Arc::new(input.plan.clone().with_ids()))
         .map_err(driver_err)?;
     Ok(PlanOutput {
         plan_id: input.plan.id().to_string(),
@@ -470,6 +483,34 @@ mod tests {
             plan.step_spec("2-1,1").unwrap().method.as_deref(),
             Some("a11y_launch_program")
         );
+    }
+
+    #[test]
+    fn a_step_without_a_method_or_with_a_wrong_id_is_refused_and_ids_are_written_out() {
+        let plan = |steps: serde_json::Value| -> SequencePlan {
+            serde_json::from_value(serde_json::json!({"id": "p", "rev": 1, "steps": steps}))
+                .unwrap()
+        };
+        let no_method = check_plan(&plan(serde_json::json!([{"title": "x"}]))).unwrap_err();
+        assert!(no_method.to_string().contains("step 1 has no `method`"));
+        let wrong = check_plan(&plan(serde_json::json!([{"method": "a", "id": "2"}]))).unwrap_err();
+        assert!(wrong.to_string().contains("position 1 says its id is 2"));
+        let ok = plan(serde_json::json!([
+            {"method": "a"},
+            {"method": "b", "id": "2", "branches": [[{"method": "c"}], []]}
+        ]));
+        check_plan(&ok).unwrap();
+        let ids: Vec<String> = ok
+            .with_ids()
+            .steps()
+            .iter()
+            .flat_map(|s| {
+                std::iter::once(s.id.clone())
+                    .chain(s.branches.iter().flatten().map(|b| b.id.clone()))
+            })
+            .map(|i| i.unwrap().to_string())
+            .collect();
+        assert_eq!(ids, ["1", "2", "2-1,1"]);
     }
 
     #[test]

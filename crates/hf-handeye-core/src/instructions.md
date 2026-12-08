@@ -34,7 +34,7 @@ yet, so an override is accepted and ignored: the step runs with the arguments as
 
 ## Plans and runs
 
-A plan is a JSON document: a tree of steps, each naming the tool to call (`method`) and its
+A plan is a JSON document: a tree of steps, each with its `id` (its position, see below) and the tool it calls (`method`, required: every step is a tool call) and its
 `args` (for reference: the real arguments are in the step's own call), with optional `pre_conds` and `post_conds` (CEL, kind `bool`), `warn_on_fail`, delays and
 a timeout. Step ids are assigned by position: `1`, `2`, `2,1`.
 

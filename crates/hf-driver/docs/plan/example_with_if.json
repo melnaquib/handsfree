@@ -4,6 +4,7 @@
   "name": "Save the document only if it was changed",
   "steps": [
     {
+      "id": "1",
       "title": "read the title",
       "method": "a11y_window_info",
       "args": {
@@ -11,10 +12,12 @@
       }
     },
     {
+      "id": "2",
       "title": "modified?",
       "branches": [
         [
           {
+            "id": "2-1,1",
             "title": "save",
             "method": "a11y_click",
             "args": {
@@ -24,6 +27,7 @@
         ],
         [
           {
+            "id": "2-2,1",
             "title": "nothing to save",
             "method": "a11y_run_end",
             "args": {

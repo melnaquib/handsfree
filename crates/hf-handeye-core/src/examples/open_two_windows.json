@@ -9,14 +9,17 @@
       "post_delay_ms": 0,
       "steps": [
         {
+          "id": "1",
           "title": "open a private Chrome window",
           "method": "a11y_launch_program"
         },
         {
+          "id": "2",
           "title": "open the text editor",
           "method": "a11y_launch_program"
         },
         {
+          "id": "3",
           "title": "check both windows are open",
           "method": "a11y_list_windows"
         }

@@ -48,7 +48,7 @@ async fn a_run_waits_for_the_steps_tool_call_and_ends_with_it() {
     let addr = h.addr();
     let plan = json!({"id": "p", "rev": 1, "pre_delay_ms": 0, "post_delay_ms": 0, "steps": [
         {"title": "end", "method": "a11y_run_end"},
-        {"title": "never"}]});
+        {"title": "never", "method": "a11y_run_end"}]});
     // The run call stays open: it waits for the step's tool call.
     let running = tokio::spawn(post(
         addr,

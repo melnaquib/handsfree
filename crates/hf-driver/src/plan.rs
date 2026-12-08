@@ -185,6 +185,13 @@ impl SequencePlan {
         self
     }
 
+    /// The same plan with every step's `id` written out.
+    #[must_use]
+    pub fn with_ids(mut self) -> Self {
+        crate::plan_tree::fill_ids(&mut self.steps);
+        self
+    }
+
     /// Sets the revision (the default is 1).
     #[must_use]
     pub fn with_rev(mut self, rev: u64) -> Self {
