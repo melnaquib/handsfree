@@ -101,6 +101,23 @@ impl Client {
             .unwrap();
     }
 
+    /// Sends a `tools/call` of `a11y_eval` that names `step_id` of `run_id`.
+    fn call_eval(&self, n: i64, run_id: &str, step_id: &str, predicate: &str) {
+        let args = json!({
+            "predicate": {"scheme": "cel", "kind": "json", "body": predicate},
+            "run_cxt": {"driver_id": "xa11y", "plan_id": "p", "run_id": run_id, "step_id": step_id}
+        });
+        self.to_server
+            .send(TransportMessage::Request {
+                id: RequestId::Number(n),
+                request: Request::Client(Box::new(ClientRequest::CallTool(CallToolRequest::new(
+                    "a11y_eval",
+                    args,
+                )))),
+            })
+            .unwrap();
+    }
+
     async fn reply(&mut self) -> Value {
         let got = tokio::time::timeout(Duration::from_secs(10), self.from_server.recv())
             .await
@@ -288,22 +305,28 @@ async fn a_false_post_condition_fails_the_run() {
     assert!(run.failure().unwrap().message.contains("post-condition 1"));
 }
 
-fn branch(cond: &str) -> StepSpec {
+/// A step with two branches, each of one step.
+fn branch() -> StepSpec {
     StepSpec {
         title: "pick".into(),
-        cond: Some(cel(cond)),
         branches: vec![vec![StepSpec::default()], vec![StepSpec::default()]],
         ..StepSpec::default()
     }
 }
 
-/// Runs steps 1, a branch node 2 and step 3, calling the step tools for `called` in order.
-async fn run_with_branch(cond: &str, called: &[&str]) -> (A11yDriver, String) {
-    let (d, id) = driver_with_steps(vec![StepSpec::default(), branch(cond), StepSpec::default()]);
+/// Runs step 1, step 2 (an `a11y_eval` of `predicate`, with two branches) and step 3, calling the
+/// step tools for `called` in order.
+async fn run_with_branch(predicate: &str, called: &[&str]) -> (A11yDriver, String) {
+    let (d, id) = driver_with_steps(vec![StepSpec::default(), branch(), StepSpec::default()]);
     let mut client = Client::start(&d).await;
     let running = doing(&d, &id);
     for (n, step) in called.iter().enumerate() {
-        client.call(i64::try_from(n).unwrap() + 2, &id, step, WINDOW);
+        let n = i64::try_from(n).unwrap() + 2;
+        if *step == "2" {
+            client.call_eval(n, &id, step, predicate);
+        } else {
+            client.call(n, &id, step, WINDOW);
+        }
         let reply = client.reply().await;
         assert!(reply.get("error").is_none(), "{reply}");
     }
@@ -312,42 +335,49 @@ async fn run_with_branch(cond: &str, called: &[&str]) -> (A11yDriver, String) {
 }
 
 #[tokio::test]
-async fn a_cel_condition_picks_the_then_branch() {
+async fn an_eval_steps_value_picks_the_first_branch() {
     // `cond ? 1 : 2`, or just the bool: both mean branch 1 when true.
-    for cond in ["'1' in steps ? 1 : 2", "size(steps) == 1"] {
-        let (d, id) = run_with_branch(cond, &["1", "2-1,1", "3"]).await;
+    for predicate in ["'1' in steps ? 1 : 2", "size(steps) == 1"] {
+        let (d, id) = run_with_branch(predicate, &["1", "2", "2-1,1", "3"]).await;
         let run = d.get_run(&id).unwrap();
-        assert_eq!(run.ended(), None, "{cond}");
-        assert_eq!(run.branches()["2"], 1, "{cond}");
+        assert_eq!(run.ended(), None, "{predicate}");
+        assert_eq!(run.branches()["2"], 1, "{predicate}");
         let done: Vec<_> = run.completed().into_keys().collect();
-        assert_eq!(done, ["1", "2-1,1", "3"], "{cond}");
+        assert_eq!(done, ["1", "2", "2-1,1", "3"], "{predicate}");
     }
 }
 
 #[tokio::test]
-async fn a_cel_number_picks_the_else_branch() {
-    for cond in ["'1' in steps ? 2 : 1", "steps['1'] == null"] {
-        let (d, id) = run_with_branch(cond, &["1", "2-2,1", "3"]).await;
+async fn an_eval_steps_value_picks_the_second_branch() {
+    for predicate in ["'1' in steps ? 2 : 1", "steps['1'] == null"] {
+        let (d, id) = run_with_branch(predicate, &["1", "2", "2-2,1", "3"]).await;
         let run = d.get_run(&id).unwrap();
-        assert_eq!(run.branches()["2"], 2, "{cond}");
+        assert_eq!(run.branches()["2"], 2, "{predicate}");
         let done: Vec<_> = run.completed().into_keys().collect();
-        assert_eq!(done, ["1", "2-2,1", "3"], "{cond}");
+        assert_eq!(done, ["1", "2", "2-2,1", "3"], "{predicate}");
     }
 }
 
 #[tokio::test]
-async fn a_number_with_no_branch_skips_the_node_and_the_run_goes_on() {
-    let (d, id) = run_with_branch("size(steps) + 4", &["1", "3"]).await;
+async fn a_number_with_no_branch_warns_and_no_branch_goes() {
+    let (d, id) = run_with_branch("size(steps) + 4", &["1", "2", "3"]).await;
     let run = d.get_run(&id).unwrap();
-    assert!(run.skipped()["2"].contains("does not exist"));
+    assert!(run
+        .warnings()
+        .iter()
+        .any(|w| w.step_id == "2" && w.message.contains("does not exist")));
     assert_eq!(run.ended(), None);
     assert!(run.completed().contains_key("3"));
 }
 
 #[tokio::test]
-async fn a_branch_condition_that_cannot_be_evaluated_fails_the_run() {
-    let (d, id) = driver_with_steps(vec![branch("steps['9'] == 1")]);
-    assert_eq!(d.do_run(&id).await, Ok(()));
+async fn an_expression_that_cannot_be_evaluated_fails_the_step_and_the_run() {
+    let (d, id) = driver_with_steps(vec![StepSpec::default()]);
+    let mut client = Client::start(&d).await;
+    let running = doing(&d, &id);
+    client.call_eval(2, &id, "1", "steps['9'] == 1");
+    let _ = client.reply().await;
+    assert_eq!(running.await.unwrap(), Ok(()));
     let run = d.get_run(&id).unwrap();
     assert_eq!(run.ended(), Some(RunEnd::Failure));
     assert_eq!(run.failure().unwrap().step_id, "1");

@@ -175,7 +175,6 @@ fn no_steps_go_once_the_run_has_ended() {
 fn branch_plan() -> SequencePlan {
     // 1, then the branch 2 (then: 2-1,1 and 2-1,2; else: 2-2,1), then 3.
     let branch = StepSpec {
-        cond: Some(cond()),
         branches: vec![vec![step("a"), step("b")], vec![step("c")]],
         ..StepSpec::default()
     };
@@ -188,14 +187,16 @@ fn finish(run: &Run, id: &str) {
 }
 
 #[test]
-fn an_undecided_branch_node_is_given_as_itself_for_the_run_to_decide() {
+fn a_step_with_branches_goes_like_any_step_and_its_branches_wait_for_its_choice() {
     let p = branch_plan();
     let run = Run::new("p1", 1);
     finish(&run, "1");
     assert_eq!(p.next_steps(&run), ["2"]);
-    let spec = p.branch("2").unwrap();
-    assert_eq!((spec.branches, spec.cond), (2, cond()));
-    assert!(p.branch("1").is_none() && p.branch("2-1,1").is_none() && p.branch("nope").is_none());
+    assert!(p.step_spec("2").unwrap().is_branch());
+    assert!(!p.step_spec("1").unwrap().is_branch());
+    // Done, but nothing chosen yet: its branches do not go, the walk moves past it.
+    finish(&run, "2");
+    assert_eq!(p.next_steps(&run), ["3"]);
 }
 
 #[test]
@@ -203,8 +204,8 @@ fn a_decided_branch_goes_through_its_own_steps_and_then_on() {
     let p = branch_plan();
     let run = Run::new("p1", 1);
     finish(&run, "1");
+    finish(&run, "2");
     run.choose("2", 1);
-    assert!(run.is_finished("2"));
     assert_eq!(p.next_steps(&run), ["2-1,1"]);
     finish(&run, "2-1,1");
     assert_eq!(p.next_steps(&run), ["2-1,2"]);
@@ -216,6 +217,7 @@ fn a_decided_branch_goes_through_its_own_steps_and_then_on() {
 
     let run = Run::new("p1", 1);
     finish(&run, "1");
+    finish(&run, "2");
     run.choose("2", 2);
     assert_eq!(p.next_steps(&run), ["2-2,1"]);
     finish(&run, "2-2,1");
@@ -453,7 +455,7 @@ fn the_if_example_in_the_docs_is_a_plan_with_a_branch_whose_children_are_in_bran
         serde_json::from_str(include_str!("../docs/plan/example_with_if.json")).unwrap();
     let ids: Vec<String> = plan.step_ids().iter().map(|(i, _)| i.to_string()).collect();
     assert_eq!(ids, ["1", "2", "2-1,1", "2-2,1"]);
-    assert!(plan.branch("2").is_some());
+    assert!(plan.step_spec("2").unwrap().is_branch());
     assert_eq!(plan.step_spec("2-1,1").unwrap().title, "save");
     assert_eq!(plan.step_spec("2-2,1").unwrap().title, "nothing to save");
 }

@@ -129,7 +129,7 @@ fn sample() -> Value {
               "args_overrides": { "node": { "scheme": "xa11y_selector", "kind": "element", "body": "button" } },
               "next": "3", "on_fail": "2" },
             { "title": "a" },
-            { "title": "pick", "cond": cel("x"), "branches": [
+            { "title": "pick", "branches": [
                 [ { "title": "yes" } ],
                 [ { "title": "no" }, { "title": "no2" } ] ] },
             { "title": "last" }

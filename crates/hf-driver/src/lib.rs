@@ -36,8 +36,8 @@ pub use hf_driver_macros::{
 };
 pub use linkme;
 pub use plan::{
-    BranchSpec, Completed, DriverPlanError, DuplicateRev, Plan, PlanRuns, Run, RunEnd,
-    SequencePlan, StepFailure, ToolResult, DEFAULT_STEP_DELAY_MS,
+    Completed, DriverPlanError, DuplicateRev, Plan, PlanRuns, Run, RunEnd, SequencePlan,
+    StepFailure, ToolResult, DEFAULT_STEP_DELAY_MS,
 };
 pub use plan_tree::{
     assign_ids, Approval, Danger, Segment, StepId, StepIdError, StepSpec, STEP_ID_PATTERN,
@@ -168,43 +168,13 @@ pub trait Driver {
                 std::future::poll_fn(|cx| futures_core::Stream::poll_next(turns.as_mut(), cx)).await
             {
                 for id in ids {
-                    match plan.branch(&id) {
-                        Some(branch) => self.do_run_branch(&run, &id, &branch),
-                        None => self.do_run_step(&run, plan.as_ref(), &id).await,
-                    }
+                    self.do_run_step(&run, plan.as_ref(), &id).await;
                     self.report_progress(None, Some(format!("step {id}")));
                 }
             }
             run.finish();
             self.deinit_run(run_id);
             Ok(())
-        }
-    }
-
-    /// Decides a branch node of a run: gives the engine the results so far, evaluates the
-    /// node's expression ([`Driver::eval_expr`]) and records the branch ([`Run::choose`]). The
-    /// value is the branch number from 1; a bool is `true` = 1, `false` = 2. A number with no
-    /// such branch (0 is reserved) skips the node ([`Run::skip`]); an expression that cannot be
-    /// evaluated, or a value that is not a whole number or a bool, fails the run.
-    fn do_run_branch(&self, run: &Run, node_id: &str, branch: &BranchSpec) {
-        let Some(run_id) = run.id() else {
-            return run.fail(node_id, "the run has no id");
-        };
-        self.set_vars(run_id, run.results());
-        let value = match self.eval_expr(run_id, &branch.cond) {
-            Ok(value) => value,
-            Err(e) => return run.fail(node_id, e.to_string()),
-        };
-        match branch_number(&value) {
-            Ok(n) if (1..=branch.branches).contains(&n) => run.choose(node_id, n),
-            Ok(n) => run.skip(
-                node_id,
-                format!(
-                    "branch {n} does not exist (branches are 1 to {})",
-                    branch.branches
-                ),
-            ),
-            Err(message) => run.fail(node_id, message),
         }
     }
 
@@ -217,7 +187,11 @@ pub trait Driver {
     ///    run ([`Run::fail`]);
     /// 3. starts the post-delay and evaluates the post-conditions while it runs; the values go to
     ///    [`Driver::set_post_conds`]. A false one fails the run, or only warns ([`Run::warn`]) if
-    ///    the step is `warn_on_fail`. Then it waits for the post-delay to end.
+    ///    the step is `warn_on_fail`;
+    /// 4. if the step has branches, its result picks one ([`branch_number`] of the result, or of
+    ///    its `value` member): [`Run::choose`]. A number with no such branch warns and no branch
+    ///    goes; a result that is not a bool or a whole number fails the run. Then it waits for
+    ///    the post-delay to end.
     ///
     /// The step's settings come from [`Plan::step_spec`], and this merges them: a wait in
     /// milliseconds is the driver's setting ([`Driver::pre_delay_setting`]), else the plan's ([`Plan::pre_delay_ms`]), else none; a step warns on failure if it says so or the
@@ -287,6 +261,26 @@ pub trait Driver {
                     run.warn(step_id, message);
                 } else {
                     return run.fail(step_id, message);
+                }
+            }
+            if spec.is_branch() {
+                let result = run.results().get(step_id).cloned().unwrap_or_default();
+                let value = match result.get("value") {
+                    Some(v) => v.clone(),
+                    None => result,
+                };
+                let count = u32::try_from(spec.branches.len()).unwrap_or(u32::MAX);
+                match branch_number(&value) {
+                    Ok(n) => {
+                        if !(1..=count).contains(&n) {
+                            run.warn(
+                                step_id,
+                                format!("branch {n} does not exist (branches are 1 to {count})"),
+                            );
+                        }
+                        run.choose(step_id, n);
+                    }
+                    Err(message) => return run.fail(step_id, message),
                 }
             }
             post_wait.await;

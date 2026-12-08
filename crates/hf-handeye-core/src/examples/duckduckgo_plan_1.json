@@ -14,11 +14,6 @@
         },
         {
           "title": "open it only if it is not open",
-          "cond": {
-            "scheme": "cel",
-            "kind": "bool",
-            "body": "steps['1'].total == 0"
-          },
           "branches": [
             [
               {
@@ -27,7 +22,15 @@
               }
             ],
             []
-          ]
+          ],
+          "method": "a11y_eval",
+          "args": {
+            "predicate": {
+              "scheme": "cel",
+              "kind": "bool",
+              "body": "steps['1'].total == 0"
+            }
+          }
         },
         {
           "title": "bring it to the front",

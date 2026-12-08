@@ -13,7 +13,6 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use async_trait::async_trait;
-use hf_core::Expr;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -51,18 +50,9 @@ pub trait Plan: Send + Sync {
     /// The step's own settings as the plan document has them: its conditions, `warn_on_fail`,
     /// delays, `timeout_ms` and the rest, not merged with anything. What goes when a member is
     /// missing (the plan's values, the driver's settings) is [`crate::Driver::do_run_step`]'s to
-    /// decide. None by default, and for an id that is not a plain step.
+    /// decide. None by default, and for an id that is not a step.
     fn step_spec(&self, step_id: &str) -> Option<StepSpec> {
         let _ = step_id;
-        None
-    }
-
-    /// The decision a node needs before its children can go: for a branch node, its condition and
-    /// how many branches it has. The run evaluates it ([`crate::Driver::do_run_branch`]) and
-    /// records the branch ([`Run::choose`]). None by default, and for every id that is not a
-    /// branch node.
-    fn branch(&self, node_id: &str) -> Option<BranchSpec> {
-        let _ = node_id;
         None
     }
 
@@ -88,16 +78,6 @@ pub trait Plan: Send + Sync {
     fn post_delay_ms(&self) -> Option<u64> {
         None
     }
-}
-
-/// What a branch node needs decided: the CEL expression and the number of branches. Its value is
-/// the branch, from 1 (a bool is `true` = 1, `false` = 2); 0 is reserved.
-#[derive(Debug, Clone, PartialEq)]
-pub struct BranchSpec {
-    /// The expression that picks the branch.
-    pub cond: Expr,
-    /// How many branches the node has.
-    pub branches: u32,
 }
 
 /// The `kind` a [`SequencePlan`] has.
@@ -250,7 +230,6 @@ impl SequencePlan {
         assign_ids(&self.steps)
     }
 
-    /// The step with this id, a branch step or not.
     fn find(&self, step_id: &str) -> Option<&StepSpec> {
         let id: StepId = step_id.parse().ok()?;
         self.step_ids()
@@ -258,20 +237,15 @@ impl SequencePlan {
             .find_map(|(i, s)| (i == id).then_some(s))
     }
 
-    /// The branch step with this id.
-    fn branch_node(&self, node_id: &str) -> Option<&StepSpec> {
-        self.find(node_id).filter(|s| s.is_branch())
-    }
-
-    /// The plain step (not a branch step) with this id.
+    /// The step with this id.
     fn step(&self, step_id: &str) -> Option<&StepSpec> {
-        self.find(step_id).filter(|s| !s.is_branch())
+        self.find(step_id)
     }
 }
 
 /// Where a walk of the tree got to.
 enum Walk {
-    /// The step that goes next, or the branch step that needs deciding.
+    /// The step that goes next.
     Step(String),
     /// Nothing left in these steps.
     Done,
@@ -293,18 +267,15 @@ fn walk(steps: &[StepSpec], parent: Option<&StepId>, run: &Progress<'_>) -> Walk
         };
         let Ok(id) = id else { continue };
         let text = id.to_string();
-        if !spec.is_branch() {
-            if !run.done.contains_key(&text) && !run.skipped.contains_key(&text) {
-                return Walk::Step(text);
-            }
-            continue;
+        if !run.done.contains_key(&text) && !run.skipped.contains_key(&text) {
+            return Walk::Step(text);
         }
+        // Its branches go only after it ran and its result picked one.
         if run.skipped.contains_key(&text) {
             continue;
         }
-        // Not decided yet: the step itself goes, for the run to decide.
         let Some(&branch) = run.chosen.get(&text) else {
-            return Walk::Step(text);
+            continue;
         };
         let Some(group) = usize::try_from(branch)
             .ok()
@@ -347,8 +318,8 @@ impl Plan for SequencePlan {
     }
 
     /// The first step in tree order the run has neither completed nor skipped, none once the
-    /// run has ended. A branch step the run has not decided yet is given as itself
-    /// ([`Plan::branch`]); once it is decided only the chosen branch's steps are walked.
+    /// run has ended. After a step with branches ran, only the branch its result picked is
+    /// walked ([`Run::choose`]).
     fn next_steps(&self, run: &Run) -> Vec<String> {
         if run.ended().is_some() {
             return Vec::new();
@@ -367,14 +338,6 @@ impl Plan for SequencePlan {
 
     fn step_spec(&self, step_id: &str) -> Option<StepSpec> {
         self.step(step_id).cloned()
-    }
-
-    fn branch(&self, node_id: &str) -> Option<BranchSpec> {
-        let spec = self.branch_node(node_id)?;
-        Some(BranchSpec {
-            cond: spec.cond.clone()?,
-            branches: u32::try_from(spec.branches.len()).unwrap_or(u32::MAX),
-        })
     }
 
     fn warn_on_fail(&self, step_id: &str) -> bool {

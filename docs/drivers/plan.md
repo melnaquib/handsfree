@@ -18,7 +18,7 @@ The `plan` (on `PlannerServer`), `run` and `plan_and_run` (on `RunnerServer`) MC
 
 Running: `next_steps` walks the tree and gives the first plain step, in tree order, that the run has neither completed nor skipped. A step's `pre_conds` (failure skips the step), `post_conds` (failure ends the run unless `warn_on_fail`) come from its spec. The run ends with `run_end`.
 
-**`loop` is not built yet.** A run that reaches a `loop` node fails (`Run::fail`) with a message naming the node (`loop node 2 is not supported yet`). The planned semantics: a loop repeats its body while the `cond` holds, up to `max_passes`, with pass suffix ids such as `3#2,1`. Plain steps, sequences and `branch` nodes work ([Branch](#branch)).
+**Loops are not built yet** and there is no loop in the plan format. Branches work ([Branch](#branch)).
 
 ## Running a step
 
@@ -38,14 +38,12 @@ A condition is an `Expr` of scheme `cel`, kind `bool`. `CelSeqEngine` evaluates 
 
 ## Nodes
 
-A node is a JSON object tagged by `kind`:
+A plan is a tree of steps, each a JSON object. Only the step shape exists (there are no node kinds); a step with `branches` has a tree below it:
 
-| kind | members besides `title` and `descr` |
+| member | meaning |
 |---|---|
-| `step` | the [step spec](#step-spec) members |
-| `sequence` | `steps`: nodes, one after the other |
-| `loop` | `body`: nodes of one pass; `cond` (a CEL bool `Expr`, go on while true); `max_passes` |
-| `branch` | `cond` (CEL: a bool, or a number that picks the branch); `then`: nodes (branch 1); `else`: nodes (branch 2) |
+| the [step spec](#step-spec) members | the step itself |
+| `branches` | a list of lists of steps; the step's own result picks the list |
 
 ## Step spec
 
@@ -69,7 +67,7 @@ A `StepId` is a string in JSON; its schema is a string with the pattern `^[1-9][
   "id": "demo", "rev": 1, "name": "Demo", "kind": "sequence",
   "steps": [
     { "title": "open", "method": "launch_program", "args": { "program": "gedit" }, "approval": "ask" },
-    { "title": "ready?", "cond": { "scheme": "cel", "kind": "bool", "body": "ready" },
+    { "title": "ready?", "method": "a11y_eval", "args": { "predicate": { "scheme": "cel", "kind": "bool", "body": "ready" } },
       "branches": [ [ { "title": "go" } ], [ { "title": "wait" } ] ] }
   ]
 }
@@ -84,9 +82,11 @@ The ids are `1`, `2`, `2-1,1` and `2-2,1`.
 
 ## Branch
 
-A step with `cond` (an `Expr`) and `branches` (a list of lists of steps). The `cond` is a CEL expression that gives a bool or a number: the number is the branch, from 1 (0 is reserved), and a bool is `cond ? 1 : 2` (the first list is branch 1, the second branch 2). A number with no such branch skips the step (`Run::skip`); a value that is not a whole number or a bool fails the run.
+Any step with `branches` (a list of lists of steps), eval step or not, has its own result pick the branch: a bool is `true` = 1, `false` = 2, a whole number is the branch itself, from 1 (0 is reserved). If the result is an object with a `value` member, that member is the value (this is how `a11y_eval` gives it). A number with no such branch warns (`Run::warn`) and no branch goes; a result that is not a bool or a whole number fails the run.
 
-How it runs: `next_steps` gives an undecided branch step as its own id. `do_run` sees `Plan::branch(id)` is set and calls `do_run_branch`: `set_vars` with the results so far, `eval_expr` on the `cond`, then `Run::choose(id, branch)`. From then on the walk goes through the chosen branch only (`Run::is_finished` counts a decided node as done, so the step stream moves on). A branch step has no delays and no result of its own.
+The step for a question is `a11y_eval`, a read step: its `predicate` is a CEL `Expr` over the results so far (`steps['1']`), and its output is `{"value": ...}`.
+
+How it runs: `do_run_step` runs the step like any other, and after its post-conditions it takes the step's result from `Run::results`, makes the branch number of it and calls `Run::choose(id, branch)`. `next_steps` walks the chosen branch only after the step is done. A step whose pre-condition is false is skipped with all its branches.
 
 Ids carry the branch: `4-1,1` is the first step of branch 1 of step 4 and `4-2,1` the first of branch 2. `Segment` has `branch`, `StepId::with_branch(n)` builds it, and the pattern is `3`, `3,2,1`, `3#2,1`, `4-1,2`.
 3. The model sends the whole plan at once. `plan_and_run` and every step's tool call go out together; each step call waits for its release and the order is the server's ([ADR 0009](../adr/0009-the-model-sends-the-whole-plan-at-once.md)). Changing the design to suit a client that runs a turn's calls one after another (a `run` that returns at once, calling the steps in order, a status tool to poll) is wrong and rejected.

@@ -12,11 +12,6 @@
     },
     {
       "title": "modified?",
-      "cond": {
-        "scheme": "cel",
-        "kind": "bool",
-        "body": "steps['1'].title.endsWith('*')"
-      },
       "branches": [
         [
           {
@@ -36,7 +31,15 @@
             }
           }
         ]
-      ]
+      ],
+      "method": "a11y_eval",
+      "args": {
+        "predicate": {
+          "scheme": "cel",
+          "kind": "bool",
+          "body": "steps['1'].title.endsWith('*')"
+        }
+      }
     }
   ]
 }

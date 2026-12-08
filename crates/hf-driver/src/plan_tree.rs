@@ -375,22 +375,19 @@ pub struct StepSpec {
     /// The step that goes when this one fails. Not checked here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_fail: Option<StepId>,
-    /// CEL that gives the number of the branch to take: this step decides a branch instead of
-    /// calling a tool. A bool counts as `cond ? 1 : 2`; a number is the branch itself, from 1
-    /// (0 is reserved); a number with no such branch skips the step.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cond: Option<Expr>,
-    /// With `cond`: the steps of each branch, branch 1 first. Their ids carry the branch: the
-    /// first step of branch 2 of step `4` is `4-2,1`.
+    /// The steps of each branch, branch 1 first. The step's own result picks the branch (any
+    /// step, `a11y_eval` or not): a bool is `true` = 1, `false` = 2, a number is the branch itself,
+    /// from 1 (0 is reserved). The ids of the steps carry the branch: the first step of branch 2
+    /// of step `4` is `4-2,1`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub branches: Vec<Vec<StepSpec>>,
 }
 
 impl StepSpec {
-    /// Whether this step decides a branch: it has a `cond`.
+    /// Whether this step has branches, and so its result picks one.
     #[must_use]
     pub fn is_branch(&self) -> bool {
-        self.cond.is_some()
+        !self.branches.is_empty()
     }
 
     /// The steps under this one in groups: for a branch, its branches, numbered from 1; none

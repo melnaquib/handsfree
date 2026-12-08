@@ -165,11 +165,6 @@ async fn a_step_that_will_not_run_is_rejected_not_left_waiting() {
         ..StepSpec::default()
     };
     let branch = StepSpec {
-        cond: Some(hf_core::Expr {
-            scheme: "cel".into(),
-            kind: "bool".into(),
-            body: "true".into(),
-        }),
         branches: vec![vec![step("then")], vec![step("else")]],
         ..StepSpec::default()
     };
