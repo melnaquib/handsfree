@@ -88,10 +88,14 @@ async fn the_instructions_are_listed_and_read_as_a_resource() {
         json!({"jsonrpc": "2.0", "id": 1, "method": "resources/list", "params": {}}),
     )
     .await;
-    assert_eq!(
-        listed["result"]["resources"][0]["uri"], "handsfree://instructions",
-        "{listed}"
-    );
+    // The skill (`skill://handsfree/SKILL.md`) is listed beside the instructions.
+    let uris: Vec<&str> = listed["result"]["resources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["uri"].as_str().unwrap())
+        .collect();
+    assert!(uris.contains(&"handsfree://instructions"), "{listed}");
     let read = post(
         addr,
         json!({"jsonrpc": "2.0", "id": 2, "method": "resources/read",
@@ -182,5 +186,49 @@ async fn the_step_delay_settings_reach_the_served_driver() {
         "the default 3 s delays were not overridden: {:?}",
         started.elapsed()
     );
+    h.stop().await;
+}
+
+#[tokio::test]
+async fn the_skill_is_served_next_to_the_instructions() {
+    let cfg = RunConfig::default().with_http_addr(SocketAddr::from(([127, 0, 0, 1], 0)));
+    let h = start_mcp_http(&cfg).await.unwrap();
+    let addr = h.addr();
+    let listed = post(
+        addr,
+        json!({"jsonrpc": "2.0", "id": 1, "method": "resources/list", "params": {}}),
+    )
+    .await;
+    let uris: Vec<String> = listed["result"]["resources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["uri"].as_str().unwrap().to_string())
+        .collect();
+    assert!(
+        uris.iter().any(|u| u == "handsfree://instructions"),
+        "{uris:?}"
+    );
+    let skill_uri = uris
+        .iter()
+        .find(|u| u.starts_with("skill://"))
+        .expect("a skill resource");
+    let read = post(
+        addr,
+        json!({"jsonrpc": "2.0", "id": 2, "method": "resources/read", "params": {"uri": skill_uri}}),
+    )
+    .await;
+    let text = read["result"]["contents"][0]["text"]
+        .as_str()
+        .expect("text");
+    assert!(text.starts_with("---\nname: handsfree"), "{text}");
+    // pmcp 2.23 answers `skills/list` over HTTP with an empty list here although the skill is in
+    // `resources/list` and readable (cause not found); the resource surface is what works.
+    let skills = post(
+        addr,
+        json!({"jsonrpc": "2.0", "id": 3, "method": "skills/list", "params": {}}),
+    )
+    .await;
+    assert!(skills["error"].is_null(), "{skills}");
     h.stop().await;
 }

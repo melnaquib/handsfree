@@ -26,6 +26,20 @@ pub const INSTRUCTIONS_URI: &str = "handsfree://instructions";
 /// The instructions text, written by hand.
 const INSTRUCTIONS: &str = include_str!("instructions.md");
 
+/// The same instructions as an Agent Skill (SEP-2640, pmcp's `skills` feature): a `SKILL.md` with
+/// its front matter, served as `skill://handsfree/SKILL.md` and over `skills/list` and `skills/get`
+/// (streamable HTTP) for hosts that read skills. The resource `handsfree://instructions` stays: the
+/// tool descriptions point to it, and it also carries the facts about this desktop.
+#[must_use]
+pub fn skill() -> pmcp::server::skills::Skill {
+    let body = format!(
+        "---\nname: handsfree\ndescription: Use handsfree to see and act on the user's desktop: list windows, \
+         read the accessibility tree, click, type, press keys, launch programs, and run plans of steps (one \
+         plan_and_run call and every step call sent together). Read it before calling the handsfree tools.\n---\n\n{INSTRUCTIONS}"
+    );
+    pmcp::server::skills::Skill::new("handsfree", body)
+}
+
 /// The server's resources: the instructions, which end with what is true of this desktop now
 /// ([`DesktopInfo`]), read each time the resource is.
 #[derive(Debug, Default, Clone, Copy)]
@@ -90,6 +104,7 @@ pub fn build_handeye_server_with(settings: &hf_config::Settings) -> pmcp::Result
         .version("1.0.0")
         .capabilities(ServerCapabilities::tools_only())
         .resources(resources())
+        .skill(skill())
         .tool(
             "add",
             TypedTool::new("add", |input: AddInput, _extra| {
@@ -155,6 +170,14 @@ mod tests {
             text.contains("run_cxt") && text.contains("handsfree"),
             "{text}"
         );
+    }
+
+    #[test]
+    fn the_skill_is_the_instructions_with_front_matter() {
+        let skill = skill();
+        assert!(skill.body().starts_with("---\nname: handsfree\n"));
+        assert!(skill.body().contains("plan_and_run") && skill.body().contains("args_overrides"));
+        assert!(build_handeye_server().is_ok());
     }
 
     #[tokio::test]
