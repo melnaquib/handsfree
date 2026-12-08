@@ -34,7 +34,8 @@ pub struct PlanOutput {
     pub rev: u64,
 }
 
-/// Input of `run`.
+/// Input of `run` (the tool is disabled for now; the type is kept for when it comes back).
+#[allow(dead_code)]
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[schemars(deny_unknown_fields)]
 pub struct RunInput {
@@ -286,33 +287,35 @@ async fn do_run(
     Ok(RunOutput { run_id })
 }
 
-/// The server with the `plan` tool.
-#[derive(Clone)]
-pub struct PlannerServer {
-    drivers: DriverMap,
-}
+// DISABLED while handsfree is developed: plans are one-shot, sent with `plan_and_run`, never stored
+// and reused by id, so the `plan` tool is not registered.
+// /// The server with the `plan` tool.
+// #[derive(Clone)]
+// pub struct PlannerServer {
+//     drivers: DriverMap,
+// }
+//
+// impl PlannerServer {
+//     #[must_use]
+//     pub fn new(drivers: DriverMap) -> Self {
+//         Self { drivers }
+//     }
+// }
+//
+// #[mcp_server]
+// impl PlannerServer {
+//     /// Adds a plan to a driver; answers its `plan_id` and `rev`.
+//     #[mcp_tool]
+//     pub async fn plan(
+//         &self,
+//         input: PlanInput,
+//         _extra: RequestHandlerExtra,
+//     ) -> pmcp::Result<PlanOutput> {
+//         do_plan(&self.drivers, &input)
+//     }
+// }
 
-impl PlannerServer {
-    #[must_use]
-    pub fn new(drivers: DriverMap) -> Self {
-        Self { drivers }
-    }
-}
-
-#[mcp_server]
-impl PlannerServer {
-    /// Adds a plan to a driver; answers its `plan_id` and `rev`.
-    #[mcp_tool]
-    pub async fn plan(
-        &self,
-        input: PlanInput,
-        _extra: RequestHandlerExtra,
-    ) -> pmcp::Result<PlanOutput> {
-        do_plan(&self.drivers, &input)
-    }
-}
-
-/// The server with the `run` and `plan_and_run` tools.
+/// The server with the `plan_and_run` tool.
 #[derive(Clone)]
 pub struct RunnerServer {
     drivers: DriverMap,
@@ -327,27 +330,29 @@ impl RunnerServer {
 
 #[mcp_server]
 impl RunnerServer {
-    /// Adds a run of a plan the driver holds (the latest rev unless `rev` is given) and asks the driver to do it; answers its `run_id`.
-    #[mcp_tool]
-    pub async fn run(
-        &self,
-        input: RunInput,
-        extra: RequestHandlerExtra,
-    ) -> pmcp::Result<RunOutput> {
-        do_run(
-            &self.drivers,
-            &input.driver,
-            &input.plan_id,
-            input.rev,
-            RunRefs {
-                waiton: input.waiton.as_deref(),
-                prerun: input.prerun.as_deref(),
-                run_id: input.run_id.as_deref(),
-            },
-            &extra,
-        )
-        .await
-    }
+    // DISABLED while handsfree is developed (see `PlannerServer` above): a run of a stored plan
+    // by id is not offered, only `plan_and_run`.
+    // /// Adds a run of a plan the driver holds (the latest rev unless `rev` is given) and asks the driver to do it; answers its `run_id`.
+    // #[mcp_tool]
+    // pub async fn run(
+    // &self,
+    // input: RunInput,
+    // extra: RequestHandlerExtra,
+    // ) -> pmcp::Result<RunOutput> {
+    // do_run(
+    // &self.drivers,
+    // &input.driver,
+    // &input.plan_id,
+    // input.rev,
+    // RunRefs {
+    // waiton: input.waiton.as_deref(),
+    // prerun: input.prerun.as_deref(),
+    // run_id: input.run_id.as_deref(),
+    // },
+    // &extra,
+    // )
+    // .await
+    // }
 
     /// Adds a plan to a driver, then a run of it; answers `plan_id`, `rev` and `run_id`.
     #[mcp_tool]
@@ -384,7 +389,15 @@ impl RunnerServer {
                 return Err(invalid(format!("unknown prerun run `{pre}`")));
             }
         }
-        let planned = do_plan(&self.drivers, &input.plan)?;
+        // Plans are one-shot: a plan sent again under an id that exists is a new revision of it,
+        // never an error and never the old plan reused. The answer says which revision it got.
+        let mut fresh = input.plan.clone();
+        if let Some(old) = driver.get_plan(fresh.plan.id()) {
+            if old.rev() >= fresh.plan.rev() {
+                fresh.plan = fresh.plan.clone().with_rev(old.rev() + 1);
+            }
+        }
+        let planned = do_plan(&self.drivers, &fresh)?;
         let ran = do_run(
             &self.drivers,
             &input.plan.driver,
@@ -408,7 +421,7 @@ impl RunnerServer {
 
 /// Adds the planner and runner servers to the builder; they find drivers in `drivers`.
 pub fn add_plan_tools(builder: ServerBuilder, drivers: &DriverMap) -> ServerBuilder {
-    let builder = PlannerServer::new(Arc::clone(drivers)).register(builder);
+    // `PlannerServer` (the `plan` tool) is disabled, see above.
     RunnerServer::new(Arc::clone(drivers)).register(builder)
 }
 

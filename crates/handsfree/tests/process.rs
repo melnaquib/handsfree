@@ -51,12 +51,16 @@ fn temp_cfg(content: Option<&str>) -> std::path::PathBuf {
     ));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("settings.toml");
-    // The GUI is always off here: a developer machine must never open a window.
-    std::fs::write(
-        &path,
-        format!("[gui]\nenabled = false\n{}", content.unwrap_or("")),
-    )
-    .unwrap();
+    // The GUI is always off here: a developer machine must never open a window. stdio is off by
+    // default while handsfree is developed, and this test is about stdio, so it is switched on
+    // inside the file's own `[mcp]` table when it has one (a table cannot be opened twice).
+    let extra = content.unwrap_or("");
+    let extra = if extra.contains("[mcp]\n") {
+        extra.replacen("[mcp]\n", "[mcp]\nstdio = true\n", 1)
+    } else {
+        format!("[mcp]\nstdio = true\n{extra}")
+    };
+    std::fs::write(&path, format!("[gui]\nenabled = false\n{extra}")).unwrap();
     path
 }
 

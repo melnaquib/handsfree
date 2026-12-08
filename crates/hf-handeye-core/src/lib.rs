@@ -166,8 +166,10 @@ mod tests {
     #[tokio::test]
     async fn the_plan_tools_are_registered() {
         let server = build_handeye_server().unwrap();
-        for name in ["plan", "run", "plan_and_run"] {
-            assert!(server.get_tool(name).is_some(), "{name}");
+        assert!(server.get_tool("plan_and_run").is_some());
+        // Disabled while handsfree is developed: plans are one-shot.
+        for name in ["plan", "run"] {
+            assert!(server.get_tool(name).is_none(), "{name} is disabled");
         }
     }
 

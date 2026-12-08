@@ -17,14 +17,28 @@ what happened. Roles in selectors are snake_case (`window`, `toolbar`, `button`,
 page's content is in the tree only if the browser exposes it (Chrome with
 `--force-renderer-accessibility`).
 
+## `run_cxt` and `args_overrides`
+
+Every step tool takes an optional `run_cxt`: `{driver_id, plan_id, run_id, step_id}`, which says
+where in a plan the call belongs (a call without it is a plain call). Besides those four it may
+carry `args_overrides`: a map from an argument's name to an `Expr` `{scheme, kind, body}`, which
+replaces that argument with a value computed when the step runs, for example the element found by
+an earlier step.
+
+* `scheme` says who reads `body`: `xa11y_stable_id` and `xa11y_selector` look an element up, `cel`
+  computes a value (over `steps['id']`, the results of the steps done so far).
+* `kind` is a free string saying what comes out: `element`, `window`, `string`, `bool`, `json`.
+
+Status: the middleware that evaluates overrides (`CoordMiddleware`, `eval_overrides`) is not built
+yet, so an override is accepted and ignored: the step runs with the arguments as you sent them.
+
 ## Plans and runs
 
 A plan is a JSON document: a tree of steps, each naming the tool to call (`method`) and its
 `args`, with optional `pre_conds` and `post_conds` (CEL, kind `bool`), `warn_on_fail`, delays and
 a timeout. Step ids are assigned by position: `1`, `2`, `2.1`.
 
-1. `plan` adds a plan to a driver (`driver`, `plan`); a changed plan is a new `rev`. The accessibility driver is `a11y` as the `driver` of these tools and `xa11y` as the `driver_id` of a `run_cxt`; either name works as `driver`.
-2. `run` starts a run of a plan (`driver`, `plan_id`, optional `rev`); `plan_and_run` does both.
+1. `plan_and_run` sends the plan and starts its run in one call (`plan` with its `driver`, and `run` with your `run_id`). A plan is one-shot: sending the same plan id again makes a new revision, never an error and never the old plan. The accessibility driver is `a11y` as the `driver` and `xa11y` as the `driver_id` of a `run_cxt`; either name works as `driver`. (The `plan` and `run` tools are switched off for now.)
 3. The run does not call the step tools. It releases one step at a time, in order, and waits.
    You call that step's tool with `run_cxt` set to
    `{"driver_id": "xa11y", "plan_id": ..., "run_id": ..., "step_id": ...}`. The call waits until
@@ -38,7 +52,7 @@ A `branch` node picks one of its groups of steps: its `cond` is CEL giving a boo
 
 ### Everything in one turn
 
-You do not have to call the steps one turn at a time. Choose a `run_id` yourself (the `run_id` member of `run` or of `plan_and_run`'s `run`), then send `plan_and_run` and the call of every step's tool together, as parallel tool calls in one turn, each step call with its `run_cxt` (`plan_id` is the plan's `id`, `step_id` is `1`, `2`, ...). The server keeps the order whatever order the calls arrive in. Only for plans whose steps do not need an earlier step's result in their arguments and that have no branch, and only if your client runs the calls of a turn at the same time (HTTP; a client that runs them one after the other, as Claude Code does today, gets "The operation timed out" from `plan_and_run`, which waits for the steps). If a step fails, the calls still waiting are not released.
+You do not have to call the steps one turn at a time, and you should not: **call all of these tools in parallel, in one response.** Put the `plan_and_run` call and the call of every step's tool in the same message, as several tool calls at once, and do not wait for any call's result before sending the next. They are independent as far as you are concerned: the server orders them and holds each step call until its turn. Choose a `run_id` yourself (the `run_id` member of `run` or of `plan_and_run`'s `run`), then send `plan_and_run` and the call of every step's tool together, as parallel tool calls in one turn, each step call with its `run_cxt` (`plan_id` is the plan's `id`, `step_id` is `1`, `2`, ...). The server keeps the order whatever order the calls arrive in. Only for plans whose steps do not need an earlier step's result in their arguments and that have no branch, and only if your client runs the calls of a turn at the same time (HTTP; a client that runs them one after the other, as Claude Code does today, gets "The operation timed out" from `plan_and_run`, which waits for the steps). If a step fails, the calls still waiting are not released. This is how handsfree is meant to be used.
 
 A false pre-condition skips the step. A step whose tool fails, or a false post-condition (unless
 the step is `warn_on_fail`), fails the run. A condition reads the results of the steps done so far

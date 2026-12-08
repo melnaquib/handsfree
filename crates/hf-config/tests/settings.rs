@@ -41,7 +41,7 @@ fn partial_file_keeps_other_defaults() {
     let path = temp_file(Some("[mcp.http]\nport = 54400\n"));
     let s = Settings::load_from(&path).unwrap();
     assert_eq!(s.mcp.http.port, 54400);
-    assert!(s.mcp.http.enabled && s.mcp.stdio);
+    assert!(s.mcp.http.enabled && !s.mcp.stdio);
     assert_eq!(s.run, Settings::default().run);
 }
 
@@ -107,7 +107,7 @@ fn gui_setting_defaults_on_and_can_be_turned_off() {
     let path = temp_file(Some("[gui]\nenabled = false\n"));
     let s = Settings::load_from(&path).unwrap();
     assert!(!s.gui.enabled);
-    assert!(s.mcp.stdio);
+    assert!(!s.mcp.stdio);
     let path = temp_file(Some("[gui]\nthemes = 1\n"));
     assert!(Settings::load_from(&path)
         .unwrap_err()

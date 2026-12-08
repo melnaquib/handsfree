@@ -45,17 +45,22 @@ fn the_four_required_fields_are_still_required() {
 }
 
 #[test]
-fn the_schema_has_optional_args_overrides_of_exprs() {
+fn the_schema_has_an_optional_bare_args_overrides_and_no_expr_copy() {
+    // The full Expr schema was copied into every step tool's input schema, for a feature nothing
+    // reads yet: the property is a bare object, and the value is still parsed as Exprs.
     let schema = serde_json::to_value(schemars::schema_for!(RunContext)).unwrap();
     let required = schema["required"].as_array().unwrap();
     assert!(!required.iter().any(|r| r == "args_overrides"));
     let prop = &schema["properties"]["args_overrides"];
-    let text = prop.to_string();
-    assert!(text.contains("Expr"), "{text}");
-    assert!(prop["description"]
-        .as_str()
-        .unwrap()
-        .contains("Argument name to Expr; replaces that argument"));
-    assert!(text.contains("additionalProperties"), "{text}");
-    assert!(schema.to_string().contains("\"scheme\""));
+    assert_eq!(
+        prop["type"],
+        serde_json::json!(["object", "null"]),
+        "{prop}"
+    );
+    assert!(!schema.to_string().contains("\"scheme\""), "{schema}");
+    assert!(
+        schema.to_string().len() < 900,
+        "{} chars",
+        schema.to_string().len()
+    );
 }

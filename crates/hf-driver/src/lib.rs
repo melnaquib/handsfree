@@ -176,6 +176,7 @@ pub trait Driver {
                     self.report_progress(None, Some(format!("step {id}")));
                 }
             }
+            run.finish();
             self.deinit_run(run_id);
             Ok(())
         }

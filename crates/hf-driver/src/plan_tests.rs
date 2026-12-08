@@ -470,16 +470,11 @@ fn the_example_in_the_docs_is_a_plan_that_parses_and_gives_its_steps_in_order() 
 }
 
 #[test]
-fn the_plan_schema_carries_the_doc_paragraphs() {
+fn the_plan_schema_carries_only_the_overview_so_the_tool_list_stays_small() {
     let schema = serde_json::to_value(schemars::schema_for!(SequencePlan)).unwrap();
     let text = schema["description"].as_str().unwrap();
-    for needle in [
-        "How a plan connects to the step tools",
-        "Running a step",
-        "open-and-type",
-    ] {
-        assert!(text.contains(needle), "missing {needle}: {text}");
-    }
+    assert!(text.starts_with("A plan: the JSON document"), "{text}");
+    assert!(text.len() < 1200, "{} chars", text.len());
 }
 
 #[test]
@@ -515,11 +510,4 @@ fn the_one_turn_example_has_a_plan_and_a_run_cxt_for_each_of_its_steps() {
             plan.step_spec(id).unwrap().method.as_deref()
         );
     }
-}
-
-#[test]
-fn the_schema_teaches_the_one_turn_way() {
-    let schema = serde_json::to_value(schemars::schema_for!(SequencePlan)).unwrap();
-    let text = schema["description"].as_str().unwrap();
-    assert!(text.contains("Sending everything in one turn") && text.contains("search-spain"));
 }

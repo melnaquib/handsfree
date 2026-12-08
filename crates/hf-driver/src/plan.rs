@@ -119,32 +119,35 @@ fn is_default_delay(v: &u64) -> bool {
 }
 
 #[doc = include_str!("../docs/plan/overview.md")]
-#[doc = ""]
-#[doc = include_str!("../docs/plan/plan_and_step_tools.md")]
-#[doc = ""]
-#[doc = include_str!("../docs/plan/running_a_step.md")]
-#[doc = ""]
-#[doc = include_str!("../docs/plan/one_turn.md")]
-#[doc = ""]
-#[doc = include_str!("../docs/plan/example_one_turn.md")]
-#[doc = ""]
-#[doc = "```json"]
-#[doc = include_str!("../docs/plan/example_one_turn.json")]
-#[doc = "```"]
-#[doc = ""]
-#[doc = include_str!("../docs/plan/example_seq.md")]
-#[doc = ""]
-#[doc = "```json"]
-#[doc = include_str!("../docs/plan/example_seq.json")]
-#[doc = "```"]
-#[doc = ""]
-#[doc = include_str!("../docs/plan/example_with_if.md")]
-#[doc = ""]
-#[doc = "```json"]
-#[doc = include_str!("../docs/plan/example_with_if.json")]
-#[doc = "```"]
-#[doc = ""]
-#[doc = include_str!("../docs/plan/example_with_loop.md")]
+// The other paragraphs are left out of the schema on purpose: the schema is copied into the tool list
+// the model reads on every turn, and the server instructions carry the same text once. To put one
+// back, remove its `//`.
+// #[doc = ""]
+// #[doc = include_str!("../docs/plan/plan_and_step_tools.md")]
+// #[doc = ""]
+// #[doc = include_str!("../docs/plan/running_a_step.md")]
+// #[doc = ""]
+// #[doc = include_str!("../docs/plan/one_turn.md")]
+// #[doc = ""]
+// #[doc = include_str!("../docs/plan/example_one_turn.md")]
+// #[doc = ""]
+// #[doc = "```json"]
+// #[doc = include_str!("../docs/plan/example_one_turn.json")]
+// #[doc = "```"]
+// #[doc = ""]
+// #[doc = include_str!("../docs/plan/example_seq.md")]
+// #[doc = ""]
+// #[doc = "```json"]
+// #[doc = include_str!("../docs/plan/example_seq.json")]
+// #[doc = "```"]
+// #[doc = ""]
+// #[doc = include_str!("../docs/plan/example_with_if.md")]
+// #[doc = ""]
+// #[doc = "```json"]
+// #[doc = include_str!("../docs/plan/example_with_if.json")]
+// #[doc = "```"]
+// #[doc = ""]
+// #[doc = include_str!("../docs/plan/example_with_loop.md")]
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SequencePlan {
@@ -472,6 +475,8 @@ struct RunState {
     /// The result of every completed step by step id, shared as one value: what conditions read
     /// as `steps[step_id]`. A completion makes a new map, so a reader's copy never changes.
     results: Arc<VarMap>,
+    /// The driver is done with the run (its steps ran out, or it ended or failed).
+    done: bool,
     /// The branch chosen at each branch node, by node id.
     branches: BTreeMap<String, u32>,
     /// The values of each step's pre-conditions, in order.
@@ -643,6 +648,20 @@ impl Run {
     #[must_use]
     pub fn post_conds(&self, step_id: &str) -> Option<Vec<bool>> {
         self.state().post_conds.get(step_id).cloned()
+    }
+
+    /// The driver is done with this run: its steps ran out (or it ended or failed). A finished run
+    /// gives its id up, so the same id can be used for a new run.
+    pub fn finish(&self) {
+        self.state().done = true;
+        self.changed.notify_waiters();
+    }
+
+    /// Whether the run is over: it ended or failed, or the driver finished it.
+    #[must_use]
+    pub fn is_over(&self) -> bool {
+        let st = self.state();
+        st.done || st.ended.is_some()
     }
 
     /// The steps completed so far, by step id.
@@ -841,7 +860,10 @@ impl PlanRuns {
         }
         let id = match run.id.clone() {
             Some(id) if id.trim().is_empty() => return Err(DriverPlanError::EmptyRunId),
-            Some(id) if self.get_run(&id).is_some() => {
+            // An id in use is an error while its run goes on; a run that has ended gives its id
+            // up, so the same prompt can be sent again (plans are one-shot while handsfree is
+            // developed).
+            Some(id) if self.get_run(&id).is_some_and(|r| !r.is_over()) => {
                 return Err(DriverPlanError::DuplicateRun(id))
             }
             Some(id) => id,

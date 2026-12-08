@@ -56,7 +56,7 @@ The whole run is one batch of tool calls, so there is one model turn to send it 
 > sending everything in one turn. The driver is `a11y` for `plan_and_run` and `xa11y` as the
 > `driver_id` of each `run_cxt`.
 >
-> Do this in one turn, with all the tool calls together, as parallel calls: run a plan with
+> **Call all of these tools in parallel, in one response, and do not wait for any call's result before sending the next.** The calls are independent for you: the server puts the steps in order and holds each step's call until its turn. Do this in one turn, with all the tool calls together, as parallel calls: run a plan with
 > `plan_and_run` whose `run_id` is `r1` and whose plan id is `search-spain`, with three steps.
 > Step 1, `a11y_launch_program`: `google-chrome` with the arguments `--incognito`,
 > `--force-renderer-accessibility` and `https://www.google.com/search?q=trips+to+spain`. Step 2,
@@ -67,6 +67,13 @@ The whole run is one batch of tool calls, so there is one model turn to send it 
 >
 > Then, from step 2's result, return the first search result that is not marked "Ad" or
 > "Sponsored": its title, its site and the text of its link. Do not click it.
+
+The prompt asks for parallel calls in so many words because a model decides by itself whether to
+issue several tool calls in one response; the API's `disable_parallel_tool_use` is false by
+default (a client sets it explicitly: `tool_choice: {"type": "auto", "disable_parallel_tool_use": false}`),
+so parallel calls are allowed, but only a prompt like this one steers the model to make
+them, and nothing guarantees it. Whether the client then runs them together is the client's part
+(ADR 0009).
 
 The batch cannot adapt: the window selector is a guess (Chrome names its window after the page),
 so if step 2 finds no window the run fails and the model starts again with prompt A. Prompt B
@@ -135,10 +142,27 @@ After the fixes of the day, Claude Code against handsfree on HTTP, Ubuntu 26.04 
   ("The operation timed out", about 60 s) and only then do the step calls run. The server is not
   at fault: the same four calls sent concurrently by a script finish in 23 s. A minimal test
   (`plan_and_run` and its one step, in one turn) times out the same way. So a plan sent in one
-  turn needs `plan_and_run` to return at once (bead hf-k3q.13) or a client that runs calls
-  concurrently.
+  turn needs a client that runs a turn's calls together, which handsfree assumes (bead hf-k3q.8.5
+  records the limitation).
 - **A consent screen defeats a batch.** The page it read had only Google's cookie links; a
   batch cannot click "Reject all" before reading. Prompt A and B can.
+
+## Where the tokens go (2026-12-08, one instrumented run of prompt C, Claude Code 2.1.330)
+
+6 turns, 37 s, $0.12: cache-create 23.3k, cache-read 102.5k, output under 100 tokens a turn.
+
+- **The turns, not the results, are the cost.** Each turn re-reads a prefix of about 26k to 34k
+  tokens (Claude Code's own prompt, the tool definitions it loaded, the instructions read once).
+  The tool results were small: the instructions 5.4k characters, `a11y_search` 1k. The earlier
+  prompt A and B runs (15 to 19 turns) read 466k to 541k for that reason: turns times the prefix.
+- **Claude Code defers MCP tools.** Turn 1 is a `ToolSearch` that loads the schemas it needs, so
+  the 76.9k characters (about 19k tokens) of handsfree's tool list are not all resent every turn;
+  the part that is loaded is. The `run_cxt` schema (1,078 characters) is in each of the 22 step
+  tools, and `plan` and `plan_and_run` carry the plan docs (about 6.2k and 6.9k characters).
+- **This run was not a valid test of concurrency.** The plan id `search-portugal`, revision 1,
+  already existed on the server from an earlier run, so `plan_and_run` failed at once ("revision
+  is immutable") and the two step calls then ran with no run to wait for. A prompt that is run
+  twice on one server needs a new plan id or revision each time.
 
 ## Notes
 
