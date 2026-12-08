@@ -501,10 +501,13 @@ mod tests {
             assert_eq!(spec.id.as_ref(), Some(&id));
             assert!(!spec.args.is_empty(), "step {id} has no args");
         }
-        // Step 2 is the eval whose value picks the branch: true is branch 1, which opens Chrome.
+        // Step 2 is the eval whose value picks the branch: 1 is branch 1, which opens Chrome.
         let eval = plan.step_spec("2").unwrap();
         assert!(eval.is_branch() && eval.branches.len() == 2 && eval.branches[1].is_empty());
-        assert_eq!(eval.args["predicate"]["body"], "steps['1'].total == 0");
+        assert_eq!(
+            eval.args["predicate"]["body"],
+            "steps['1'].total == 0 ? 1 : 2"
+        );
         // The step calls the plan names are the real inputs of the tools.
         let call = |spec: &hf_driver::StepSpec| {
             let mut args = serde_json::Value::Object(spec.args.clone());

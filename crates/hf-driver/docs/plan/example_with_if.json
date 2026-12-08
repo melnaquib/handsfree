@@ -40,8 +40,8 @@
       "args": {
         "predicate": {
           "scheme": "cel",
-          "kind": "bool",
-          "body": "steps['1'].title.endsWith('*')"
+          "kind": "json",
+          "body": "steps['1'].title.endsWith('*') ? 1 : 2"
         }
       }
     }

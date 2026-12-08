@@ -413,13 +413,8 @@ async fn run_branch(value: Value) -> (Stored, String) {
 }
 
 #[tokio::test]
-async fn a_steps_result_picks_its_branch_and_a_bool_is_1_or_2() {
-    for (value, taken) in [
-        (json!(true), "2-1,1"),
-        (json!(1), "2-1,1"),
-        (json!(false), "2-2,1"),
-        (json!(2), "2-2,1"),
-    ] {
+async fn a_steps_result_is_the_number_of_its_branch() {
+    for (value, taken) in [(json!(1), "2-1,1"), (json!(2), "2-2,1")] {
         let (d, id) = run_branch(value.clone()).await;
         assert_eq!(*d.done.lock().unwrap(), ["1", "2", taken, "3"], "{value}");
         let run = d.get_run(&id).unwrap();
@@ -430,7 +425,7 @@ async fn a_steps_result_picks_its_branch_and_a_bool_is_1_or_2() {
 
 #[tokio::test]
 async fn a_branch_that_does_not_exist_warns_and_no_branch_goes() {
-    for value in [json!(3), json!(0), json!(-1), json!(99999999999u64)] {
+    for value in [json!(3), json!(99999999999u64)] {
         let (d, id) = run_branch(value.clone()).await;
         assert_eq!(*d.done.lock().unwrap(), ["1", "2", "3"], "{value}");
         let run = d.get_run(&id).unwrap();
@@ -445,8 +440,17 @@ async fn a_branch_that_does_not_exist_warns_and_no_branch_goes() {
 }
 
 #[tokio::test]
-async fn a_result_that_is_not_a_whole_number_or_a_bool_fails_the_run() {
-    for value in [json!("then"), json!(1.5), json!(null), json!([1])] {
+async fn a_result_that_is_not_a_whole_number_from_1_fails_the_run() {
+    for value in [
+        json!("then"),
+        json!(1.5),
+        json!(null),
+        json!([1]),
+        json!(true),
+        json!(false),
+        json!(0),
+        json!(-1),
+    ] {
         let (d, id) = run_branch(value.clone()).await;
         assert_eq!(*d.done.lock().unwrap(), ["1", "2"], "{value}");
         let run = d.get_run(&id).unwrap();

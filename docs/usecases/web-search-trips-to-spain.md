@@ -166,9 +166,9 @@ After the fixes of the day, Claude Code against handsfree on HTTP, Ubuntu 26.04 
 
 ## Prompt D: plain language, two plans, DuckDuckGo (2026-12-08)
 
-The user says what they want; the server instructions (the resource `handsfree://instructions`,
-also served as the skill `handsfree`) teach the model to turn it into plans, send each plan and all
-its step calls in one response, use a `branch` for "if it is not open", and send the second plan
+The user says what they want; the server instructions (the MCP `instructions` of the `initialize`
+reply) teach the model to turn it into plans, send each plan and all its step calls in one
+response, use an `a11y_eval` step with branches for "if it is not open", and send the second plan
 after reading the first one's results.
 
 > Use handsfree. If Chrome is not open (a private window), open it. Search DuckDuckGo for "trips to
@@ -179,18 +179,18 @@ Expected, as the model should plan it:
 
 ```
 plan 1 (one response: plan_and_run + every step call, run_id "p1"):
-  1  a11y_search      window[name*="Incognito"]                  -> total
-  2  branch           cond  steps['1'].total == 0               (true = branch 1)
-     2-1,1  a11y_launch_program  google-chrome, env ACCESSIBILITY_ENABLED=1,
-                                 args [--user-data-dir=/tmp/hf-chrome-profile, --no-first-run,
-                                 --no-default-browser-check, --incognito,
-                                 --force-renderer-accessibility, about:blank]
-     2-2,1  (nothing: Chrome is already open)                   its call is rejected, ignored
-  3  a11y_focus       window[name*="Incognito"]
-  4  a11y_press_key   ctrl+l
-  5  a11y_type_keys   https://duckduckgo.com/?q=trips+to+portugal
-  6  a11y_press_key   enter
-  7  a11y_search      window[name*="DuckDuckGo"] link   (limit 15)   -> the results
+  1      a11y_search      window[name*="Incognito"]                  -> total
+  2      a11y_eval        predicate  steps['1'].total == 0 ? 1 : 2   (the value is the branch number)
+  2-1,1  a11y_launch_program  google-chrome, env ACCESSIBILITY_ENABLED=1,
+                          args [--user-data-dir=/tmp/hf-chrome-profile, --no-first-run,
+                          --no-default-browser-check, --incognito,
+                          --force-renderer-accessibility, about:blank]
+         (branch 2 is empty: Chrome is already open)
+  3      a11y_focus       window[name*="Incognito"]
+  4      a11y_press_key   ctrl+l
+  5      a11y_type_keys   https://duckduckgo.com/?q=trips+to+portugal
+  6      a11y_press_key   enter
+  7      a11y_search      window[name*="DuckDuckGo"] link   (limit 15)   -> the results
 read step 7 -> the website of the top result, say example.com
 plan 2 (new plan id, run_id "p2"):  4, 5 (https://duckduckgo.com/?q=example.com+offers), 6, 7 again
 answer with the top 3 of step 7 of plan 2

@@ -21,13 +21,13 @@
         {
           "id": "2",
           "title": "open Chrome only if it is not open",
-          "descr": "The value of this step picks the branch: true is branch 1 (open Chrome), false is branch 2 (nothing to do).",
+          "descr": "The value of this step picks the branch: 1 is branch 1 (open Chrome), 2 is branch 2 (nothing to do).",
           "method": "a11y_eval",
           "args": {
             "predicate": {
               "scheme": "cel",
-              "kind": "bool",
-              "body": "steps['1'].total == 0"
+              "kind": "json",
+              "body": "steps['1'].total == 0 ? 1 : 2"
             }
           },
           "branches": [
