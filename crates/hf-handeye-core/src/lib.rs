@@ -33,9 +33,9 @@ const INSTRUCTIONS: &str = include_str!("instructions.md");
 #[must_use]
 pub fn skill() -> pmcp::server::skills::Skill {
     let body = format!(
-        "---\nname: handsfree\ndescription: Use handsfree to see and act on the user's desktop: list windows, \
+        "---\nname: handsfree\ndescription: \"Use handsfree to see and act on the user's desktop: list windows, \
          read the accessibility tree, click, type, press keys, launch programs, and run plans of steps (one \
-         plan_and_run call and every step call sent together). Read it before calling the handsfree tools.\n---\n\n{INSTRUCTIONS}"
+         plan_and_run call and every step call sent together). Read it before calling the handsfree tools.\"\n---\n\n{INSTRUCTIONS}"
     );
     pmcp::server::skills::Skill::new("handsfree", body)
 }

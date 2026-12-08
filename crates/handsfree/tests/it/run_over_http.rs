@@ -222,13 +222,14 @@ async fn the_skill_is_served_next_to_the_instructions() {
         .as_str()
         .expect("text");
     assert!(text.starts_with("---\nname: handsfree"), "{text}");
-    // pmcp 2.23 answers `skills/list` over HTTP with an empty list here although the skill is in
-    // `resources/list` and readable (cause not found); the resource surface is what works.
+    // `skills/list` leaves out a skill whose front matter is not valid YAML (an unquoted
+    // "desktop: list" was one): the description is quoted, so the skill is listed.
     let skills = post(
         addr,
         json!({"jsonrpc": "2.0", "id": 3, "method": "skills/list", "params": {}}),
     )
     .await;
     assert!(skills["error"].is_null(), "{skills}");
+    assert!(skills.to_string().contains("handsfree"), "{skills}");
     h.stop().await;
 }
