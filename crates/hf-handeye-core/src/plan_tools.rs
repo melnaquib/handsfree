@@ -474,15 +474,48 @@ mod tests {
         let ids: Vec<String> = plan.step_ids().iter().map(|(i, _)| i.to_string()).collect();
         // The branch holds the launch: its call is `2-1,1`; the steps after it are 3 to 7.
         assert_eq!(ids, ["1", "2", "2-1,1", "3", "4", "5", "6", "7"]);
+        check_plan(plan).unwrap();
         use hf_driver::Plan;
-        let branch = plan.step_spec("2").expect("step 2");
-        assert!(branch.is_branch());
-        assert_eq!(branch.method.as_deref(), Some("a11y_eval"));
-        assert_eq!(branch.branches.len(), 2);
+        // Every step names its tool and carries the arguments of its call, for reference, and the
+        // id it says is the id its position gives.
+        let methods: Vec<_> = plan
+            .step_ids()
+            .iter()
+            .map(|(_, s)| s.method.clone().unwrap())
+            .collect();
         assert_eq!(
-            plan.step_spec("2-1,1").unwrap().method.as_deref(),
-            Some("a11y_launch_program")
+            methods,
+            [
+                "a11y_search",
+                "a11y_eval",
+                "a11y_launch_program",
+                "a11y_focus",
+                "a11y_press_key",
+                "a11y_type_keys",
+                "a11y_press_key",
+                "a11y_search"
+            ]
         );
+        for (id, spec) in plan.step_ids() {
+            assert_eq!(spec.id.as_ref(), Some(&id));
+            assert!(!spec.args.is_empty(), "step {id} has no args");
+        }
+        // Step 2 is the eval whose value picks the branch: true is branch 1, which opens Chrome.
+        let eval = plan.step_spec("2").unwrap();
+        assert!(eval.is_branch() && eval.branches.len() == 2 && eval.branches[1].is_empty());
+        assert_eq!(eval.args["predicate"]["body"], "steps['1'].total == 0");
+        // The step calls the plan names are the real inputs of the tools.
+        let call = |spec: &hf_driver::StepSpec| {
+            let mut args = serde_json::Value::Object(spec.args.clone());
+            args["run_cxt"] = serde_json::json!({"driver_id": "xa11y", "plan_id": "ddg-1",
+                "run_id": "p1", "step_id": spec.id.as_ref().unwrap().to_string()});
+            args
+        };
+        let get = |id: &str| plan.step_spec(id).unwrap();
+        serde_json::from_value::<hf_driver_a11y::EvalStepInput>(call(&get("2"))).unwrap();
+        serde_json::from_value::<hf_driver_a11y::LaunchProgramStepInput>(call(&get("2-1,1")))
+            .unwrap();
+        serde_json::from_value::<hf_driver_a11y::SearchStepInput>(call(&get("7"))).unwrap();
     }
 
     #[test]
