@@ -54,23 +54,12 @@ fn an_empty_group_adds_nothing_and_safety_is_not_in_the_notes() {
 }
 
 #[test]
-fn both_docs_explain_overrides_scheme_and_kind_truthfully() {
-    for (name, doc) in [("STEP_DOC", STEP_DOC), ("STEP_PLAN_DOC", STEP_PLAN_DOC)] {
-        for needle in [
-            "run_cxt.args_overrides",
-            "argument name to Expr",
-            "ignored until the middleware",
-            "`xa11y_stable_id`",
-            "`xa11y_selector`",
-            "`cel` computes a value",
-            "look an element up",
-            "free string",
-            "`element`, `window`, `string`, `bool`, `json`",
-            "args_overrides}",
-        ] {
-            assert!(doc.contains(needle), "{name} lacks {needle}: {doc}");
-        }
-        assert!(!doc.contains("in the step call"), "{name}: {doc}");
-        assert!(doc.contains("Only set when part of plan"), "{name}: {doc}");
-    }
+fn the_step_doc_is_short_and_says_run_cxt_is_for_plans() {
+    // It is copied into every step tool's description: keep it to one line. (The old long text,
+    // `STEP_PLAN_DOC`, explained `args_overrides`, which nothing reads yet.)
+    assert!(STEP_DOC.len() < 120, "{} chars: {STEP_DOC}", STEP_DOC.len());
+    assert!(
+        STEP_DOC.contains("run_cxt") && STEP_DOC.contains("step of a plan"),
+        "{STEP_DOC}"
+    );
 }

@@ -1,6 +1,6 @@
 //! [`RunContext`]: where in a plan a step is running.
 
-use schemars::JsonSchema;
+use schemars::{json_schema, JsonSchema, Schema, SchemaGenerator};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -16,7 +16,18 @@ pub struct RunContext {
     /// Argument name to Expr; replaces that argument once evaluated. Steps ignore it until the
     /// middleware that evaluates it exists.
     #[serde(default)]
+    #[schemars(schema_with = "args_overrides_schema")]
     pub args_overrides: Option<BTreeMap<String, Expr>>,
+}
+
+/// The schema of `args_overrides`: a bare object. The full `Expr` schema is copied into every step
+/// tool's input schema, and nothing reads the overrides yet, so it is left out of the schema (it is
+/// still parsed).
+fn args_overrides_schema(_: &mut SchemaGenerator) -> Schema {
+    json_schema!({
+        "description": "Not used yet: argument name to Expr {scheme, kind, body}.",
+        "type": ["object", "null"]
+    })
 }
 
 #[cfg(test)]

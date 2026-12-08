@@ -22,13 +22,7 @@ Overrides are ignored until the middleware that evaluates them exists.
 * `run_cxt` - Only set when part of plan: {driver_id, plan_id, run_id, step_id, args_overrides},
 ";
 
-const STEP_DOC: &str = "Can be called directly. Or much more efficiently, as part of multi step plan.
-# Arguments
-Every argument can be replaced through `run_cxt.args_overrides`: a map of argument name to Expr{scheme, kind, body}.
-Overrides are ignored until the middleware that evaluates them exists.
-* `scheme` says who reads `body`: `xa11y_stable_id` and `xa11y_selector` look an element up, `cel` computes a value.
-* `kind` is a free string saying what comes out: `element`, `window`, `string`, `bool`, `json`.
-* `run_cxt` - Only set when part of plan: {driver_id, plan_id, run_id, step_id, args_overrides},
+const STEP_DOC: &str = "Can be called directly, or as a step of a plan (then send its `run_cxt`).
 ";
 
 /// Chained from `step_read` and `step_act` with the parsed arguments and the item. Puts
