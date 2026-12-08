@@ -332,23 +332,23 @@ async fn run_with_branch(cond: &str, called: &[&str]) -> (A11yDriver, String) {
 async fn a_cel_condition_picks_the_then_branch() {
     // `cond ? 1 : 2`, or just the bool: both mean branch 1 when true.
     for cond in ["'1' in steps ? 1 : 2", "size(steps) == 1"] {
-        let (d, id) = run_with_branch(cond, &["1", "2-1.1", "3"]).await;
+        let (d, id) = run_with_branch(cond, &["1", "2-1,1", "3"]).await;
         let run = d.get_run(&id).unwrap();
         assert_eq!(run.ended(), None, "{cond}");
         assert_eq!(run.branches()["2"], 1, "{cond}");
         let done: Vec<_> = run.completed().into_keys().collect();
-        assert_eq!(done, ["1", "2-1.1", "3"], "{cond}");
+        assert_eq!(done, ["1", "2-1,1", "3"], "{cond}");
     }
 }
 
 #[tokio::test]
 async fn a_cel_number_picks_the_else_branch() {
     for cond in ["'1' in steps ? 2 : 1", "steps['1'] == null"] {
-        let (d, id) = run_with_branch(cond, &["1", "2-2.1", "3"]).await;
+        let (d, id) = run_with_branch(cond, &["1", "2-2,1", "3"]).await;
         let run = d.get_run(&id).unwrap();
         assert_eq!(run.branches()["2"], 2, "{cond}");
         let done: Vec<_> = run.completed().into_keys().collect();
-        assert_eq!(done, ["1", "2-2.1", "3"], "{cond}");
+        assert_eq!(done, ["1", "2-2,1", "3"], "{cond}");
     }
 }
 

@@ -30,7 +30,7 @@ struct Vars {
 /// It holds the variables the conditions read. [`CelSeqEngine::set_vars`] replaces them (it takes
 /// the write lock and converts the map to CEL, the one blocking call) and [`CelSeqEngine::eval`]
 /// only reads them, so evaluations do not wait for each other. The one variable is `steps`, a map
-/// from step id to the step's result: `steps['3.1']`. A step that is not done is not in it, and
+/// from step id to the step's result: `steps['3,1']`. A step that is not done is not in it, and
 /// reading it is an evaluation error. Parsed programs are kept by their text.
 pub struct CelSeqEngine {
     env: Arc<Env>,

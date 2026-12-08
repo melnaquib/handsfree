@@ -206,7 +206,7 @@ async fn a_step_that_will_not_run_is_rejected_with_its_reason_and_forgotten() {
     let n = Arc::clone(&told);
     let turn: StepTurn = Arc::new(|_| {
         Box::pin(async {
-            Err("step 2-2.1 is in branch 2 of node 2, and branch 1 was taken".to_string())
+            Err("step 2-2,1 is in branch 2 of node 2, and branch 1 was taken".to_string())
         })
     });
     let result: CompleteStepHook = Arc::new(move |_, _| *n.lock().unwrap() += 1);

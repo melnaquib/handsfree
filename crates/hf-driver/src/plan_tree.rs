@@ -14,9 +14,9 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value};
 use thiserror::Error;
 
-/// The pattern a step id text matches: `3`, `3.2.1`, `3#2.1`, `4-1.2`.
+/// The pattern a step id text matches: `3`, `3,2,1`, `3#2,1`, `4-1,2`.
 pub const STEP_ID_PATTERN: &str =
-    r"^[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?(\.[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?)*$";
+    r"^[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?(,[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?)*$";
 
 /// Why a text is not a step id.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -24,7 +24,7 @@ pub enum StepIdError {
     /// The text is empty.
     #[error("step id is empty")]
     Empty,
-    /// A segment has no number: `1..2`, `1.`, `.1`, `#2`.
+    /// A segment has no number: `1,,2`, `1,`, `,1`, `#2`.
     #[error("step id `{0}` has an empty segment")]
     EmptySegment(String),
     /// A number is 0; numbers start at 1.
@@ -33,8 +33,8 @@ pub enum StepIdError {
     /// A number starts with 0: `01`.
     #[error("step id `{0}` has a number with a leading zero")]
     LeadingZero(String),
-    /// A character other than a digit, `.`, `#` or `-`.
-    #[error("step id `{0}` has a character that is not a digit, `.`, `#` or `-`")]
+    /// A character other than a digit, `,`, `#` or `-`.
+    #[error("step id `{0}` has a character that is not a digit, `,`, `#` or `-`")]
     BadChar(String),
     /// A pass suffix that is empty, zero, has a leading zero or is repeated.
     #[error("step id `{0}` has a bad pass suffix (`#` then a number from 1, once per segment)")]
@@ -55,7 +55,7 @@ pub struct Segment {
     pub number: u32,
     /// 1-based pass of a loop block this segment names, if any.
     pub pass: Option<u32>,
-    /// 1-based branch of a branch block this segment names, if any: `4-2.1` is the first child
+    /// 1-based branch of a branch block this segment names, if any: `4-2,1` is the first child
     /// of the second branch of node 4. Branch 0 is reserved.
     pub branch: Option<u32>,
 }
@@ -145,7 +145,7 @@ impl StepId {
     }
 
     /// This id with branch `n` (from 1) on its last segment: `4` becomes `4-2`, so that
-    /// `child(1)` of it is `4-2.1`. Replaces a branch already set.
+    /// `child(1)` of it is `4-2,1`. Replaces a branch already set.
     ///
     /// # Errors
     /// `BadBranch` when `n` is 0 (branch 0 is reserved).
@@ -161,7 +161,7 @@ impl StepId {
     }
 
     /// This id with pass `n` (from 1) on its last segment: `3` becomes `3#2`, so that
-    /// `child(1)` of it is `3#2.1`. Replaces a pass already set.
+    /// `child(1)` of it is `3#2,1`. Replaces a pass already set.
     ///
     /// # Errors
     /// `BadPass` when `n` is 0.
@@ -177,7 +177,7 @@ impl StepId {
     }
 
     /// The node at `depth` (1 is the top-level node this id is under): the first `depth` segments,
-    /// the last without its branch. For `4-2.1`, depth 1 is `4`: the branch node whose branch 2 holds
+    /// the last without its branch. For `4-2,1`, depth 1 is `4`: the branch node whose branch 2 holds
     /// this step. `None` if the id is shorter than `depth`.
     #[must_use]
     pub fn node_at(&self, depth: usize) -> Option<Self> {
@@ -218,7 +218,7 @@ impl FromStr for StepId {
             return Err(StepIdError::Empty);
         }
         let mut segments = Vec::new();
-        for part in s.split('.') {
+        for part in s.split(',') {
             let (rest, branch) = match part.split_once('-') {
                 Some((r, b)) => (r, Some(b)),
                 None => (part, None),
@@ -246,7 +246,7 @@ impl fmt::Display for StepId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         for (i, s) in self.0.iter().enumerate() {
             if i > 0 {
-                f.write_str(".")?;
+                f.write_str(",")?;
             }
             write!(f, "{}", s.number)?;
             if let Some(p) = s.pass {
@@ -282,7 +282,7 @@ impl JsonSchema for StepId {
         json_schema!({
             "type": "string",
             "pattern": STEP_ID_PATTERN,
-            "description": "Positional outline id: 3, 3.2.1, 3#2.1 (first child of the second pass of block 3) or 4-2.1 (first child of the second branch of node 4)."
+            "description": "Positional outline id, levels separated by commas: 3, 3,2,1, 3#2,1 (first child of the second pass of block 3) or 4-2,1 (first child of the second branch of node 4)."
         })
     }
 }
@@ -473,7 +473,7 @@ impl Node {
 }
 
 /// Gives every node of the tree its positional id, in document order (a block before its
-/// children). Top-level nodes are `1`, `2`, ..; children of `2` are `2.1`, `2.2`, ..; the
+/// children). Top-level nodes are `1`, `2`, ..; children of `2` are `2,1`, `2,2`, ..; the
 /// children of branch `k` of node `4` are `4-k.1`, `4-k.2`, ..: the branch is where the child
 /// stands in the tree, so it is in the id. Pass suffixes are never assigned: a pass exists only
 /// while the plan runs.

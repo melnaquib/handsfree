@@ -181,11 +181,11 @@ Expected, as the model should plan it:
 plan 1 (one response: plan_and_run + every step call, run_id "p1"):
   1  a11y_search      window[name*="Incognito"]                  -> total
   2  branch           cond  steps['1'].total == 0               (true = branch 1)
-     2-1.1  a11y_launch_program  google-chrome, env ACCESSIBILITY_ENABLED=1,
+     2-1,1  a11y_launch_program  google-chrome, env ACCESSIBILITY_ENABLED=1,
                                  args [--user-data-dir=/tmp/hf-chrome-profile, --no-first-run,
                                  --no-default-browser-check, --incognito,
                                  --force-renderer-accessibility, about:blank]
-     2-2.1  (nothing: Chrome is already open)                   its call is rejected, ignored
+     2-2,1  (nothing: Chrome is already open)                   its call is rejected, ignored
   3  a11y_focus       window[name*="Incognito"]
   4  a11y_press_key   ctrl+l
   5  a11y_type_keys   https://duckduckgo.com/?q=trips+to+portugal

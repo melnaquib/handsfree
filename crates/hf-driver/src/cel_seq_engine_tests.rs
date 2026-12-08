@@ -22,13 +22,13 @@ fn engine_with(results: Value) -> CelSeqEngine {
 
 #[test]
 fn a_condition_reads_the_results_as_steps_by_id() {
-    let e = engine_with(json!({"1": {"ok": true, "n": 3}, "2.1": "text", "3": [1, 2]}));
+    let e = engine_with(json!({"1": {"ok": true, "n": 3}, "2,1": "text", "3": [1, 2]}));
     assert_eq!(e.eval(&cel("steps['1'].ok")).unwrap(), json!(true));
     assert_eq!(e.eval(&cel("steps['1'].n > 2")).unwrap(), json!(true));
-    assert_eq!(e.eval(&cel("steps['2.1'] == 'text'")).unwrap(), json!(true));
+    assert_eq!(e.eval(&cel("steps['2,1'] == 'text'")).unwrap(), json!(true));
     assert_eq!(e.eval(&cel("size(steps['3']) == 2")).unwrap(), json!(true));
     assert_eq!(e.eval(&cel("steps['1'].n + 1")).unwrap(), json!(4));
-    assert_eq!(e.eval(&cel("steps['2.1']")).unwrap(), json!("text"));
+    assert_eq!(e.eval(&cel("steps['2,1']")).unwrap(), json!("text"));
 }
 
 #[test]

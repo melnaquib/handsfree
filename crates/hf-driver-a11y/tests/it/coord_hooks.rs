@@ -187,7 +187,7 @@ async fn a_step_that_will_not_run_is_rejected_not_left_waiting() {
         |s: &str| Some(json!({"driver_id": "xa11y", "plan_id": "p", "run_id": "r1", "step_id": s}));
     // Branch 1 is taken: a call for branch 2's step is rejected at once.
     run.choose("2", 1);
-    let rejected = tokio::time::timeout(Duration::from_secs(2), d.step_turn(cxt("2-2.1")))
+    let rejected = tokio::time::timeout(Duration::from_secs(2), d.step_turn(cxt("2-2,1")))
         .await
         .expect("a step of a branch not taken waited");
     assert!(rejected.unwrap_err().contains("branch 1 was taken"));
@@ -200,7 +200,7 @@ async fn a_step_that_will_not_run_is_rejected_not_left_waiting() {
     // A step that may still run waits; it is rejected once the run is over without it.
     let waiting = {
         let d = d.clone();
-        tokio::spawn(async move { d.step_turn(cxt("2-1.1")).await })
+        tokio::spawn(async move { d.step_turn(cxt("2-1,1")).await })
     };
     tokio::time::sleep(Duration::from_millis(200)).await;
     assert!(!waiting.is_finished());

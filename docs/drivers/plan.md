@@ -18,7 +18,7 @@ The `plan` (on `PlannerServer`), `run` and `plan_and_run` (on `RunnerServer`) MC
 
 Running: `next_steps` walks the tree and gives the first plain step, in tree order, that the run has neither completed nor skipped. A step's `pre_conds` (failure skips the step), `post_conds` (failure ends the run unless `warn_on_fail`) come from its spec. The run ends with `run_end`.
 
-**`loop` is not built yet.** A run that reaches a `loop` node fails (`Run::fail`) with a message naming the node (`loop node 2 is not supported yet`). The planned semantics: a loop repeats its body while the `cond` holds, up to `max_passes`, with pass suffix ids such as `3#2.1`. Plain steps, sequences and `branch` nodes work ([Branch](#branch)).
+**`loop` is not built yet.** A run that reaches a `loop` node fails (`Run::fail`) with a message naming the node (`loop node 2 is not supported yet`). The planned semantics: a loop repeats its body while the `cond` holds, up to `max_passes`, with pass suffix ids such as `3#2,1`. Plain steps, sequences and `branch` nodes work ([Branch](#branch)).
 
 ## Running a step
 
@@ -34,7 +34,7 @@ The waits are in milliseconds, the first that is set winning: the settings (`run
 
 ## Conditions
 
-A condition is an `Expr` of scheme `cel`, kind `bool`. `CelSeqEngine` evaluates it with the `cel` crate (standard library and macros: `has`, `exists`, `size`, `in`...). The one variable is `steps`, a map from step id to that step's tool result, so `steps['1'].ok` or `size(steps['3.1']) > 0`. JSON integers are CEL `int`s (a `uint` only past `i64::MAX`), so they add and compare with plain literals. A step that is not done is not in `steps`: reading it is an evaluation error and fails the run; `'2' in steps` asks without one. An expression is parsed once per run. Not done yet: limits on size and time (parked, security epic), the ADR's other variables (`params`, `obs`, `run`, `state`, `now`) and host functions. ADR 0002 says a guard error counts as false; here an error fails the run.
+A condition is an `Expr` of scheme `cel`, kind `bool`. `CelSeqEngine` evaluates it with the `cel` crate (standard library and macros: `has`, `exists`, `size`, `in`...). The one variable is `steps`, a map from step id to that step's tool result, so `steps['1'].ok` or `size(steps['3,1']) > 0`. JSON integers are CEL `int`s (a `uint` only past `i64::MAX`), so they add and compare with plain literals. A step that is not done is not in `steps`: reading it is an evaluation error and fails the run; `'2' in steps` asks without one. An expression is parsed once per run. Not done yet: limits on size and time (parked, security epic), the ADR's other variables (`params`, `obs`, `run`, `state`, `now`) and host functions. ADR 0002 says a guard error counts as false; here an error fails the run.
 
 ## Nodes
 
@@ -56,9 +56,9 @@ A node is a JSON object tagged by `kind`:
 
 ## Step ids
 
-`StepId` is an outline id the system assigns by position: `3.2.1` is the first child of the second child of the third node. Numbers start at 1 without leading zeros; the depth is the number of segments; the plan id is not part of it. A loop pass is a suffix on the block's segment: `3#2.1` is the first child of the second pass of block 3.
+`StepId` is an outline id the system assigns by position: `3,2,1` is the first child of the second child of the third node. Numbers start at 1 without leading zeros; the depth is the number of segments; the plan id is not part of it. A loop pass is a suffix on the block's segment: `3#2,1` is the first child of the second pass of block 3.
 
-`assign_ids(plan.steps())` (also `SequencePlan::step_ids()`) returns `(StepId, &Node)` pairs in document order, a block before its children. The children of a branch carry the branch: `4-1.1` is the first step of branch 1 (`then`) of node 4 and `4-2.1` the first of branch 2 (`else`); numbers start at 1 and branch 0 is reserved. It is a static fact, so `assign_ids` gives it, unlike a pass. Pass suffixes are never assigned by it, they belong to a run (`StepId::with_pass`).
+`assign_ids(plan.steps())` (also `SequencePlan::step_ids()`) returns `(StepId, &Node)` pairs in document order, a block before its children. The children of a branch carry the branch: `4-1,1` is the first step of branch 1 (`then`) of node 4 and `4-2,1` the first of branch 2 (`else`); numbers start at 1 and branch 0 is reserved. It is a static fact, so `assign_ids` gives it, unlike a pass. Pass suffixes are never assigned by it, they belong to a run (`StepId::with_pass`).
 
 A `StepId` is a string in JSON; its schema is a string with the pattern `^[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?(\.[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?)*$` (`STEP_ID_PATTERN`). Helpers: `child(n)`, `with_pass(n)`, `with_branch(n)`, `depth()`, `parent()`, `segments()`. An empty text, an empty segment, a zero, a leading zero, a bad pass or branch or a character other than digits, `.`, `#` and `-` is a `StepIdError`.
 
@@ -76,7 +76,7 @@ A `StepId` is a string in JSON; its schema is a string with the pattern `^[1-9][
 }
 ```
 
-The ids are `1`, `2`, `2-1.1` and `2-2.1`.
+The ids are `1`, `2`, `2-1,1` and `2-2,1`.
 
 ## Decisions
 
@@ -89,5 +89,5 @@ A node `{"kind": "branch", "cond": Expr, "then": nodes, "else": nodes}`. The `co
 
 How it runs: `next_steps` gives an undecided branch node as its own id. `do_run` sees `Plan::branch(id)` is set and calls `do_run_branch`: `set_vars` with the results so far, `eval_expr` on the `cond`, then `Run::choose(id, branch)`. From then on the walk goes through the chosen branch only (`Run::is_finished` counts a decided node as done, so the step stream moves on). A branch node has no delays and no result of its own.
 
-Ids carry the branch: `4-1.1` is the first step of branch 1 of node 4 and `4-2.1` the first of branch 2. `Segment` has `branch`, `StepId::with_branch(n)` builds it, and the pattern is `3`, `3.2.1`, `3#2.1`, `4-1.2`.
+Ids carry the branch: `4-1,1` is the first step of branch 1 of node 4 and `4-2,1` the first of branch 2. `Segment` has `branch`, `StepId::with_branch(n)` builds it, and the pattern is `3`, `3,2,1`, `3#2,1`, `4-1,2`.
 3. The model sends the whole plan at once. `plan_and_run` and every step's tool call go out together; each step call waits for its release and the order is the server's ([ADR 0009](../adr/0009-the-model-sends-the-whole-plan-at-once.md)). Changing the design to suit a client that runs a turn's calls one after another (a `run` that returns at once, calling the steps in order, a status tool to poll) is wrong and rejected.

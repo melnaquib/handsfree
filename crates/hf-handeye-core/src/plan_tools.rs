@@ -459,14 +459,14 @@ mod tests {
             ("ddg-1", Some("p1"))
         );
         let ids: Vec<String> = plan.step_ids().iter().map(|(i, _)| i.to_string()).collect();
-        // The branch holds the launch: its call is `2-1.1`; the steps after it are 3 to 7.
-        assert_eq!(ids, ["1", "2", "2-1.1", "3", "4", "5", "6", "7"]);
+        // The branch holds the launch: its call is `2-1,1`; the steps after it are 3 to 7.
+        assert_eq!(ids, ["1", "2", "2-1,1", "3", "4", "5", "6", "7"]);
         use hf_driver::Plan;
         let branch = plan.branch("2").expect("node 2 is a branch");
         assert_eq!(branch.cond.body, "steps['1'].total == 0");
         assert_eq!(branch.branches, 2);
         assert_eq!(
-            plan.step_spec("2-1.1").unwrap().method.as_deref(),
+            plan.step_spec("2-1,1").unwrap().method.as_deref(),
             Some("a11y_launch_program")
         );
         assert!(plan.step_spec("2").is_none(), "a branch is not a step");

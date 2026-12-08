@@ -382,7 +382,7 @@ async fn a_false_post_condition_fails_the_run_unless_the_step_warns() {
     assert_eq!(run.warnings().len(), 3);
 }
 
-/// Steps 1 and 3 around a branch node 2: branch 1 has step `2-1.1`, branch 2 has `2-2.1`.
+/// Steps 1 and 3 around a branch node 2: branch 1 has step `2-1,1`, branch 2 has `2-2,1`.
 fn branch_plan(delays: bool) -> SequencePlan {
     let step = |t: &str| {
         Node::Step(StepSpec {
@@ -415,16 +415,16 @@ async fn run_branch(value: Value) -> (Stored, String) {
 #[tokio::test]
 async fn a_branch_value_picks_its_branch_and_a_bool_is_cond_1_2() {
     for (value, taken) in [
-        (json!(true), "2-1.1"),
-        (json!(1), "2-1.1"),
-        (json!(false), "2-2.1"),
-        (json!(2), "2-2.1"),
+        (json!(true), "2-1,1"),
+        (json!(1), "2-1,1"),
+        (json!(false), "2-2,1"),
+        (json!(2), "2-2,1"),
     ] {
         let (d, id) = run_branch(value.clone()).await;
         assert_eq!(*d.done.lock().unwrap(), ["1", taken, "3"], "{value}");
         let run = d.get_run(&id).unwrap();
         assert_eq!(run.ended(), None);
-        assert_eq!(run.branches()["2"], if taken == "2-1.1" { 1 } else { 2 });
+        assert_eq!(run.branches()["2"], if taken == "2-1,1" { 1 } else { 2 });
     }
 }
 
@@ -459,7 +459,7 @@ async fn a_branch_node_takes_no_delay_and_sees_the_results_so_far() {
     let seen = d.seen_vars.lock().unwrap();
     assert!(seen
         .iter()
-        .any(|v| v.contains_key("1") && !v.contains_key("2-1.1")));
+        .any(|v| v.contains_key("1") && !v.contains_key("2-1,1")));
 }
 
 /// The virtual time a run of three steps takes.
