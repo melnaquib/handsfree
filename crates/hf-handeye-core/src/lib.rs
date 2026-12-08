@@ -27,7 +27,15 @@ use validator::Validate;
 pub const INSTRUCTIONS_URI: &str = "handsfree://instructions";
 
 /// The instructions text, written by hand.
-const INSTRUCTIONS: &str = include_str!("instructions.md");
+const INSTRUCTIONS: &str = concat!(
+    include_str!("instructions.md"),
+    "\n## Example: search DuckDuckGo in a private Chrome window\n\n",
+    "The `plan_and_run` input for \"If Chrome is not open (a private window), open it, then search DuckDuckGo for 'trips to portugal' and list the links\". ",
+    "Step 2 is an `a11y_eval` whose value is the branch number: 1 opens Chrome, 2 does nothing. ",
+    "Send the call of every step (with its `run_cxt`: ids `1`, `2`, `2-1,1`, `3` ... `7`) in the same response; the call of `2-1,1` is rejected when branch 2 is taken.\n\n```json\n",
+    include_str!("examples/duckduckgo_plan_1.json"),
+    "\n```\n"
+);
 
 /// The same instructions as an Agent Skill (SEP-2640, pmcp's `skills` feature): a `SKILL.md` with
 /// its front matter, served as `skill://handsfree/SKILL.md` and over `skills/list` and `skills/get`
