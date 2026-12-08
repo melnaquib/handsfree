@@ -67,7 +67,7 @@ A `StepId` is a string in JSON; its schema is a string with the pattern `^[1-9][
   "id": "demo", "rev": 1, "name": "Demo", "kind": "sequence",
   "steps": [
     { "title": "open", "method": "launch_program", "args": { "program": "gedit" }, "approval": "ask" },
-    { "title": "ready?", "method": "a11y_eval", "args": { "predicate": { "scheme": "cel", "kind": "bool", "body": "ready" } },
+    { "title": "ready?", "method": "a11y_eval", "args": { "predicate": { "scheme": "cel", "kind": "json", "body": "ready ? 1 : 2" } },
       "branches": [ [ { "title": "go" } ], [ { "title": "wait" } ] ] }
   ]
 }
@@ -82,7 +82,7 @@ The ids are `1`, `2`, `2-1,1` and `2-2,1`.
 
 ## Branch
 
-Any step with `branches` (a list of lists of steps), eval step or not, has its own result pick the branch: a bool is `true` = 1, `false` = 2, a whole number is the branch itself, from 1 (0 is reserved). If the result is an object with a `value` member, that member is the value (this is how `a11y_eval` gives it). A number with no such branch warns (`Run::warn`) and no branch goes; a result that is not a bool or a whole number fails the run.
+Any step with `branches` (a list of lists of steps), eval step or not, has its own result pick the branch: it must be a whole number from 1, the branch number (an eval writes `cond ? 1 : 2`). If the result is an object with a `value` member, that member is the value (this is how `a11y_eval` gives it). A number with no such branch warns (`Run::warn`) and no branch goes; a result that is not a whole number from 1 (a bool, a string, a fraction, 0) fails the run. Bool results are parked for v2 (bead hf-10n).
 
 The step for a question is `a11y_eval`, a read step: its `predicate` is a CEL `Expr` over the results so far (`steps['1']`), and its output is `{"value": ...}`.
 

@@ -336,8 +336,7 @@ async fn run_with_branch(predicate: &str, called: &[&str]) -> (A11yDriver, Strin
 
 #[tokio::test]
 async fn an_eval_steps_value_picks_the_first_branch() {
-    // `cond ? 1 : 2`, or just the bool: both mean branch 1 when true.
-    for predicate in ["'1' in steps ? 1 : 2", "size(steps) == 1"] {
+    for predicate in ["'1' in steps ? 1 : 2", "size(steps)"] {
         let (d, id) = run_with_branch(predicate, &["1", "2", "2-1,1", "3"]).await;
         let run = d.get_run(&id).unwrap();
         assert_eq!(run.ended(), None, "{predicate}");
@@ -349,7 +348,7 @@ async fn an_eval_steps_value_picks_the_first_branch() {
 
 #[tokio::test]
 async fn an_eval_steps_value_picks_the_second_branch() {
-    for predicate in ["'1' in steps ? 2 : 1", "steps['1'] == null"] {
+    for predicate in ["'1' in steps ? 2 : 1", "size(steps) + 1"] {
         let (d, id) = run_with_branch(predicate, &["1", "2", "2-2,1", "3"]).await;
         let run = d.get_run(&id).unwrap();
         assert_eq!(run.branches()["2"], 2, "{predicate}");

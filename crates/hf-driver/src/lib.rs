@@ -190,7 +190,7 @@ pub trait Driver {
     ///    the step is `warn_on_fail`;
     /// 4. if the step has branches, its result picks one ([`branch_number`] of the result, or of
     ///    its `value` member): [`Run::choose`]. A number with no such branch warns and no branch
-    ///    goes; a result that is not a bool or a whole number fails the run. Then it waits for
+    ///    goes; a result that is not a whole number from 1 fails the run. Then it waits for
     ///    the post-delay to end.
     ///
     /// The step's settings come from [`Plan::step_spec`], and this merges them: a wait in
@@ -482,18 +482,22 @@ pub trait Driver {
     }
 }
 
-/// The branch number a value means: a whole number is itself (a number below 1 or past `u32` is
-/// given as 0 or `u32::MAX`, which no branch has), `true` is 1 and `false` is 2.
+/// The branch number a value means: a whole number from 1 and nothing else (a bool, a string, a
+/// fraction, 0 or a negative number is an error). A number past `u32` is given as `u32::MAX`, which
+/// no branch has.
 fn branch_number(value: &serde_json::Value) -> Result<u32, String> {
     match value {
-        serde_json::Value::Bool(true) => Ok(1),
-        serde_json::Value::Bool(false) => Ok(2),
         serde_json::Value::Number(n) => match (n.as_i64(), n.as_u64()) {
-            (Some(i), _) => Ok(u32::try_from(i.max(0)).unwrap_or(u32::MAX)),
+            (Some(i), _) if i >= 1 => Ok(u32::try_from(i).unwrap_or(u32::MAX)),
+            (Some(_), _) => Err(format!(
+                "branch value {value} is below 1 (branches count from 1)"
+            )),
             (None, Some(_)) => Ok(u32::MAX),
             _ => Err(format!("branch value {value} is not a whole number")),
         },
-        other => Err(format!("branch value {other} is not a number or a bool")),
+        other => Err(format!(
+            "branch value {other} is not a whole number (the branch number, from 1)"
+        )),
     }
 }
 

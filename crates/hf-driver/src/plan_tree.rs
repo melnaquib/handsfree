@@ -381,8 +381,8 @@ pub struct StepSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_fail: Option<StepId>,
     /// The steps of each branch, branch 1 first. The step's own result picks the branch (any
-    /// step, `a11y_eval` or not): a bool is `true` = 1, `false` = 2, a number is the branch itself,
-    /// from 1 (0 is reserved). The ids of the steps carry the branch: the first step of branch 2
+    /// step, `a11y_eval` or not): it must be a whole number, the branch itself,
+    /// from 1. The ids of the steps carry the branch: the first step of branch 2
     /// of step `4` is `4-2,1`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub branches: Vec<Vec<StepSpec>>,
