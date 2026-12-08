@@ -28,6 +28,19 @@ start.
 documents it (the instructions say the client must run the calls together; the use case records
 what each client did) and is not changed to suit it.
 
+## What the client must do
+
+handsfree needs a client that (1) lets the model call several tools in one response, (2) runs the
+calls of that response at the same time, and (3) keeps each call open for as long as the run takes.
+
+* **Parallel tool use stays on.** A client built on the Anthropic Messages API sets it explicitly,
+  not by leaving it out: `tool_choice: {"type": "auto", "disable_parallel_tool_use": false}`. It is
+  the default, and being explicit means nobody turns it off by accident.
+* **The prompt steers the model**, and nothing guarantees it: the server instructions and the use
+  case prompts say "call all of these tools in parallel, in one response".
+* **Concurrent execution and the time-out are the client's.** Claude Code 2.1.330 ran a turn's MCP
+  calls one after another, so `plan_and_run` timed out (hf-k3q.8.5).
+
 ## Rejected, and why these are wrong
 
 Each of these changes handsfree to fit one client, which is the wrong direction: the server's

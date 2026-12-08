@@ -70,7 +70,8 @@ The whole run is one batch of tool calls, so there is one model turn to send it 
 
 The prompt asks for parallel calls in so many words because a model decides by itself whether to
 issue several tool calls in one response; the API's `disable_parallel_tool_use` is false by
-default, so parallel calls are allowed, but only a prompt like this one steers the model to make
+default (a client sets it explicitly: `tool_choice: {"type": "auto", "disable_parallel_tool_use": false}`),
+so parallel calls are allowed, but only a prompt like this one steers the model to make
 them, and nothing guarantees it. Whether the client then runs them together is the client's part
 (ADR 0009).
 
