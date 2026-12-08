@@ -30,7 +30,7 @@ Running: `next_steps` walks the tree and gives the first plain step, in tree ord
 
 `A11yDriver` keeps the maps `step_start` and `tool_results`, keyed by `(plan_id, run_id, step_id)`. The values of the conditions are on the `Run` (`Run::pre_conds`, `Run::post_conds`).
 
-The waits are in milliseconds, the first that is set winning: the settings (`run.pre_step_delay_ms`, `run.post_step_delay_ms`), the step's own, the plan's (3000 by default). `approval` and `danger` are not applied yet (epic hf-k3q.9).
+The waits are in milliseconds, the first that is set winning: the settings (`run.pre_step_delay_ms`, `run.post_step_delay_ms`), then the plan's (3000 by default; per-step delays are commented out). `approval` and `danger` are not applied yet (epic hf-k3q.9).
 
 ## Conditions
 
@@ -49,7 +49,7 @@ A node is a JSON object tagged by `kind`:
 
 ## Step spec
 
-`title`, `descr`, `notes`, `pre_conds` and `post_conds` (lists of `Expr`s of kind `bool`, scheme `cel`), `method` (the tool name) and `args` (a JSON object), `approval`, `danger`, `warn_on_fail`, `timeout_ms`, `pre_delay_ms`, `post_delay_ms`, `args_overrides` (argument name to `Expr`), `next` and `on_fail` (step ids; not checked against the tree). Every member may be left out; `approval` then is `inherit`, `danger` is `safe` and `warn_on_fail` is `false`. Steps have no names of their own: the id is the only handle.
+`title`, `descr`, `notes`, `pre_conds` and `post_conds` (lists of `Expr`s of kind `bool`, scheme `cel`), `method` (the tool name) and `args` (a JSON object), `approval`, `danger`, `warn_on_fail`, `timeout_ms`, `args_overrides` (argument name to `Expr`), `next` and `on_fail` (step ids; not checked against the tree). Every member may be left out; `approval` then is `inherit`, `danger` is `safe` and `warn_on_fail` is `false`. Steps have no names of their own: the id is the only handle.
 
 - `approval`: `inherit` or `ask`. A plan may only tighten it.
 - `danger`: `safe`, `caution`, `dangerous`, `critical`, lowest first. A plan may only raise it.

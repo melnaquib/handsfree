@@ -483,13 +483,9 @@ async fn the_waits_are_settings_then_step_then_plan() {
     // The plan's own values.
     let plan2 = plan.clone().with_delays(1000, 0);
     assert_eq!(run_time(plan2, (None, None)).await, secs(3));
-    // A step's own value beats the plan's.
-    let own = steps3(|t| StepSpec {
-        pre_delay_ms: Some(500),
-        post_delay_ms: Some(0),
-        ..plain(t)
-    });
-    let plan3 = SequencePlan::new("p").with_nodes(own);
+    let plan3 = SequencePlan::new("p")
+        .with_nodes(steps3(plain))
+        .with_delays(500, 0);
     assert_eq!(
         run_time(plan3.clone(), (None, None)).await,
         std::time::Duration::from_millis(1500)

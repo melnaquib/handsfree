@@ -664,6 +664,54 @@ impl Run {
         st.done || st.ended.is_some()
     }
 
+    /// Why this step will not run, if it will not: it was skipped, it already ran, a branch node
+    /// above it chose another branch (or was skipped), or the run is over without it. None while it
+    /// still may run. A tool call for such a step is rejected with this text instead of waiting.
+    #[must_use]
+    pub fn dead_reason(&self, step_id: &str) -> Option<String> {
+        let st = self.state();
+        if let Some(why) = st.skipped.get(step_id) {
+            return Some(format!("step {step_id} was skipped: {why}"));
+        }
+        if st.completed.contains_key(step_id) {
+            return Some(format!("step {step_id} already ran"));
+        }
+        if let Ok(id) = step_id.parse::<StepId>() {
+            for (i, segment) in id.segments().iter().enumerate() {
+                let Some(branch) = segment.branch else {
+                    continue;
+                };
+                let Some(node) = id.node_at(i + 1).map(|n| n.to_string()) else {
+                    continue;
+                };
+                if st.skipped.contains_key(&node) {
+                    return Some(format!(
+                        "step {step_id} is in branch {branch} of node {node}, which was skipped"
+                    ));
+                }
+                match st.branches.get(&node) {
+                    Some(&chosen) if chosen != branch => {
+                        return Some(format!(
+                            "step {step_id} is in branch {branch} of node {node}, and branch {chosen} was taken"
+                        ));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        if st.done || st.ended.is_some() {
+            return Some(format!("the run is over and step {step_id} did not run"));
+        }
+        None
+    }
+
+    /// Waits until [`Run::dead_reason`] says the step will not run, and gives the reason.
+    pub async fn wait_dead(&self, step_id: &str) -> String {
+        self.wait_until(|r| r.dead_reason(step_id).is_some()).await;
+        self.dead_reason(step_id)
+            .unwrap_or_else(|| format!("step {step_id} will not run"))
+    }
+
     /// The steps completed so far, by step id.
     #[must_use]
     pub fn completed(&self) -> BTreeMap<String, Completed> {

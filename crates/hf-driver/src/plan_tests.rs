@@ -37,20 +37,18 @@ fn the_plan_gives_the_raw_step_spec_and_its_own_delays() {
     let plan = SequencePlan::new("p").with_nodes(vec![
         step("a"),
         Node::Step(StepSpec {
-            pre_delay_ms: Some(10),
-            post_delay_ms: Some(0),
             warn_on_fail: true,
             ..StepSpec::default()
         }),
     ]);
-    // Not merged: the first step has no delays of its own, whatever the plan's are.
-    let first = plan.step_spec("1").unwrap();
-    assert_eq!((first.pre_delay_ms, first.post_delay_ms), (None, None));
-    let second = plan.step_spec("2").unwrap();
-    assert_eq!(
-        (second.pre_delay_ms, second.post_delay_ms),
-        (Some(10), Some(0))
+    // The spec is not merged with anything; the delays are the plan's only (per-step delays are
+    // commented out, and a plan that names one is refused).
+    assert!(!plan.step_spec("1").unwrap().warn_on_fail);
+    assert!(plan.step_spec("2").unwrap().warn_on_fail);
+    let bad = serde_json::from_value::<SequencePlan>(
+        json!({"id": "p", "rev": 1, "steps": [{"kind": "step", "pre_delay_ms": 5}]}),
     );
+    assert!(bad.is_err());
     assert!(plan.step_spec("3").is_none());
     assert!(!plan.warn_on_fail("2"), "the plan's own list is empty");
     assert_eq!(

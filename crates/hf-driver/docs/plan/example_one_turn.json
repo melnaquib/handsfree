@@ -6,9 +6,10 @@
         "driver": "a11y",
         "plan": {
           "id": "search-spain", "rev": 1, "name": "Search for trips to Spain in a private window",
+          "pre_delay_ms": 4000, "post_delay_ms": 0,
           "steps": [
             { "kind": "step", "title": "open", "method": "a11y_launch_program" },
-            { "kind": "step", "title": "read the results", "method": "a11y_tree", "pre_delay_ms": 4000 },
+            { "kind": "step", "title": "read the results", "method": "a11y_tree" },
             { "kind": "step", "title": "close", "method": "a11y_close_window" }
           ]
         }

@@ -18,6 +18,7 @@ fn hooks(id: &str, log: &Log) -> DriverHooks {
             l.lock()
                 .unwrap()
                 .push(format!("{i} step_turn {}", run_cxt.unwrap_or(Value::Null)));
+            Ok(())
         })
     });
     let progress: ReportProgress = Arc::new(move |p, msg| {
@@ -120,7 +121,10 @@ async fn hooks_without_progress_leave_the_args_and_say_nothing() {
     let log = Arc::clone(&seen);
     let turn: StepTurn = Arc::new(move |run_cxt| {
         let log = Arc::clone(&log);
-        Box::pin(async move { log.lock().unwrap().push(run_cxt) })
+        Box::pin(async move {
+            log.lock().unwrap().push(run_cxt);
+            Ok(())
+        })
     });
     let m = CoordMiddleware::new(vec![DriverHooks::new("a", turn)]);
     let args = call(&m, json!({"x": 1, "run_cxt": cxt("a")})).await;
@@ -132,7 +136,7 @@ async fn hooks_without_progress_leave_the_args_and_say_nothing() {
 async fn the_tools_result_goes_to_the_drivers_complete_step_hook() {
     let told = Arc::new(Mutex::new(Vec::new()));
     let log = Arc::clone(&told);
-    let turn: StepTurn = Arc::new(|_| Box::pin(async {}));
+    let turn: StepTurn = Arc::new(|_| Box::pin(async { Ok(()) }));
     let result: CompleteStepHook = Arc::new(move |cxt, res| log.lock().unwrap().push((cxt, res)));
     let m = CoordMiddleware::new(vec![DriverHooks::new("a", turn).with_complete_step(result)]);
     let context = ToolContext::new("t", "req-1");
@@ -165,7 +169,7 @@ async fn the_tools_result_goes_to_the_drivers_complete_step_hook() {
 async fn a_response_for_a_request_the_middleware_did_not_note_is_not_told() {
     let told = Arc::new(Mutex::new(0));
     let n = Arc::clone(&told);
-    let turn: StepTurn = Arc::new(|_| Box::pin(async {}));
+    let turn: StepTurn = Arc::new(|_| Box::pin(async { Ok(()) }));
     let result: CompleteStepHook = Arc::new(move |_, _| *n.lock().unwrap() += 1);
     let m = CoordMiddleware::new(vec![DriverHooks::new("a", turn).with_complete_step(result)]);
     m.on_response("t", &mut Ok(json!(1)), &ToolContext::new("t", "x"))
@@ -178,7 +182,7 @@ async fn a_response_for_a_request_the_middleware_did_not_note_is_not_told() {
 async fn a_request_that_failed_is_forgotten() {
     let told = Arc::new(Mutex::new(0));
     let n = Arc::clone(&told);
-    let turn: StepTurn = Arc::new(|_| Box::pin(async {}));
+    let turn: StepTurn = Arc::new(|_| Box::pin(async { Ok(()) }));
     let result: CompleteStepHook = Arc::new(move |_, _| *n.lock().unwrap() += 1);
     let m = CoordMiddleware::new(vec![DriverHooks::new("a", turn).with_complete_step(result)]);
     let context = ToolContext::new("t", "req-1");
@@ -193,5 +197,32 @@ async fn a_request_that_failed_is_forgotten() {
         .unwrap();
     assert!(m.in_flight().is_empty());
     // Nothing is told: the tool did not run.
+    assert_eq!(*told.lock().unwrap(), 0);
+}
+
+#[tokio::test]
+async fn a_step_that_will_not_run_is_rejected_with_its_reason_and_forgotten() {
+    let told = Arc::new(Mutex::new(0));
+    let n = Arc::clone(&told);
+    let turn: StepTurn = Arc::new(|_| {
+        Box::pin(async {
+            Err("step 2-2.1 is in branch 2 of node 2, and branch 1 was taken".to_string())
+        })
+    });
+    let result: CompleteStepHook = Arc::new(move |_, _| *n.lock().unwrap() += 1);
+    let m = CoordMiddleware::new(vec![DriverHooks::new("a", turn).with_complete_step(result)]);
+    let context = ToolContext::new("t", "req-9");
+    let mut extra = RequestHandlerExtra::default();
+    let mut args = json!({"run_cxt": cxt("a")});
+    let err = m
+        .on_request("t", &mut args, &mut extra, &context)
+        .await
+        .unwrap_err();
+    assert!(err.to_string().contains("branch 1 was taken"), "{err}");
+    // Nothing is waiting for the tool's result, and nothing is told.
+    assert!(m.in_flight().is_empty());
+    m.on_response("t", &mut Ok(json!(1)), &context)
+        .await
+        .unwrap();
     assert_eq!(*told.lock().unwrap(), 0);
 }

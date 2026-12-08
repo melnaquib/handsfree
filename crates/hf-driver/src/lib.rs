@@ -221,8 +221,7 @@ pub trait Driver {
     ///    the step is `warn_on_fail`. Then it waits for the post-delay to end.
     ///
     /// The step's settings come from [`Plan::step_spec`], and this merges them: a wait in
-    /// milliseconds is the driver's setting ([`Driver::pre_delay_setting`]), else the step's own, else
-    /// the plan's ([`Plan::pre_delay_ms`]), else none; a step warns on failure if it says so or the
+    /// milliseconds is the driver's setting ([`Driver::pre_delay_setting`]), else the plan's ([`Plan::pre_delay_ms`]), else none; a step warns on failure if it says so or the
     /// plan does ([`Plan::warn_on_fail`]). The conditions read the results of the steps done so far.
     fn do_run_step(
         &self,
@@ -250,7 +249,7 @@ pub trait Driver {
             // A sleep's deadline is set when it is made, so it runs while the conditions do.
             let pre_wait = wait(
                 self.pre_delay_setting()
-                    .or(spec.pre_delay_ms)
+                    // .or(spec.pre_delay_ms)   // per-step delays are commented out
                     .or_else(|| plan.pre_delay_ms()),
             );
             let mut pre = Vec::new();
@@ -271,7 +270,7 @@ pub trait Driver {
             }
             let post_wait = wait(
                 self.post_delay_setting()
-                    .or(spec.post_delay_ms)
+                    // .or(spec.post_delay_ms)
                     .or_else(|| plan.post_delay_ms()),
             );
             let mut post = Vec::new();
@@ -403,10 +402,18 @@ pub trait Driver {
     }
 
     /// Awaited by the [`CoordMiddleware`] before a step's tool runs, with the call's `run_cxt` as
-    /// the JSON it came in (none if the call had none). Empty for now.
-    fn step_turn(&self, run_cxt: Option<serde_json::Value>) -> impl Future<Output = ()> + Send {
+    /// the JSON it came in (none if the call had none). `Ok` lets the tool run; `Err` with a reason
+    /// rejects the call (the step will not run: its branch was not taken, it was skipped, the run is
+    /// over). Lets everything through by default.
+    ///
+    /// # Errors
+    /// The reason the step's tool must not run.
+    fn step_turn(
+        &self,
+        run_cxt: Option<serde_json::Value>,
+    ) -> impl Future<Output = Result<(), String>> + Send {
         let _ = run_cxt;
-        async {}
+        async { Ok(()) }
     }
 
     /// The registered steps and the description.

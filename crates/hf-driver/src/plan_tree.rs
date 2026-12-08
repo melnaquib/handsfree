@@ -176,6 +176,21 @@ impl StepId {
         Ok(Self(segments))
     }
 
+    /// The node at `depth` (1 is the top-level node this id is under): the first `depth` segments,
+    /// the last without its branch. For `4-2.1`, depth 1 is `4`: the branch node whose branch 2 holds
+    /// this step. `None` if the id is shorter than `depth`.
+    #[must_use]
+    pub fn node_at(&self, depth: usize) -> Option<Self> {
+        if depth == 0 || depth > self.0.len() {
+            return None;
+        }
+        let mut segments = self.0[..depth].to_vec();
+        if let Some(last) = segments.last_mut() {
+            last.branch = None;
+        }
+        Some(Self(segments))
+    }
+
     /// The number of segments; a top-level node has depth 1.
     #[must_use]
     pub fn depth(&self) -> usize {
@@ -342,12 +357,15 @@ pub struct StepSpec {
     /// How long the step may take, in milliseconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_ms: Option<u64>,
-    /// Wait before the step is released, in milliseconds. The plan's `pre_delay_ms` when missing.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pre_delay_ms: Option<u64>,
-    /// Wait after the step's result came, in milliseconds. The plan's `post_delay_ms` when missing.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub post_delay_ms: Option<u64>,
+    // Per-step delays are commented out: the plan's `pre_delay_ms` and `post_delay_ms` (and the
+    // settings) are enough. To bring them back, uncomment these and the two `.or(spec....)` lines in
+    // `Driver::do_run_step`.
+    // /// Wait before the step is released, in milliseconds. The plan's `pre_delay_ms` when missing.
+    // #[serde(default, skip_serializing_if = "Option::is_none")]
+    // pub pre_delay_ms: Option<u64>,
+    // /// Wait after the step's result came, in milliseconds. The plan's `post_delay_ms` when missing.
+    // #[serde(default, skip_serializing_if = "Option::is_none")]
+    // pub post_delay_ms: Option<u64>,
     /// Argument name to the `Expr` that gives its value.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub args_overrides: BTreeMap<String, Expr>,

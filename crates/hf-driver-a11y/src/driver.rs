@@ -305,8 +305,9 @@ impl Driver for A11yDriver {
         let turn: StepTurn = Arc::new(move |run_cxt| {
             let inner = turn_inner.clone();
             Box::pin(async move {
-                if let Some(inner) = inner.upgrade() {
-                    A11yDriver { inner }.step_turn(run_cxt).await;
+                match inner.upgrade() {
+                    Some(inner) => A11yDriver { inner }.step_turn(run_cxt).await,
+                    None => Ok(()),
                 }
             })
         });
@@ -360,25 +361,32 @@ impl Driver for A11yDriver {
     }
 
     /// Waits until [`Driver::run_step`] released the step the `run_cxt` names (its key in
-    /// `step_start`), however long that takes. Returns at once for a call without a `run_cxt` or
-    /// with one that does not parse. A run this driver does not have yet is waited for, up to
+    /// `step_start`), however long that takes, or until the step is known never to run: it was
+    /// skipped, a branch above it was not taken, or the run is over ([`Run::dead_reason`]); then the
+    /// call is rejected with that reason. Returns at once for a call without a `run_cxt` or with one
+    /// that does not parse. A run this driver does not have yet is waited for, up to
     /// [`RUN_APPEARS_WITHIN`], then the call goes through uncoordinated.
-    async fn step_turn(&self, run_cxt: Option<serde_json::Value>) {
+    async fn step_turn(&self, run_cxt: Option<serde_json::Value>) -> Result<(), String> {
         let Some(key) = step_key(run_cxt.as_ref()) else {
-            return;
+            return Ok(());
         };
-        if self.get_run(&key.1).is_none()
-            && self
+        let run = match self.get_run(&key.1) {
+            Some(run) => run,
+            None => match self
                 .inner
                 .plan_runs
                 .wait_run(&key.1, RUN_APPEARS_WITHIN)
                 .await
-                .is_err()
-        {
-            return;
+            {
+                Ok(run) => run,
+                Err(_) => return Ok(()),
+            },
+        };
+        tokio::select! {
+            // `Duration::MAX` never runs out: no deadline can be made from it.
+            _ = self.inner.step_start.wait(&key, Duration::MAX) => Ok(()),
+            reason = run.wait_dead(&key.2) => Err(reason),
         }
-        // `Duration::MAX` never runs out: no deadline can be made from it.
-        let _ = self.inner.step_start.wait(&key, Duration::MAX).await;
     }
 
     fn init_run(&self, run_id: &str) {

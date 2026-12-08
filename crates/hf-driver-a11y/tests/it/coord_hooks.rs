@@ -59,8 +59,8 @@ async fn report_progress_is_an_empty_stub() {
 async fn step_turn_returns_at_once_without_a_run_cxt_or_with_one_that_does_not_parse() {
     let d = A11yDriver::default();
     let start = Instant::now();
-    d.step_turn(None).await;
-    d.step_turn(Some(json!("not a run_cxt"))).await;
+    assert_eq!(d.step_turn(None).await, Ok(()));
+    assert_eq!(d.step_turn(Some(json!("not a run_cxt"))).await, Ok(()));
     assert!(start.elapsed() < Duration::from_secs(1));
 }
 
@@ -153,4 +153,61 @@ async fn a_call_that_names_no_or_another_driver_does_not_wait() {
     let other = timed_call(json!({"root": "[name=\"x\"]", "run_cxt": cxt("other")})).await;
     assert!(none < Duration::from_secs(3), "{none:?}");
     assert!(other < Duration::from_secs(3), "{other:?}");
+}
+
+/// A step call whose step will not run is rejected with the reason; it does not wait for ever.
+#[tokio::test]
+async fn a_step_that_will_not_run_is_rejected_not_left_waiting() {
+    use hf_driver::{BranchDef, Node, Run, SequencePlan, StepSpec};
+    let d = A11yDriver::default();
+    let step = |t: &str| {
+        Node::Step(StepSpec {
+            title: t.into(),
+            ..StepSpec::default()
+        })
+    };
+    let branch = Node::Branch(BranchDef {
+        title: String::new(),
+        descr: String::new(),
+        cond: hf_core::Expr {
+            scheme: "cel".into(),
+            kind: "bool".into(),
+            body: "true".into(),
+        },
+        then: vec![step("then")],
+        else_: vec![step("else")],
+    });
+    d.add_plan(Arc::new(
+        SequencePlan::new("p").with_nodes(vec![step("a"), branch]),
+    ))
+    .unwrap();
+    d.add_run(Run::new("p", 1).with_id("r1")).unwrap();
+    let run = d.get_run("r1").unwrap();
+    let cxt =
+        |s: &str| Some(json!({"driver_id": "xa11y", "plan_id": "p", "run_id": "r1", "step_id": s}));
+    // Branch 1 is taken: a call for branch 2's step is rejected at once.
+    run.choose("2", 1);
+    let rejected = tokio::time::timeout(Duration::from_secs(2), d.step_turn(cxt("2-2.1")))
+        .await
+        .expect("a step of a branch not taken waited");
+    assert!(rejected.unwrap_err().contains("branch 1 was taken"));
+    // A skipped step is rejected too.
+    run.skip("1", "pre-condition 1 is false");
+    let skipped = tokio::time::timeout(Duration::from_secs(2), d.step_turn(cxt("1")))
+        .await
+        .unwrap();
+    assert!(skipped.unwrap_err().contains("was skipped"));
+    // A step that may still run waits; it is rejected once the run is over without it.
+    let waiting = {
+        let d = d.clone();
+        tokio::spawn(async move { d.step_turn(cxt("2-1.1")).await })
+    };
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(!waiting.is_finished());
+    run.finish();
+    let over = tokio::time::timeout(Duration::from_secs(2), waiting)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(over.unwrap_err().contains("the run is over"));
 }
