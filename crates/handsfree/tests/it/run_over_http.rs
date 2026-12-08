@@ -47,8 +47,8 @@ async fn a_run_waits_for_the_steps_tool_call_and_ends_with_it() {
     let h = start_mcp_http(&cfg).await.unwrap();
     let addr = h.addr();
     let plan = json!({"id": "p", "rev": 1, "pre_delay_ms": 0, "post_delay_ms": 0, "steps": [
-        {"kind": "step", "title": "end", "method": "a11y_run_end"},
-        {"kind": "step", "title": "never"}]});
+        {"title": "end", "method": "a11y_run_end"},
+        {"title": "never"}]});
     // The run call stays open: it waits for the step's tool call.
     let running = tokio::spawn(post(
         addr,
@@ -124,7 +124,7 @@ async fn a_step_call_sent_before_its_run_in_the_same_turn_still_goes_in_its_turn
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert!(!step.is_finished(), "the step ran without its run");
     let plan = json!({"id": "turn", "rev": 1, "pre_delay_ms": 0, "post_delay_ms": 0,
-        "steps": [{"kind": "step", "title": "end", "method": "a11y_run_end"}]});
+        "steps": [{"title": "end", "method": "a11y_run_end"}]});
     let run = tokio::spawn(post(
         addr,
         call(
@@ -159,7 +159,7 @@ async fn the_step_delay_settings_reach_the_served_driver() {
     let h = start_mcp_http(&cfg).await.unwrap();
     let addr = h.addr();
     let plan = json!({"id": "quick", "rev": 1,
-        "steps": [{"kind": "step", "title": "end", "method": "a11y_run_end"}]});
+        "steps": [{"title": "end", "method": "a11y_run_end"}]});
     let run = tokio::spawn(post(
         addr,
         call(

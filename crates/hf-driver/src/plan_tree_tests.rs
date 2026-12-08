@@ -120,27 +120,25 @@ fn sample() -> Value {
         "id": "demo",
         "rev": 3,
         "name": "Demo",
-        "descr": "all four kinds",
+        "descr": "steps and a branch",
         "kind": "sequence",
         "steps": [
-            { "kind": "step", "title": "open", "method": "launch_program", "args": { "program": "gedit" },
+            { "title": "open", "method": "launch_program", "args": { "program": "gedit" },
               "approval": "ask", "danger": "caution", "warn_on_fail": true, "timeout_ms": 5000,
               "pre_conds": [cel("true")], "post_conds": [cel("result.ok")],
               "args_overrides": { "node": { "scheme": "xa11y_selector", "kind": "element", "body": "button" } },
-              "next": "3", "on_fail": "2,1" },
-            { "kind": "sequence", "title": "seq", "steps": [
-                { "kind": "step", "title": "a" },
-                { "kind": "step", "title": "b" } ] },
-            { "kind": "loop", "max_passes": 3, "cond": cel("i < 3"), "body": [
-                { "kind": "step", "title": "again" } ] },
-            { "kind": "branch", "cond": cel("x"), "then": [ { "kind": "step", "title": "yes" } ],
-              "else": [ { "kind": "step", "title": "no" }, { "kind": "step", "title": "no2" } ] }
+              "next": "3", "on_fail": "2" },
+            { "title": "a" },
+            { "title": "pick", "cond": cel("x"), "branches": [
+                [ { "title": "yes" } ],
+                [ { "title": "no" }, { "title": "no2" } ] ] },
+            { "title": "last" }
         ]
     })
 }
 
 #[test]
-fn a_plan_with_all_four_kinds_round_trips() {
+fn a_plan_with_steps_and_a_branch_round_trips() {
     let value = sample();
     let plan: SequencePlan = serde_json::from_value(value.clone()).unwrap();
     assert_eq!((plan.rev(), plan.kind()), (3, "sequence"));
@@ -152,10 +150,7 @@ fn a_plan_with_all_four_kinds_round_trips() {
 
 #[test]
 fn a_step_with_only_a_title_takes_the_defaults() {
-    let node: Node = serde_json::from_value(json!({ "kind": "step", "title": "t" })).unwrap();
-    let Node::Step(s) = node else {
-        panic!("not a step")
-    };
+    let s: StepSpec = serde_json::from_value(json!({ "title": "t" })).unwrap();
     assert_eq!(s.approval, Approval::Inherit);
     assert_eq!(s.danger, Danger::Safe);
     assert!(!s.warn_on_fail);
@@ -170,14 +165,16 @@ fn danger_is_ordered_and_unknown_input_is_rejected() {
     assert!(Danger::Safe < Danger::Caution && Danger::Caution < Danger::Dangerous);
     assert!(Danger::Dangerous < Danger::Critical);
     let bad = [
-        json!({ "kind": "step", "title": "t", "alias": "x" }),
-        json!({ "kind": "jump" }),
-        json!({ "kind": "step", "approval": "never" }),
-        json!({ "kind": "step", "next": "0" }),
-        json!({ "kind": "branch" }),
+        json!({ "title": "t", "alias": "x" }),
+        json!({ "kind": "step", "title": "t" }),
+        json!({ "approval": "never" }),
+        json!({ "next": "0" }),
     ];
     for v in bad {
-        assert!(serde_json::from_value::<Node>(v.clone()).is_err(), "{v}");
+        assert!(
+            serde_json::from_value::<StepSpec>(v.clone()).is_err(),
+            "{v}"
+        );
     }
     assert!(serde_json::from_value::<SequencePlan>(json!({ "id": "a", "rev": -1 })).is_err());
     assert!(serde_json::from_value::<SequencePlan>(json!({ "id": "a", "rev": 1.5 })).is_err());
@@ -193,17 +190,13 @@ fn ids_are_assigned_in_outline_order() {
         .iter()
         .map(|(i, _)| i.to_string())
         .collect();
-    assert_eq!(
-        ids,
-        ["1", "2", "2,1", "2,2", "3", "3,1", "4", "4-1,1", "4-2,1", "4-2,2"]
-    );
+    assert_eq!(ids, ["1", "2", "3", "3-1,1", "3-2,1", "3-2,2", "4"]);
     let pairs = plan.step_ids();
-    assert!(matches!(pairs[0].1, Node::Step(s) if s.title == "open"));
-    assert!(matches!(pairs[1].1, Node::Sequence(_)));
-    assert!(matches!(pairs[6].1, Node::Branch(_)));
-    assert!(matches!(pairs[8].1, Node::Step(s) if s.title == "no"));
-    // The then node is in branch 1, the else nodes in branch 2.
-    assert!(matches!(pairs[7].1, Node::Step(s) if s.title == "yes"));
+    assert!(pairs[0].1.title == "open" && !pairs[0].1.is_branch());
+    assert!(pairs[2].1.is_branch());
+    // Branch 1 holds `yes`, branch 2 holds `no` and `no2`.
+    assert_eq!(pairs[3].1.title, "yes");
+    assert_eq!(pairs[4].1.title, "no");
     assert!(assign_ids(&[]).is_empty());
 }
 

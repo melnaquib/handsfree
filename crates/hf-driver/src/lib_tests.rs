@@ -251,8 +251,8 @@ fn cond() -> hf_core::Expr {
     }
 }
 
-fn steps3(spec: impl Fn(&str) -> StepSpec) -> Vec<Node> {
-    ["1", "2", "3"].map(|t| Node::Step(spec(t))).to_vec()
+fn steps3(spec: impl Fn(&str) -> StepSpec) -> Vec<StepSpec> {
+    ["1", "2", "3"].map(|t| spec(t)).to_vec()
 }
 
 fn stored_with(
@@ -281,7 +281,7 @@ fn stored(fail_on: Option<&'static str>) -> (Stored, String) {
         title: t.into(),
         ..StepSpec::default()
     });
-    let plan = SequencePlan::new("p").with_nodes(nodes).with_delays(0, 0);
+    let plan = SequencePlan::new("p").with_steps(nodes).with_delays(0, 0);
     stored_with(fail_on, Arc::new(plan), (None, None))
 }
 
@@ -314,7 +314,7 @@ async fn the_values_of_the_conditions_are_recorded_in_order_over_the_results_so_
         post_conds: vec![cond(), cond()],
         ..StepSpec::default()
     });
-    let plan = SequencePlan::new("p").with_nodes(nodes).with_delays(0, 0);
+    let plan = SequencePlan::new("p").with_steps(nodes).with_delays(0, 0);
     let (d, id) = stored_with(None, Arc::new(plan), (None, None));
     assert_eq!(d.do_run(&id).await, Ok(()));
     let run = d.get_run(&id).unwrap();
@@ -337,7 +337,7 @@ async fn a_false_pre_condition_skips_the_step_without_waiting() {
         ..StepSpec::default()
     });
     // The plan's default delays are 3 s each.
-    let plan = SequencePlan::new("p").with_nodes(nodes);
+    let plan = SequencePlan::new("p").with_steps(nodes);
     let (mut d, id) = stored_with(None, Arc::new(plan), (None, None));
     d.cond = false;
     let t0 = tokio::time::Instant::now();
@@ -360,7 +360,7 @@ async fn a_false_post_condition_fails_the_run_unless_the_step_warns() {
         })
     };
     let strict = SequencePlan::new("p")
-        .with_nodes(nodes(false))
+        .with_steps(nodes(false))
         .with_delays(0, 0);
     let (mut d, id) = stored_with(None, Arc::new(strict), (None, None));
     d.cond = false;
@@ -371,7 +371,7 @@ async fn a_false_post_condition_fails_the_run_unless_the_step_warns() {
     assert_eq!(run.completed().len(), 1);
 
     let lax = SequencePlan::new("p")
-        .with_nodes(nodes(true))
+        .with_steps(nodes(true))
         .with_delays(0, 0);
     let (mut d, id) = stored_with(None, Arc::new(lax), (None, None));
     d.cond = false;
@@ -384,20 +384,16 @@ async fn a_false_post_condition_fails_the_run_unless_the_step_warns() {
 
 /// Steps 1 and 3 around a branch node 2: branch 1 has step `2-1,1`, branch 2 has `2-2,1`.
 fn branch_plan(delays: bool) -> SequencePlan {
-    let step = |t: &str| {
-        Node::Step(StepSpec {
-            title: t.into(),
-            ..StepSpec::default()
-        })
+    let step = |t: &str| StepSpec {
+        title: t.into(),
+        ..StepSpec::default()
     };
-    let branch = Node::Branch(crate::BranchDef {
-        title: String::new(),
-        descr: String::new(),
-        cond: cond(),
-        then: vec![step("then")],
-        else_: vec![step("else")],
-    });
-    let plan = SequencePlan::new("p").with_nodes(vec![step("before"), branch, step("after")]);
+    let branch = StepSpec {
+        cond: Some(cond()),
+        branches: vec![vec![step("then")], vec![step("else")]],
+        ..StepSpec::default()
+    };
+    let plan = SequencePlan::new("p").with_steps(vec![step("before"), branch, step("after")]);
     if delays {
         plan
     } else {
@@ -478,13 +474,13 @@ async fn the_waits_are_settings_then_step_then_plan() {
         ..StepSpec::default()
     };
     // The plan's default: 3 s before and 3 s after each of three steps.
-    let plan = SequencePlan::new("p").with_nodes(steps3(plain));
+    let plan = SequencePlan::new("p").with_steps(steps3(plain));
     assert_eq!(run_time(plan.clone(), (None, None)).await, secs(18));
     // The plan's own values.
     let plan2 = plan.clone().with_delays(1000, 0);
     assert_eq!(run_time(plan2, (None, None)).await, secs(3));
     let plan3 = SequencePlan::new("p")
-        .with_nodes(steps3(plain))
+        .with_steps(steps3(plain))
         .with_delays(500, 0);
     assert_eq!(
         run_time(plan3.clone(), (None, None)).await,
@@ -507,7 +503,7 @@ async fn the_pre_delay_runs_while_the_conditions_are_evaluated() {
         ..StepSpec::default()
     });
     let plan = SequencePlan::new("p")
-        .with_nodes(nodes)
+        .with_steps(nodes)
         .with_delays(2000, 0);
     assert_eq!(
         run_time(plan, (None, None)).await,

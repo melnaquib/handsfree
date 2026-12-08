@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use hf_driver::CoordMiddleware;
-use hf_driver::{Driver, Node, Run, RunEnd, SequencePlan, StepSpec};
+use hf_driver::{Driver, Run, RunEnd, SequencePlan, StepSpec};
 use hf_driver_a11y::A11yDriver;
 use pmcp::shared::{Transport, TransportMessage};
 use pmcp::types::capabilities::{ClientCapabilities, ServerCapabilities};
@@ -122,15 +122,13 @@ fn driver_with_plan(steps: usize) -> (A11yDriver, String) {
     let d =
         A11yDriver::with_provider(xa11y::mock::build_provider()).with_step_delays(Some(0), Some(0));
     let nodes = (1..=steps)
-        .map(|i| {
-            Node::Step(StepSpec {
-                title: i.to_string(),
-                method: Some("a11y_tree".into()),
-                ..StepSpec::default()
-            })
+        .map(|i| StepSpec {
+            title: i.to_string(),
+            method: Some("a11y_tree".into()),
+            ..StepSpec::default()
         })
         .collect();
-    d.add_plan(Arc::new(SequencePlan::new("p").with_nodes(nodes)))
+    d.add_plan(Arc::new(SequencePlan::new("p").with_steps(nodes)))
         .unwrap();
     let id = d.add_run(Run::new("p", 1)).unwrap();
     (d, id)
@@ -195,8 +193,7 @@ fn cel(body: &str) -> hf_core::Expr {
 fn driver_with_steps(specs: Vec<StepSpec>) -> (A11yDriver, String) {
     let d =
         A11yDriver::with_provider(xa11y::mock::build_provider()).with_step_delays(Some(0), Some(0));
-    let nodes = specs.into_iter().map(Node::Step).collect();
-    d.add_plan(Arc::new(SequencePlan::new("p").with_nodes(nodes)))
+    d.add_plan(Arc::new(SequencePlan::new("p").with_steps(specs)))
         .unwrap();
     let id = d.add_run(Run::new("p", 1)).unwrap();
     (d, id)
@@ -291,32 +288,18 @@ async fn a_false_post_condition_fails_the_run() {
     assert!(run.failure().unwrap().message.contains("post-condition 1"));
 }
 
-fn branch(cond: &str) -> Node {
-    Node::Branch(hf_driver::BranchDef {
+fn branch(cond: &str) -> StepSpec {
+    StepSpec {
         title: "pick".into(),
-        descr: String::new(),
-        cond: cel(cond),
-        then: vec![Node::Step(StepSpec::default())],
-        else_: vec![Node::Step(StepSpec::default())],
-    })
-}
-
-fn driver_with_nodes(nodes: Vec<Node>) -> (A11yDriver, String) {
-    let d =
-        A11yDriver::with_provider(xa11y::mock::build_provider()).with_step_delays(Some(0), Some(0));
-    d.add_plan(Arc::new(SequencePlan::new("p").with_nodes(nodes)))
-        .unwrap();
-    let id = d.add_run(Run::new("p", 1)).unwrap();
-    (d, id)
+        cond: Some(cel(cond)),
+        branches: vec![vec![StepSpec::default()], vec![StepSpec::default()]],
+        ..StepSpec::default()
+    }
 }
 
 /// Runs steps 1, a branch node 2 and step 3, calling the step tools for `called` in order.
 async fn run_with_branch(cond: &str, called: &[&str]) -> (A11yDriver, String) {
-    let (d, id) = driver_with_nodes(vec![
-        Node::Step(StepSpec::default()),
-        branch(cond),
-        Node::Step(StepSpec::default()),
-    ]);
+    let (d, id) = driver_with_steps(vec![StepSpec::default(), branch(cond), StepSpec::default()]);
     let mut client = Client::start(&d).await;
     let running = doing(&d, &id);
     for (n, step) in called.iter().enumerate() {
@@ -363,7 +346,7 @@ async fn a_number_with_no_branch_skips_the_node_and_the_run_goes_on() {
 
 #[tokio::test]
 async fn a_branch_condition_that_cannot_be_evaluated_fails_the_run() {
-    let (d, id) = driver_with_nodes(vec![branch("steps['9'] == 1")]);
+    let (d, id) = driver_with_steps(vec![branch("steps['9'] == 1")]);
     assert_eq!(d.do_run(&id).await, Ok(()));
     let run = d.get_run(&id).unwrap();
     assert_eq!(run.ended(), Some(RunEnd::Failure));

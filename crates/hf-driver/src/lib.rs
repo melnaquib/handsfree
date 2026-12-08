@@ -40,8 +40,7 @@ pub use plan::{
     SequencePlan, StepFailure, ToolResult, DEFAULT_STEP_DELAY_MS,
 };
 pub use plan_tree::{
-    assign_ids, Approval, BranchDef, Danger, LoopDef, Node, Segment, SequenceDef, StepId,
-    StepIdError, StepSpec, STEP_ID_PATTERN,
+    assign_ids, Approval, Danger, Segment, StepId, StepIdError, StepSpec, STEP_ID_PATTERN,
 };
 pub use registry::{drivers, DriverEntry, ErasedDriver, DRIVERS};
 pub use run_steps::{run_steps, step_turns};

@@ -1,4 +1,4 @@
-//! The body of a [`crate::SequencePlan`]: the tree of [`Node`]s, [`StepSpec`] and the positional
+//! The body of a [`crate::SequencePlan`]: the tree of [`StepSpec`]s and the positional
 //! [`StepId`]. The plan itself, the JSON document and the runnable plan in one, is in `plan.rs`.
 //!
 //! The method name and arguments of a step ([`StepSpec::method`], [`StepSpec::args`]) are
@@ -375,111 +375,53 @@ pub struct StepSpec {
     /// The step that goes when this one fails. Not checked here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_fail: Option<StepId>,
-}
-
-/// Nodes that go one after the other.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct SequenceDef {
-    /// A short human label.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub title: String,
-    /// What the block is for.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub descr: String,
-    /// The nodes, in order.
-    #[serde(default)]
-    pub steps: Vec<Node>,
-}
-
-/// Nodes that go again while the condition holds, up to `max_passes`.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct LoopDef {
-    /// A short human label.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub title: String,
-    /// What the block is for.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub descr: String,
-    /// CEL bool: go on while true. Absent: only `max_passes` stops it.
+    /// CEL that gives the number of the branch to take: this step decides a branch instead of
+    /// calling a tool. A bool counts as `cond ? 1 : 2`; a number is the branch itself, from 1
+    /// (0 is reserved); a number with no such branch skips the step.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cond: Option<Expr>,
-    /// The most passes.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max_passes: Option<u32>,
-    /// The nodes of one pass.
-    #[serde(default)]
-    pub body: Vec<Node>,
+    /// With `cond`: the steps of each branch, branch 1 first. Their ids carry the branch: the
+    /// first step of branch 2 of step `4` is `4-2,1`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub branches: Vec<Vec<StepSpec>>,
 }
 
-/// The `then` nodes (branch 1) go if the condition holds, otherwise the `else` nodes (branch 2).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct BranchDef {
-    /// A short human label.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub title: String,
-    /// What the block is for.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub descr: String,
-    /// CEL: a bool, or a number that picks the branch. `true` is branch 1 (`then`) and `false`
-    /// is branch 2 (`else`), as if written `cond ? 1 : 2`. A number is the branch itself, from 1
-    /// (0 is reserved); one with no such branch skips the node.
-    pub cond: Expr,
-    /// Branch 1: the nodes when the condition holds.
-    #[serde(default)]
-    pub then: Vec<Node>,
-    /// Branch 2: the nodes when it does not.
-    #[serde(default, rename = "else", skip_serializing_if = "Vec::is_empty")]
-    pub else_: Vec<Node>,
-}
-
-/// One entry of a body, tagged in JSON by `kind`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Node {
-    /// A plain step.
-    Step(StepSpec),
-    /// Nodes one after the other.
-    Sequence(SequenceDef),
-    /// Nodes again and again.
-    Loop(LoopDef),
-    /// Nodes chosen by a condition.
-    Branch(BranchDef),
-}
-
-impl Node {
-    /// The children, in id order: a branch gives `then` and then `else`.
+impl StepSpec {
+    /// Whether this step decides a branch: it has a `cond`.
     #[must_use]
-    pub fn children(&self) -> Vec<&Node> {
-        self.groups().into_iter().flat_map(|(_, g)| g).collect()
+    pub fn is_branch(&self) -> bool {
+        self.cond.is_some()
     }
 
-    /// The children in groups: a branch gives its branches, numbered from 1; any other node
-    /// gives one group with no branch.
+    /// The steps under this one in groups: for a branch, its branches, numbered from 1; none
+    /// for any other step.
     #[must_use]
-    pub fn groups(&self) -> Vec<(Option<u32>, Vec<&Node>)> {
-        match self {
-            Node::Step(_) => Vec::new(),
-            Node::Sequence(s) => vec![(None, s.steps.iter().collect())],
-            Node::Loop(l) => vec![(None, l.body.iter().collect())],
-            Node::Branch(b) => vec![
-                (Some(1), b.then.iter().collect()),
-                (Some(2), b.else_.iter().collect()),
-            ],
+    pub fn groups(&self) -> Vec<(Option<u32>, Vec<&StepSpec>)> {
+        if !self.is_branch() {
+            return Vec::new();
         }
+        self.branches
+            .iter()
+            .enumerate()
+            .map(|(i, g)| {
+                let n = u32::try_from(i + 1).unwrap_or(u32::MAX);
+                (Some(n), g.iter().collect())
+            })
+            .collect()
     }
 }
 
-/// Gives every node of the tree its positional id, in document order (a block before its
-/// children). Top-level nodes are `1`, `2`, ..; children of `2` are `2,1`, `2,2`, ..; the
-/// children of branch `k` of node `4` are `4-k.1`, `4-k.2`, ..: the branch is where the child
-/// stands in the tree, so it is in the id. Pass suffixes are never assigned: a pass exists only
+/// Gives every step of the tree its positional id, in document order (a step before its
+/// branches). Top-level steps are `1`, `2`, ..; the steps of branch `k` of step `4` are `4-k,1`,
+/// `4-k,2`, ..: the branch is where the step stands in the tree, so it is in the id. Pass suffixes are never assigned: a pass exists only
 /// while the plan runs.
 #[must_use]
-pub fn assign_ids(steps: &[Node]) -> Vec<(StepId, &Node)> {
-    fn walk<'a>(nodes: &[&'a Node], parent: Option<&StepId>, out: &mut Vec<(StepId, &'a Node)>) {
+pub fn assign_ids(steps: &[StepSpec]) -> Vec<(StepId, &StepSpec)> {
+    fn walk<'a>(
+        nodes: &[&'a StepSpec],
+        parent: Option<&StepId>,
+        out: &mut Vec<(StepId, &'a StepSpec)>,
+    ) {
         for (i, node) in nodes.iter().enumerate() {
             let n = u32::try_from(i + 1).unwrap_or(u32::MAX);
             let id = match parent {
@@ -501,7 +443,7 @@ pub fn assign_ids(steps: &[Node]) -> Vec<(StepId, &Node)> {
         }
     }
     let mut out = Vec::new();
-    let top: Vec<&Node> = steps.iter().collect();
+    let top: Vec<&StepSpec> = steps.iter().collect();
     walk(&top, None, &mut out);
     out
 }

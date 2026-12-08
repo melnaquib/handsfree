@@ -158,27 +158,23 @@ async fn a_call_that_names_no_or_another_driver_does_not_wait() {
 /// A step call whose step will not run is rejected with the reason; it does not wait for ever.
 #[tokio::test]
 async fn a_step_that_will_not_run_is_rejected_not_left_waiting() {
-    use hf_driver::{BranchDef, Node, Run, SequencePlan, StepSpec};
+    use hf_driver::{Run, SequencePlan, StepSpec};
     let d = A11yDriver::default();
-    let step = |t: &str| {
-        Node::Step(StepSpec {
-            title: t.into(),
-            ..StepSpec::default()
-        })
+    let step = |t: &str| StepSpec {
+        title: t.into(),
+        ..StepSpec::default()
     };
-    let branch = Node::Branch(BranchDef {
-        title: String::new(),
-        descr: String::new(),
-        cond: hf_core::Expr {
+    let branch = StepSpec {
+        cond: Some(hf_core::Expr {
             scheme: "cel".into(),
             kind: "bool".into(),
             body: "true".into(),
-        },
-        then: vec![step("then")],
-        else_: vec![step("else")],
-    });
+        }),
+        branches: vec![vec![step("then")], vec![step("else")]],
+        ..StepSpec::default()
+    };
     d.add_plan(Arc::new(
-        SequencePlan::new("p").with_nodes(vec![step("a"), branch]),
+        SequencePlan::new("p").with_steps(vec![step("a"), branch]),
     ))
     .unwrap();
     d.add_run(Run::new("p", 1).with_id("r1")).unwrap();

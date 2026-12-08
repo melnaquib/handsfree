@@ -8,11 +8,22 @@
       "pre_delay_ms": 2000,
       "post_delay_ms": 0,
       "steps": [
-        { "kind": "step", "title": "open a private Chrome window", "method": "a11y_launch_program" },
-        { "kind": "step", "title": "open the text editor", "method": "a11y_launch_program" },
-        { "kind": "step", "title": "check both windows are open", "method": "a11y_list_windows" }
+        {
+          "title": "open a private Chrome window",
+          "method": "a11y_launch_program"
+        },
+        {
+          "title": "open the text editor",
+          "method": "a11y_launch_program"
+        },
+        {
+          "title": "check both windows are open",
+          "method": "a11y_list_windows"
+        }
       ]
     }
   },
-  "run": { "run_id": "w1" }
+  "run": {
+    "run_id": "w1"
+  }
 }

@@ -58,9 +58,9 @@ A node is a JSON object tagged by `kind`:
 
 `StepId` is an outline id the system assigns by position: `3,2,1` is the first child of the second child of the third node. Numbers start at 1 without leading zeros; the depth is the number of segments; the plan id is not part of it. A loop pass is a suffix on the block's segment: `3#2,1` is the first child of the second pass of block 3.
 
-`assign_ids(plan.steps())` (also `SequencePlan::step_ids()`) returns `(StepId, &Node)` pairs in document order, a block before its children. The children of a branch carry the branch: `4-1,1` is the first step of branch 1 (`then`) of node 4 and `4-2,1` the first of branch 2 (`else`); numbers start at 1 and branch 0 is reserved. It is a static fact, so `assign_ids` gives it, unlike a pass. Pass suffixes are never assigned by it, they belong to a run (`StepId::with_pass`).
+`assign_ids(plan.steps())` (also `SequencePlan::step_ids()`) returns `(StepId, &StepSpec)` pairs in document order, a step before its branches. The steps of a branch carry the branch: `4-1,1` is the first step of branch 1 of step 4 and `4-2,1` the first of branch 2; numbers start at 1 and branch 0 is reserved. It is a static fact, so `assign_ids` gives it, unlike a pass. Pass suffixes are never assigned by it, they belong to a run (`StepId::with_pass`).
 
-A `StepId` is a string in JSON; its schema is a string with the pattern `^[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?(\.[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?)*$` (`STEP_ID_PATTERN`). Helpers: `child(n)`, `with_pass(n)`, `with_branch(n)`, `depth()`, `parent()`, `segments()`. An empty text, an empty segment, a zero, a leading zero, a bad pass or branch or a character other than digits, `.`, `#` and `-` is a `StepIdError`.
+A `StepId` is a string in JSON; its schema is a string with the pattern `^[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?(,[1-9][0-9]*(#[1-9][0-9]*)?(-[1-9][0-9]*)?)*$` (`STEP_ID_PATTERN`). Helpers: `child(n)`, `with_pass(n)`, `with_branch(n)`, `depth()`, `parent()`, `segments()`. An empty text, an empty segment, a zero, a leading zero, a bad pass or branch or a character other than digits, `,`, `#` and `-` is a `StepIdError`.
 
 ## Example
 
@@ -68,10 +68,9 @@ A `StepId` is a string in JSON; its schema is a string with the pattern `^[1-9][
 {
   "id": "demo", "rev": 1, "name": "Demo", "kind": "sequence",
   "steps": [
-    { "kind": "step", "title": "open", "method": "launch_program", "args": { "program": "gedit" }, "approval": "ask" },
-    { "kind": "branch", "cond": { "scheme": "cel", "kind": "bool", "body": "ready" },
-      "then": [ { "kind": "step", "title": "go" } ],
-      "else": [ { "kind": "step", "title": "wait" } ] }
+    { "title": "open", "method": "launch_program", "args": { "program": "gedit" }, "approval": "ask" },
+    { "title": "ready?", "cond": { "scheme": "cel", "kind": "bool", "body": "ready" },
+      "branches": [ [ { "title": "go" } ], [ { "title": "wait" } ] ] }
   ]
 }
 ```
@@ -85,9 +84,9 @@ The ids are `1`, `2`, `2-1,1` and `2-2,1`.
 
 ## Branch
 
-A node `{"kind": "branch", "cond": Expr, "then": nodes, "else": nodes}`. The `cond` is a CEL expression that gives a bool or a number: the number is the branch, from 1 (0 is reserved), and a bool is `cond ? 1 : 2` (`then` is branch 1, `else` branch 2). A number with no such branch skips the node (`Run::skip`); a value that is not a whole number or a bool fails the run.
+A step with `cond` (an `Expr`) and `branches` (a list of lists of steps). The `cond` is a CEL expression that gives a bool or a number: the number is the branch, from 1 (0 is reserved), and a bool is `cond ? 1 : 2` (the first list is branch 1, the second branch 2). A number with no such branch skips the step (`Run::skip`); a value that is not a whole number or a bool fails the run.
 
-How it runs: `next_steps` gives an undecided branch node as its own id. `do_run` sees `Plan::branch(id)` is set and calls `do_run_branch`: `set_vars` with the results so far, `eval_expr` on the `cond`, then `Run::choose(id, branch)`. From then on the walk goes through the chosen branch only (`Run::is_finished` counts a decided node as done, so the step stream moves on). A branch node has no delays and no result of its own.
+How it runs: `next_steps` gives an undecided branch step as its own id. `do_run` sees `Plan::branch(id)` is set and calls `do_run_branch`: `set_vars` with the results so far, `eval_expr` on the `cond`, then `Run::choose(id, branch)`. From then on the walk goes through the chosen branch only (`Run::is_finished` counts a decided node as done, so the step stream moves on). A branch step has no delays and no result of its own.
 
-Ids carry the branch: `4-1,1` is the first step of branch 1 of node 4 and `4-2,1` the first of branch 2. `Segment` has `branch`, `StepId::with_branch(n)` builds it, and the pattern is `3`, `3,2,1`, `3#2,1`, `4-1,2`.
+Ids carry the branch: `4-1,1` is the first step of branch 1 of step 4 and `4-2,1` the first of branch 2. `Segment` has `branch`, `StepId::with_branch(n)` builds it, and the pattern is `3`, `3,2,1`, `3#2,1`, `4-1,2`.
 3. The model sends the whole plan at once. `plan_and_run` and every step's tool call go out together; each step call waits for its release and the order is the server's ([ADR 0009](../adr/0009-the-model-sends-the-whole-plan-at-once.md)). Changing the design to suit a client that runs a turn's calls one after another (a `run` that returns at once, calling the steps in order, a status tool to poll) is wrong and rejected.

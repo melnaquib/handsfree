@@ -8,20 +8,51 @@
       "pre_delay_ms": 3000,
       "post_delay_ms": 0,
       "steps": [
-        { "kind": "step", "title": "is a private Chrome window open?", "method": "a11y_search" },
         {
-          "kind": "branch",
-          "title": "open it only if it is not open",
-          "cond": { "scheme": "cel", "kind": "bool", "body": "steps['1'].total == 0" },
-          "then": [ { "kind": "step", "title": "open Chrome", "method": "a11y_launch_program" } ]
+          "title": "is a private Chrome window open?",
+          "method": "a11y_search"
         },
-        { "kind": "step", "title": "bring it to the front", "method": "a11y_focus" },
-        { "kind": "step", "title": "select the address bar", "method": "a11y_press_key" },
-        { "kind": "step", "title": "type the search address", "method": "a11y_type_keys" },
-        { "kind": "step", "title": "go", "method": "a11y_press_key" },
-        { "kind": "step", "title": "read the results", "method": "a11y_search" }
+        {
+          "title": "open it only if it is not open",
+          "cond": {
+            "scheme": "cel",
+            "kind": "bool",
+            "body": "steps['1'].total == 0"
+          },
+          "branches": [
+            [
+              {
+                "title": "open Chrome",
+                "method": "a11y_launch_program"
+              }
+            ],
+            []
+          ]
+        },
+        {
+          "title": "bring it to the front",
+          "method": "a11y_focus"
+        },
+        {
+          "title": "select the address bar",
+          "method": "a11y_press_key"
+        },
+        {
+          "title": "type the search address",
+          "method": "a11y_type_keys"
+        },
+        {
+          "title": "go",
+          "method": "a11y_press_key"
+        },
+        {
+          "title": "read the results",
+          "method": "a11y_search"
+        }
       ]
     }
   },
-  "run": { "run_id": "p1" }
+  "run": {
+    "run_id": "p1"
+  }
 }
